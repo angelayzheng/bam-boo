@@ -108,7 +108,9 @@ class RecordChallengeAttemptInteractor(RecordChallengeAttemptInputBoundary):
             )
         attempt = Attempt(
             submission_id=run.id,
-            profile_id=profile.record_id or profile.user_id,
+            profile_id=(
+                profile.record_id if profile.record_id is not None else profile.user_id
+            ),
             challenge_slug=run.challenge_slug,
             score=run.score,
             completed_at=run.completed_at,
@@ -134,7 +136,7 @@ class RecordChallengeAttemptInteractor(RecordChallengeAttemptInputBoundary):
             and run.completed_at.utcoffset() is not None
             and isinstance(run.score, int)
             and not isinstance(run.score, bool)
-            and run.score >= 0
+            and 3 >= run.score >= 0
         )
 
     def _fail(self, reason: RecordChallengeAttemptFailureReason, message: str) -> None:

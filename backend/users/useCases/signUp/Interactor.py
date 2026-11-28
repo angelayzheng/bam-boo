@@ -22,5 +22,17 @@ class SignUpInteractor:
         if result.account is None:
             self._presenter.present(SignUpOutputData(400, errors=result.errors))
             return
-        self._authentication.start_session(result.account.user_id)
+        if not self._authentication.start_session(result.account):
+            self._presenter.present(
+                SignUpOutputData(
+                    503,
+                    errors={
+                        "detail": [
+                            "Account created, but sign-in could not be completed. "
+                            "Please sign in."
+                        ]
+                    },
+                )
+            )
+            return
         self._presenter.present(SignUpOutputData(201, account=result.account))

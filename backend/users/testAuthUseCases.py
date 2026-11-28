@@ -15,9 +15,10 @@ from users.useCases.signUp.Interactor import SignUpInteractor
 
 
 class FakeAuthenticationGateway:
-    def __init__(self, account=None, errors=None):
+    def __init__(self, account=None, errors=None, session_started=True):
         self.account = account
         self.errors = errors or {}
+        self.session_started = session_started
         self.started_sessions = []
         self.ended_sessions = 0
         self.created = []
@@ -29,8 +30,9 @@ class FakeAuthenticationGateway:
     def authenticate(self, **values):
         return self.account
 
-    def start_session(self, user_id):
-        self.started_sessions.append(user_id)
+    def start_session(self, account):
+        self.started_sessions.append(account.user_id)
+        return self.session_started
 
     def end_session(self):
         self.ended_sessions += 1
@@ -66,6 +68,28 @@ class AuthUseCaseTests(SimpleTestCase):
         self.assertEqual(presenter.status_code, 400)
         self.assertEqual(presenter.response_body, {"errors": {"username": ["Taken."]}})
 
+    def test_sign_up_reports_when_session_cannot_be_started(self):
+        gateway = FakeAuthenticationGateway(account=self.account, session_started=False)
+        presenter = SignUpPresenter(lambda: "unused")
+
+        SignUpInteractor(authentication=gateway, presenter=presenter).execute(
+            SignUpInputData("ada", "secret", "ada@example.com")
+        )
+
+        self.assertEqual(gateway.started_sessions, [7])
+        self.assertEqual(presenter.status_code, 503)
+        self.assertEqual(
+            presenter.response_body,
+            {
+                "errors": {
+                    "detail": [
+                        "Account created, but sign-in could not be completed. "
+                        "Please sign in."
+                    ]
+                }
+            },
+        )
+
     def test_log_in_rejects_missing_account_or_starts_session(self):
         rejected_gateway = FakeAuthenticationGateway()
         rejected_presenter = LogInPresenter(lambda: "unused")
@@ -83,6 +107,20 @@ class AuthUseCaseTests(SimpleTestCase):
         self.assertEqual(accepted_gateway.started_sessions, [7])
         self.assertEqual(accepted_presenter.status_code, 200)
         self.assertEqual(accepted_presenter.response_body["user"]["username"], "ada")
+
+    def test_log_in_rejects_account_when_session_cannot_be_started(self):
+        gateway = FakeAuthenticationGateway(account=self.account, session_started=False)
+        presenter = LogInPresenter(lambda: "unused")
+
+        LogInInteractor(authentication=gateway, presenter=presenter).execute(
+            LogInInputData("ada", "secret")
+        )
+
+        self.assertEqual(gateway.started_sessions, [7])
+        self.assertEqual(presenter.status_code, 401)
+        self.assertEqual(
+            presenter.response_body, {"detail": "Invalid username or password."}
+        )
 
     def test_log_out_ends_session_and_presents_success(self):
         gateway = FakeAuthenticationGateway()
