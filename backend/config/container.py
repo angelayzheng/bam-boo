@@ -52,8 +52,11 @@ from play.useCases.recordChallengeAttempt.Interactor import (
 )
 from users.adapters.getCurrentUser.Controller import GetCurrentUserController
 from users.adapters.getCurrentUser.Presenter import GetCurrentUserPresenter
+from users.adapters.listAvatars.Controller import ListAvatarsController
+from users.adapters.listAvatars.Presenter import ListAvatarsPresenter
 from users.useCases.getCurrentUser.Interactor import GetCurrentUserInteractor
-from users.useCases.ports import CurrentAccountGateway
+from users.useCases.listAvatars.Interactor import ListAvatarsInteractor
+from users.useCases.ports import AvatarAssetUrlResolver, CurrentAccountGateway
 from tone.useCases.ports import ToneVectorRepository
 from users.useCases.ports import ProfileRepository
 from users.useCases.ports import (
@@ -83,6 +86,12 @@ from users.useCases.logOut.Interactor import LogOutInteractor
 class GetCurrentUserUseCase:
     controller: GetCurrentUserController
     presenter: GetCurrentUserPresenter
+
+
+@dataclass(frozen=True, slots=True)
+class ListAvatarsUseCase:
+    controller: ListAvatarsController
+    presenter: ListAvatarsPresenter
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +178,13 @@ class ApplicationContainer:
         presenter = GetCurrentUserPresenter(csrf_token)
         interactor = GetCurrentUserInteractor(accounts=accounts, presenter=presenter)
         return GetCurrentUserUseCase(GetCurrentUserController(interactor), presenter)
+
+    def build_list_avatars_use_case(
+        self, *, assets: AvatarAssetUrlResolver
+    ) -> ListAvatarsUseCase:
+        presenter = ListAvatarsPresenter()
+        interactor = ListAvatarsInteractor(assets=assets, presenter=presenter)
+        return ListAvatarsUseCase(ListAvatarsController(interactor), presenter)
 
     def build_sign_up_use_case(
         self, *, authentication: AuthenticationGateway, csrf_token: Callable[[], str]

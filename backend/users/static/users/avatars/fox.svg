@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Fox avatar</title>
+  <rect width="64" height="64" rx="18" fill="#fff0d6"/>
+  <path d="M14 22 20 8l10 10Z" fill="#d97635"/>
+  <path d="M50 22 44 8 34 18Z" fill="#d97635"/>
+  <path d="M32 16c11 0 19 9 19 21S43 54 32 54 13 49 13 37s8-21 19-21Z" fill="#ee964b"/>
+  <path d="M20 38c0-6 5-10 12-10s12 4 12 10-5 12-12 12-12-6-12-12Z" fill="#fff7e8"/>
+  <circle cx="25" cy="32" r="2.5" fill="#3b3a38"/>
+  <circle cx="39" cy="32" r="2.5" fill="#3b3a38"/>
+  <path d="M29 40c1.5 1.5 4.5 1.5 6 0" fill="none" stroke="#3b3a38" stroke-width="2" stroke-linecap="round"/>
+  <path d="M32 43c1.5 0 2 1 2 2s-2 2-2 2-2-1-2-2 1-2 2-2Z" fill="#3b3a38"/>
+</svg>

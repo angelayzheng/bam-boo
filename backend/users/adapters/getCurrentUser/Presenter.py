@@ -16,6 +16,7 @@ class GetCurrentUserPresenter(GetCurrentUserOutputBoundary):
                 "id": output_data.user_id,
                 "username": output_data.username,
                 "email": output_data.email,
+                "avatar": output_data.avatar,
             },
             "csrfToken": self._csrf_token(),
         }

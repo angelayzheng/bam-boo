@@ -192,6 +192,35 @@ a user-bound run also records it on that user's profile.
 
 ## Users and profiles
 
+### `GET /api/users/avatars/`
+
+Returns the backend-owned avatar catalog. The endpoint is public, GET-only, and
+cacheable for 60 seconds.
+
+```json
+{
+  "version": "1",
+  "default": "fox",
+  "avatars": [
+    {
+      "id": "fox",
+      "label": "Fox",
+      "asset_url": "/static/users/avatars/fox.svg?v=1"
+    }
+  ],
+  "fallback": {
+    "label": "Avatar",
+    "asset_url": "/static/users/avatars/fallback.svg?v=1"
+  }
+}
+```
+
+The catalog is the source of truth for selectable avatar IDs, labels, defaults,
+and sprite URLs. The frontend must not keep a separate static avatar list. Asset
+URLs include the catalog version for cache busting. Production must serve
+`/static/` through Django's collected static files or a CDN. Unsupported methods
+return 405.
+
 ### `GET /api/users/<username>/`
 
 Returns the requested user's profile:
@@ -210,15 +239,17 @@ Returns the requested user's profile:
 }
 ```
 
-Avatar values are `fox`, `owl`, `bear`, `cat`, `robot`, and `ghost`. Public profile
-responses never include email; the account owner reads it through
-`GET /api/users/auth/me/`. A missing user returns Django's HTML 404 response.
+Selectable avatar values come from `GET /api/users/avatars/` and currently include
+`fox`, `owl`, `bear`, `cat`, `robot`, and `ghost`. Public profile responses never
+include email; the account owner reads it through `GET /api/users/auth/me/`. A
+missing user returns Django's HTML 404 response.
 
 ### `POST /api/users/<username>/`
 
 Updates the signed-in user's own account details. The request accepts any subset
-of `name`, `team`, `avatar`, and `email`, all strings. Empty email/team clears the
-field; omitted fields are preserved. `slug`, if supplied, must match the URL.
+of `name`, `team`, `avatar`, and `email`, all strings. Avatar IDs must come from
+`GET /api/users/avatars/`. Empty email/team clears the field; omitted fields are
+preserved. `slug`, if supplied, must match the URL.
 `challenge_scores`, `total_score`, and `login_days` are read-only: each is rejected
 with 400, including unchanged values. Scores are written through completed-run
 recording, and login history cannot be supplied by a profile client.
@@ -324,14 +355,16 @@ the new user in and returns:
   "user": {
     "id": 12,
     "username": "<username>",
-    "email": "<email or empty string>"
+    "email": "<email or empty string>",
+    "avatar": "fox"
   },
   "csrfToken": "<token>"
 }
 ```
 
 Invalid signup data returns status 400 with an `errors` object keyed by field,
-or a `detail` string for malformed requests.
+or a `detail` string for malformed requests. Signup, login, and `/me/` all return
+the same user shape, including the avatar ID resolved from the user's profile.
 
 ### `POST /api/users/auth/login/`
 

@@ -22,4 +22,9 @@ class SignUpPresenter:
 
 
 def _account_body(account: AuthenticatedAccount) -> dict:
-    return {"id": account.user_id, "username": account.username, "email": account.email}
+    return {
+        "id": account.user_id,
+        "username": account.username,
+        "email": account.email,
+        "avatar": account.avatar,
+    }

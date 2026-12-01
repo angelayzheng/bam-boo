@@ -1,6 +1,7 @@
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import IntegrityError, transaction
 
+from users.adapters.profileAvatar import profile_avatar
 from users.forms import SignupForm
 from users.useCases.ports import (
     AccountCreationResult,
@@ -19,7 +20,10 @@ class DjangoAuthenticationGateway(AuthenticationGateway):
     @staticmethod
     def _account(user) -> AuthenticatedAccount:
         return AuthenticatedAccount(
-            user_id=user.pk, username=user.username, email=user.email
+            user_id=user.pk,
+            username=user.username,
+            email=user.email,
+            avatar=profile_avatar(user),
         )
 
     def create_account(

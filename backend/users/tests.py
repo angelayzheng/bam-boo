@@ -176,7 +176,12 @@ class AuthenticationApiTests(TestCase):
         payload = response.json()
         self.assertEqual(
             payload["user"],
-            {"id": user.pk, "username": "ada", "email": "Ada@example.com"},
+            {
+                "id": user.pk,
+                "username": "ada",
+                "email": "Ada@example.com",
+                "avatar": "fox",
+            },
         )
         self.assertEqual(self.client.get(self.base_url + "me/").status_code, 200)
         self.assertIn("no-store", response.headers["Cache-Control"])
@@ -343,6 +348,8 @@ class AuthenticationApiTests(TestCase):
             User.objects.create_user(username="ada", email="ada@example.com"),
             User.objects.create_user(username="grace", email="grace@example.com"),
         ]
+        users[1].profile.avatar = "owl"
+        users[1].profile.save(update_fields=["avatar", "updated_at"])
         for user in users:
             client = Client(enforce_csrf_checks=True)
             client.force_login(user)
@@ -355,6 +362,7 @@ class AuthenticationApiTests(TestCase):
                     "id": user.pk,
                     "username": user.username,
                     "email": user.email,
+                    "avatar": user.profile.avatar,
                 },
             )
             self.assertIn("no-store", response["Cache-Control"])

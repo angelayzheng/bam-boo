@@ -40,7 +40,7 @@ class FakeAuthenticationGateway:
 
 class AuthUseCaseTests(SimpleTestCase):
     def setUp(self):
-        self.account = AuthenticatedAccount(7, "ada", "ada@example.com")
+        self.account = AuthenticatedAccount(7, "ada", "ada@example.com", "owl")
 
     def test_sign_up_creates_account_starts_session_and_presents_account(self):
         gateway = FakeAuthenticationGateway(account=self.account)
@@ -54,6 +54,7 @@ class AuthUseCaseTests(SimpleTestCase):
         self.assertEqual(gateway.started_sessions, [7])
         self.assertEqual(presenter.status_code, 201)
         self.assertEqual(presenter.response_body["user"]["id"], 7)
+        self.assertEqual(presenter.response_body["user"]["avatar"], "owl")
         self.assertEqual(presenter.response_body["csrfToken"], "csrf")
 
     def test_sign_up_validation_errors_do_not_start_session(self):
@@ -107,6 +108,7 @@ class AuthUseCaseTests(SimpleTestCase):
         self.assertEqual(accepted_gateway.started_sessions, [7])
         self.assertEqual(accepted_presenter.status_code, 200)
         self.assertEqual(accepted_presenter.response_body["user"]["username"], "ada")
+        self.assertEqual(accepted_presenter.response_body["user"]["avatar"], "owl")
 
     def test_log_in_rejects_account_when_session_cannot_be_started(self):
         gateway = FakeAuthenticationGateway(account=self.account, session_started=False)

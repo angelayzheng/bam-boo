@@ -3,6 +3,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
 
+from users.domain.avatar import DEFAULT_AVATAR
 from users.useCases.profileData import ProfileData
 from users.domain.profile import Profile
 from users.domain.profileChanges import ProfileChanges
@@ -49,11 +50,18 @@ class CurrentAccountGateway(Protocol):
     def current_account(self) -> GetCurrentUserOutputData | None: ...
 
 
+class AvatarAssetUrlResolver(Protocol):
+    def avatar_url(self, avatar_id: str, *, version: str) -> str: ...
+
+    def fallback_url(self, *, version: str) -> str: ...
+
+
 @dataclass(frozen=True, slots=True)
 class AuthenticatedAccount:
     user_id: int
     username: str
     email: str
+    avatar: str = DEFAULT_AVATAR
 
 
 @dataclass(frozen=True, slots=True)

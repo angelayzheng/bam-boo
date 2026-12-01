@@ -2,6 +2,7 @@
 
 from users.adapters.views import (
     leaderboard,
+    list_avatars,
     save_challenge_score,
     user_by_slug,
     user_profile,

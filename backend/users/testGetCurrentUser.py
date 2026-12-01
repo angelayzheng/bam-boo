@@ -33,7 +33,7 @@ class GetCurrentUserTests(TestCase):
         interactor.execute()
         self.assertEqual(output.failures, [None])
         self.assertEqual(output.successes, [])
-        accounts.account = GetCurrentUserOutputData(7, "ada", "ada@example.com")
+        accounts.account = GetCurrentUserOutputData(7, "ada", "ada@example.com", "owl")
         interactor.execute()
         self.assertEqual(output.successes, [accounts.account])
 
@@ -47,13 +47,18 @@ class GetCurrentUserTests(TestCase):
         controller.execute()
         self.assertEqual(presenter.status_code, 401)
         self.assertEqual(tokens, [])
-        accounts.account = GetCurrentUserOutputData(7, "ada", "ada@example.com")
+        accounts.account = GetCurrentUserOutputData(7, "ada", "ada@example.com", "owl")
         controller.execute()
         self.assertEqual(presenter.status_code, 200)
         self.assertEqual(
             presenter.response_body,
             {
-                "user": {"id": 7, "username": "ada", "email": "ada@example.com"},
+                "user": {
+                    "id": 7,
+                    "username": "ada",
+                    "email": "ada@example.com",
+                    "avatar": "owl",
+                },
                 "csrfToken": "token",
             },
         )

@@ -2,12 +2,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from users.domain.avatar import DEFAULT_AVATAR
+
 
 @dataclass(slots=True)
 class Profile:
     user_id: int
     username: str
-    avatar: str = "fox"
+    avatar: str = DEFAULT_AVATAR
     team: str | None = None
     scores: dict[str, int] = field(default_factory=dict)
     login_days: list[date] = field(default_factory=list)

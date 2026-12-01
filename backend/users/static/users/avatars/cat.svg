@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Cat avatar</title>
+  <rect width="64" height="64" rx="18" fill="#f1efe9"/>
+  <path d="M15 24 16 9l11 9Z" fill="#77746e"/>
+  <path d="M49 24 48 9 37 18Z" fill="#77746e"/>
+  <path d="M32 15c12 0 20 9 20 21S44 54 32 54 12 48 12 36s8-21 20-21Z" fill="#8d8a84"/>
+  <circle cx="25" cy="32" r="3" fill="#6e8b3d"/>
+  <circle cx="39" cy="32" r="3" fill="#6e8b3d"/>
+  <path d="M32 38c1.5 0 2 1 2 2s-2 2-2 2-2-1-2-2 1-2 2-2Z" fill="#3b3a38"/>
+  <path d="M18 40h7M18 45l7-2M39 40h7M39 43l7 2" stroke="#f7f3df" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

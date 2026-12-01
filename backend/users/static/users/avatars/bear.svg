@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Bear avatar</title>
+  <rect width="64" height="64" rx="18" fill="#f3e7d8"/>
+  <circle cx="19" cy="19" r="9" fill="#8a5f45"/>
+  <circle cx="45" cy="19" r="9" fill="#8a5f45"/>
+  <circle cx="19" cy="19" r="4.5" fill="#d9b08c"/>
+  <circle cx="45" cy="19" r="4.5" fill="#d9b08c"/>
+  <path d="M32 15c12 0 20 9 20 21S44 54 32 54 12 48 12 36s8-21 20-21Z" fill="#9a6b4f"/>
+  <ellipse cx="32" cy="41" rx="11" ry="9" fill="#e8c9a8"/>
+  <circle cx="25" cy="31" r="2.5" fill="#3b3a38"/>
+  <circle cx="39" cy="31" r="2.5" fill="#3b3a38"/>
+  <ellipse cx="32" cy="39" rx="4" ry="3" fill="#3b3a38"/>
+  <path d="M28 45c1.5 1.5 6.5 1.5 8 0" fill="none" stroke="#3b3a38" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -5,19 +5,11 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
+from users.domain.avatar import AVATAR_CATALOG, DEFAULT_AVATAR
 from users.domain.profileChanges import (
     validate_scores as validate_profile_scores,
     validate_login_days as validate_profile_login_days,
 )
-
-
-class AvatarChoices(models.TextChoices):
-    FOX = "fox", "Fox"
-    OWL = "owl", "Owl"
-    BEAR = "bear", "Bear"
-    CAT = "cat", "Cat"
-    ROBOT = "robot", "Robot"
-    GHOST = "ghost", "Ghost"
 
 
 def validate_scores(value):
@@ -40,7 +32,9 @@ class UserProfile(models.Model):
         Group, on_delete=models.SET_NULL, null=True, blank=True, related_name="profiles"
     )
     avatar = models.CharField(
-        max_length=16, choices=AvatarChoices.choices, default=AvatarChoices.FOX
+        max_length=16,
+        choices=[(avatar.id, avatar.label) for avatar in AVATAR_CATALOG],
+        default=DEFAULT_AVATAR,
     )
     scores = models.JSONField(default=dict, blank=True, validators=[validate_scores])
     total_score = models.PositiveIntegerField(default=0)

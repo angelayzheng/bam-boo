@@ -21,6 +21,7 @@ class LogInPresenter:
                 "id": account.user_id,
                 "username": account.username,
                 "email": account.email,
+                "avatar": account.avatar,
             },
             "csrfToken": self._csrf_token(),
         }

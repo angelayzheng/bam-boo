@@ -45,7 +45,7 @@ flowchart TD
 
 ## 3. Standardized Directory & Naming Conventions
 
-Each product route has an application slice under `src/<feature>/` (for example `src/challenge/`) containing its `boundaries/`, `dataAccessInterface/`, `viewModels/`, `useCases/`, and route-specific `components/`. The enterprise layer stays in `src/entities/`, and page controllers stay in `src/pages/`, because they belong to different Clean Architecture layers. Shared shell code stays in `src/components/` and `src/routes.ts`; the shared JSON/CSRF client stays in `src/dataAccessInterface/`. `challenge/`, `results/`, `home/`, `profile/`, and `auth/` follow this layout.
+Each product route has an application slice under `src/<feature>/` (for example `src/challenge/`) containing its `boundaries/`, `dataAccessInterface/`, `viewModels/`, `useCases/`, and route-specific `components/`. The enterprise layer stays in `src/entities/`, and page controllers stay in `src/pages/`, because they belong to different Clean Architecture layers. Shared shell code stays in `src/components/` and `src/routes.ts`; the shared JSON/CSRF client stays in `src/dataAccessInterface/`. `challenge/`, `results/`, `home/`, `profile/`, and `auth/` follow this layout. The cross-route `avatar/` slice follows the same boundaries/dataAccessInterface/useCases layout for the backend-owned avatar catalog, while its display mapper stays in `src/viewModels/` and its renderer in `src/components/`.
 
 | Layer | Directory | Naming Convention | Dependency Rule (May Import) |
 |---|---|---|---|

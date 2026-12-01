@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Ghost avatar</title>
+  <rect width="64" height="64" rx="18" fill="#f0eef7"/>
+  <path d="M16 30c0-10 7-18 16-18s16 8 16 18v20l-5-4-6 4-5-4-5 4-6-4-5 4Z" fill="#b8b0d8"/>
+  <circle cx="25" cy="31" r="3" fill="#3b3a38"/>
+  <circle cx="39" cy="31" r="3" fill="#3b3a38"/>
+  <path d="M28 40c2 1.5 6 1.5 8 0" fill="none" stroke="#3b3a38" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -205,6 +205,9 @@ class UserByUsernameApiTests(TestCase):
             self.client.get("/api/users/auth/me/").json()["user"]["email"],
             "ada@example.com",
         )
+        self.assertEqual(
+            self.client.get("/api/users/auth/me/").json()["user"]["avatar"], "owl"
+        )
 
     def test_post_rejects_invalid_payloads_and_methods(self):
         client = Client()
