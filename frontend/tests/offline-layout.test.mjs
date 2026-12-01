@@ -22,7 +22,8 @@ const bundle = await build({
       transform(code, id) {
         if (id === fileURLToPath(new URL('../src/app.tsx', import.meta.url))) {
           return {
-            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as Header } from './components/header';\nexport { default as AccountDetails } from './profile/components/accountDetails';`,
+            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as Header } from './components/header';\nexport { default as AccountDetails } from './profile/components/accountDetails';
+export { default as AvatarPicker } from './profile/components/avatarPicker';`,
             map: null,
           }
         }
@@ -47,6 +48,7 @@ const {
   ResultsPage,
   Header,
   AccountDetails,
+  AvatarPicker,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(output.code).toString('base64')}`
 )
@@ -135,6 +137,52 @@ test('account details render the catalog avatar instead of an emoji', () => {
   assert.match(html, /src="\/static\/users\/avatars\/owl\.svg\?v=1"/)
   assert.match(html, /alt="Owl avatar"/)
   assert.doesNotMatch(html, /bg-green-pale/)
+})
+
+test('the avatar picker renders selectable, selected, and retryable states', () => {
+  const fox = {
+    id: 'fox',
+    label: 'Fox',
+    assetUrl: '/static/users/avatars/fox.svg?v=1',
+  }
+  const owl = {
+    id: 'owl',
+    label: 'Owl',
+    assetUrl: '/static/users/avatars/owl.svg?v=1',
+  }
+
+  const ready = renderToStaticMarkup(
+    createElement(AvatarPicker, {
+      viewModel: {
+        status: 'idle',
+        selectedAvatarId: 'fox',
+        options: [fox, owl],
+        message: '',
+        canRetryCatalog: false,
+      },
+      onSelect() {},
+    }),
+  )
+  assert.match(ready, /aria-pressed="true"/)
+  assert.match(ready, /aria-pressed="false"/)
+  assert.match(ready, />Fox</)
+  assert.match(ready, />Owl</)
+
+  const retry = renderToStaticMarkup(
+    createElement(AvatarPicker, {
+      viewModel: {
+        status: 'error',
+        selectedAvatarId: 'fox',
+        options: [],
+        message: 'Catalog unavailable.',
+        canRetryCatalog: true,
+      },
+      onSelect() {},
+      onRetryCatalog() {},
+    }),
+  )
+  assert.match(retry, /Catalog unavailable/)
+  assert.match(retry, /Retry avatars/)
 })
 
 test('login and signup forms remain visible while the session request is pending', (t) => {

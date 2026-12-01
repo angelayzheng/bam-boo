@@ -42,6 +42,9 @@ function App() {
   const handleUnauthorized = useCallback(() => {
     setUser(null)
   }, [])
+  const handleAvatarUpdated = useCallback((avatar: string) => {
+    setUser((current) => (current ? { ...current, avatar } : current))
+  }, [])
   const avatarCatalog = useAvatarCatalog()
   const results = useResultsFlow({
     slug: challengeRoute?.results ? challengeRoute.slug : null,
@@ -168,6 +171,9 @@ function App() {
           summaries={summaries}
           user={user}
           avatarCatalog={avatarCatalog.viewModel}
+          onRetryAvatarCatalog={avatarCatalog.retry}
+          onAvatarUpdated={handleAvatarUpdated}
+          onUnauthorized={handleUnauthorized}
           onHome={() => navigate('/')}
           onChallenge={todayChallenge ? startChallenge : undefined}
           onLoggedOut={() => {

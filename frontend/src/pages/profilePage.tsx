@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import Header from '../components/header'
 import type { AuthUser, ChallengeSummary } from '../entities/types'
 import AccountDetails from '../profile/components/accountDetails'
+import AvatarPicker from '../profile/components/avatarPicker'
 import ProfileHeader from '../profile/components/profileHeader'
 import ProfileProgress from '../profile/components/profileProgress'
 import type { AvatarCatalogViewModel } from '../viewModels/avatarViewModel'
@@ -11,6 +12,9 @@ interface ProfilePageProps {
   user: AuthUser
   summaries: ChallengeSummary[]
   avatarCatalog: AvatarCatalogViewModel
+  onRetryAvatarCatalog: () => void
+  onAvatarUpdated: (avatar: string) => void
+  onUnauthorized: () => void
   onLoggedOut: () => void
   onHome: () => void
   onChallenge?: () => void
@@ -22,18 +26,31 @@ export default function ProfilePage({
   user,
   summaries,
   avatarCatalog,
+  onRetryAvatarCatalog,
+  onAvatarUpdated,
+  onUnauthorized,
   onLoggedOut,
   onHome,
   onChallenge,
   notice,
   progressVersion = 0,
 }: ProfilePageProps) {
-  const { viewModel, retry, logout, loggingOut, logoutError } = useProfileFlow({
+  const {
+    viewModel,
+    avatarPicker,
+    selectAvatar,
+    retry,
+    logout,
+    loggingOut,
+    logoutError,
+  } = useProfileFlow({
     user,
     summaries,
     progressVersion,
     avatarCatalog,
     onLoggedOut,
+    onAvatarUpdated,
+    onUnauthorized,
   })
 
   return (
@@ -55,6 +72,11 @@ export default function ProfilePage({
           username={viewModel.username}
           email={viewModel.email}
           avatar={viewModel.avatar}
+        />
+        <AvatarPicker
+          viewModel={avatarPicker}
+          onSelect={selectAvatar}
+          onRetryCatalog={onRetryAvatarCatalog}
         />
         <ProfileProgress viewModel={viewModel} onRetry={retry} />
         <button
