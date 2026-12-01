@@ -253,6 +253,7 @@ function App() {
       progressVersion={progressVersion}
       notice={notice}
       onStart={startChallenge}
+      onOpenChallenge={(slug) => navigate(challengePath(slug))}
       onHome={() => navigate('/')}
       user={user}
       accountLoading={authLoading}

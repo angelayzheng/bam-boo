@@ -10,6 +10,7 @@ import LeaderboardCard from './leaderboardCard'
 import WeekdayStrip from './weekdayStrip'
 
 interface HomeDashboardProps {
+  children?: ReactNode
   notice?: ReactNode
   challenge: HomeChallengeViewModel
   calendar: CalendarViewModel
@@ -20,6 +21,7 @@ interface HomeDashboardProps {
 }
 
 export default function HomeDashboard({
+  children,
   notice,
   challenge,
   calendar,
@@ -47,6 +49,7 @@ export default function HomeDashboard({
           onNextMonth={onNextMonth}
         />
       </div>
+      {children}
     </main>
   )
 }

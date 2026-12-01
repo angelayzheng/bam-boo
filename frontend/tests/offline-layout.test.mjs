@@ -22,7 +22,7 @@ const bundle = await build({
       transform(code, id) {
         if (id === fileURLToPath(new URL('../src/app.tsx', import.meta.url))) {
           return {
-            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';`,
+            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as ChallengeBrowser } from './home/components/challengeBrowser';`,
             map: null,
           }
         }
@@ -42,7 +42,11 @@ const bundle = await build({
 const output = (Array.isArray(bundle) ? bundle : [bundle])
   .flatMap((result) => result.output)
   .find((item) => item.type === 'chunk' && item.isEntry)
-const { default: App, ResultsPage } = await import(
+const {
+  default: App,
+  ResultsPage,
+  ChallengeBrowser,
+} = await import(
   `data:text/javascript;base64,${Buffer.from(output.code).toString('base64')}`
 )
 
@@ -67,7 +71,10 @@ test('home renders its calendar immediately without backend data', (t) => {
   assert.match(html, /Connecting to recordings and account services/)
   assert.doesNotMatch(html, /Start challenge|Begin →|Recording unavailable/)
   // Calendar actions stay disabled until a real recording is available.
-  const buttons = html.match(/<button\b[^>]*>/g) ?? []
+  const dashboard = html.split(
+    '<section aria-labelledby="browse-challenges-heading"',
+  )[0]
+  const buttons = dashboard.match(/<button\b[^>]*>/g) ?? []
   const isMonthNav = (button) =>
     /aria-label="(Previous|Next) month"/.test(button)
   const dayCells = buttons.filter((button) => !isMonthNav(button))
@@ -75,6 +82,129 @@ test('home renders its calendar immediately without backend data', (t) => {
   assert.ok(dayCells.every((button) => button.includes('disabled')))
   // Month navigation is always available.
   assert.equal(buttons.filter(isMonthNav).length, 2)
+  assert.match(html, /Browse challenges/)
+  assert.match(html, /role="search"/)
+  assert.match(html, /<input[^>]*type="search"[^>]*name="name"/)
+  assert.match(html, /<select[^>]*name="category"/)
+  assert.match(html, /<select[^>]*name="difficulty"/)
+  assert.match(html, /<input[^>]*type="date"[^>]*name="date"/)
+  assert.match(html, /Loading challenges/)
+})
+
+test('challenge browser renders combined filters, playable results, empty and retry states', () => {
+  const props = {
+    filters: {
+      name: 'password',
+      category: 'account',
+      difficulty: '2',
+      date: '2026-10-15',
+    },
+    viewModel: {
+      status: 'ready',
+      message: '1 challenge found',
+      challenges: [
+        {
+          slug: 'forgot-password-x3',
+          name: 'Forgot Password x3',
+          categoryLabel: 'Account Help',
+          difficultyLabel: 'Difficulty 2 of 5',
+          dateLabel: 'Thursday, October 15, 2026',
+        },
+      ],
+    },
+    onChangeFilter() {},
+    onSubmit() {},
+    onClear() {},
+    onRetry() {},
+    onOpenChallenge() {},
+  }
+  const render = (viewModel = props.viewModel) =>
+    renderToStaticMarkup(
+      createElement(ChallengeBrowser, { ...props, viewModel }),
+    )
+  const ready = render()
+  assert.match(ready, /value="password"/)
+  assert.match(ready, /value="account" selected=""/)
+  assert.match(ready, /value="2" selected=""/)
+  assert.match(ready, /value="2026-10-15"/)
+  assert.match(ready, /1 challenge found/)
+  assert.match(ready, /Difficulty 2 of 5/)
+  assert.match(ready, /aria-label="Play Forgot Password x3"/)
+  assert.match(ready, /Clear filters/)
+  assert.doesNotMatch(ready, /Retry search/)
+  const empty = render({
+    status: 'ready',
+    message: 'No challenges found.',
+    challenges: [],
+  })
+  assert.match(empty, /No challenges found/)
+  assert.doesNotMatch(empty, /Play challenge/)
+  const failed = render({
+    status: 'error',
+    message: 'Backend unavailable',
+    challenges: [],
+  })
+  assert.match(failed, /Backend unavailable/)
+  assert.match(failed, /Retry search/)
+  assert.doesNotMatch(failed, /Play challenge/)
+})
+
+test('challenge browser forwards form actions and opens the selected result slug', () => {
+  const actions = []
+  const tree = ChallengeBrowser({
+    filters: { name: '', category: '', date: '', difficulty: '' },
+    viewModel: {
+      status: 'ready',
+      message: '1 challenge found',
+      challenges: [{ slug: 'selected-challenge', name: 'Selected challenge' }],
+    },
+    onChangeFilter: (key, value) => actions.push([key, value]),
+    onSubmit: () => actions.push('submit'),
+    onClear: () => actions.push('clear'),
+    onOpenChallenge: (slug) => actions.push(['open', slug]),
+    onRetry() {},
+  })
+  const nodes = []
+  const visit = (node) => {
+    if (Array.isArray(node)) return node.forEach(visit)
+    if (!node || typeof node !== 'object') return
+    nodes.push(node)
+    visit(node.props?.children)
+  }
+  visit(tree)
+  for (const [key, value] of Object.entries({
+    name: 'password',
+    category: 'account',
+    difficulty: '2',
+    date: '2026-10-15',
+  })) {
+    nodes
+      .find((node) => node.props?.name === key)
+      .props.onChange({ target: { value } })
+  }
+  nodes
+    .find((node) => node.type === 'form')
+    .props.onSubmit({
+      preventDefault: () => actions.push('prevent-default'),
+    })
+  nodes
+    .find(
+      (node) => node.props?.onClick && node.props.children === 'Clear filters',
+    )
+    .props.onClick()
+  nodes
+    .find((node) => node.props?.['aria-label'] === 'Play Selected challenge')
+    .props.onClick()
+  assert.deepEqual(actions, [
+    ['name', 'password'],
+    ['category', 'account'],
+    ['difficulty', '2'],
+    ['date', '2026-10-15'],
+    'prevent-default',
+    'submit',
+    'clear',
+    ['open', 'selected-challenge'],
+  ])
 })
 
 test('login and signup forms remain visible while the session request is pending', (t) => {
