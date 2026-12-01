@@ -1,6 +1,7 @@
 from users.domain.avatar import (
     AVATAR_CATALOG,
     AVATAR_CATALOG_VERSION,
+    AVATAR_FALLBACK_LABEL,
     DEFAULT_AVATAR,
 )
 from users.useCases.ports import AvatarAssetUrlResolver
@@ -40,7 +41,7 @@ class ListAvatarsInteractor(ListAvatarsInputBoundary):
                 default=DEFAULT_AVATAR,
                 avatars=avatars,
                 fallback=AvatarFallbackOutputData(
-                    label="Avatar",
+                    label=AVATAR_FALLBACK_LABEL,
                     asset_url=self._assets.fallback_url(version=version),
                 ),
             )

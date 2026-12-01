@@ -10,11 +10,14 @@ import type { ProfileViewModel } from '../profile/viewModels/profileViewModel'
 import { initialProfileViewModel } from '../profile/viewModels/profileViewModel'
 import { LoadUserProfileInteractor } from '../profile/useCases/loadUserProfile/loadUserProfileInteractor'
 import { LoadUserProfilePresenter } from '../profile/useCases/loadUserProfile/loadUserProfilePresenter'
+import type { AvatarCatalogViewModel } from '../viewModels/avatarViewModel'
+import { toAvatarViewModel } from '../viewModels/avatarViewModel'
 
 interface UseProfileFlowArgs {
   user: AuthUser
   summaries: ChallengeSummary[]
   progressVersion: number
+  avatarCatalog: AvatarCatalogViewModel
   onLoggedOut: () => void
 }
 
@@ -22,6 +25,7 @@ export function useProfileFlow({
   user,
   summaries,
   progressVersion,
+  avatarCatalog,
   onLoggedOut,
 }: UseProfileFlowArgs): {
   viewModel: ProfileViewModel
@@ -35,6 +39,14 @@ export function useProfileFlow({
   )
   const [attempt, setAttempt] = useState(0)
   const [logoutViewModel, setLogoutViewModel] = useState(initialLogoutViewModel)
+
+  const viewModelWithAvatar = useMemo(
+    () => ({
+      ...viewModel,
+      avatar: toAvatarViewModel(viewModel.avatarId, avatarCatalog),
+    }),
+    [viewModel, avatarCatalog],
+  )
 
   const interactor = useMemo(
     () =>
@@ -68,7 +80,7 @@ export function useProfileFlow({
   }, [interactor, user.id, summaries, progressVersion, attempt])
 
   return {
-    viewModel,
+    viewModel: viewModelWithAvatar,
     retry: () => setAttempt((value) => value + 1),
     logout: () => {
       setLogoutViewModel({ status: 'pending', message: '' })

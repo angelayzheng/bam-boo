@@ -19,7 +19,7 @@ const payload = {
     },
   ],
   fallback: {
-    label: 'Avatar',
+    label: 'Default',
     asset_url: '/static/users/avatars/fallback.svg?v=1',
   },
 }
@@ -40,7 +40,7 @@ const expected = {
     },
   ],
   fallback: {
-    label: 'Avatar',
+    label: 'Default',
     assetUrl: '/static/users/avatars/fallback.svg?v=1',
   },
 }
@@ -65,7 +65,7 @@ const invalidPayloads = [
 test('loads and normalizes the avatar catalog', async (t) => {
   const signal = new AbortController().signal
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.equal(url, '/api/users/avatars/')
+    assert.equal(url, '/api/avatars/')
     assert.equal(options.credentials, 'same-origin')
     assert.equal(options.signal, signal)
     return Response.json(payload)

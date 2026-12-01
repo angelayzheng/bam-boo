@@ -12,13 +12,14 @@ export default function Avatar({
   className = 'size-10',
   decorative = false,
 }: AvatarProps) {
-  const label = avatar.label === 'Avatar' ? 'Default' : avatar.label
   return (
     <img
       src={avatar.assetUrl ?? fallbackAvatar}
-      alt={decorative ? '' : `${label} avatar`}
+      alt={decorative ? '' : `${avatar.label} avatar`}
       aria-hidden={decorative || undefined}
       draggable={false}
+      width={64}
+      height={64}
       className={`shrink-0 object-cover ${className}`}
     />
   )

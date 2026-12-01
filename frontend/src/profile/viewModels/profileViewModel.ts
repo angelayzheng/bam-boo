@@ -1,16 +1,12 @@
 import type { AuthUser } from '../../entities/types'
 import type { UserProfileProgress } from '../../entities/userProfileProgress'
+import type { AvatarViewModel } from '../../viewModels/avatarViewModel'
+import {
+  initialAvatarCatalogViewModel,
+  toAvatarViewModel,
+} from '../../viewModels/avatarViewModel.ts'
 import { formatChallengeDate } from '../../viewModels/challengeDatePresenter.ts'
 import type { UserProfileData } from '../boundaries/dataAccessInterfaces'
-
-const AVATARS: Record<string, string> = {
-  fox: '🦊',
-  owl: '🦉',
-  bear: '🐻',
-  cat: '🐱',
-  robot: '🤖',
-  ghost: '👻',
-}
 
 export interface ProfileScoreViewModel {
   slug: string
@@ -24,7 +20,8 @@ export interface ProfileViewModel {
   status: 'loading' | 'ready' | 'error'
   username: string
   email: string
-  avatarEmoji: string
+  avatarId: string
+  avatar: AvatarViewModel
   totalScore: number | null
   completedChallenges: number | null
   scores: ProfileScoreViewModel[]
@@ -36,7 +33,8 @@ export function initialProfileViewModel(user: AuthUser): ProfileViewModel {
     status: 'loading',
     username: user.username,
     email: user.email,
-    avatarEmoji: '👤',
+    avatarId: user.avatar,
+    avatar: toAvatarViewModel(user.avatar, initialAvatarCatalogViewModel()),
     totalScore: null,
     completedChallenges: null,
     scores: [],
@@ -53,7 +51,8 @@ export function toProfileViewModel(
     status: 'ready',
     username: user.username,
     email: user.email,
-    avatarEmoji: AVATARS[profile.avatar] ?? '👤',
+    avatarId: profile.avatar,
+    avatar: toAvatarViewModel(profile.avatar, initialAvatarCatalogViewModel()),
     totalScore: progress.totalScore,
     completedChallenges: progress.completedChallenges,
     scores: progress.scores.map((row) => ({

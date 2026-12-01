@@ -3,7 +3,6 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
 
-from users.domain.avatar import DEFAULT_AVATAR
 from users.useCases.profileData import ProfileData
 from users.domain.profile import Profile
 from users.domain.profileChanges import ProfileChanges
@@ -61,7 +60,7 @@ class AuthenticatedAccount:
     user_id: int
     username: str
     email: str
-    avatar: str = DEFAULT_AVATAR
+    avatar: str
 
 
 @dataclass(frozen=True, slots=True)

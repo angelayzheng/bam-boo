@@ -14,7 +14,7 @@ const catalog = {
     },
   ],
   fallback: {
-    label: 'Avatar',
+    label: 'Default',
     assetUrl: '/static/users/avatars/fallback.svg?v=1',
   },
 }

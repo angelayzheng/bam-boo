@@ -1,4 +1,10 @@
 import Header from '../components/header'
+import type { AuthUser } from '../entities/types'
+import type { AvatarCatalogViewModel } from '../viewModels/avatarViewModel'
+import {
+  initialAvatarCatalogViewModel,
+  toAvatarViewModel,
+} from '../viewModels/avatarViewModel'
 import AchievementGrid from '../results/components/achievementGrid'
 import ResultsActions from '../results/components/resultsActions'
 import ResultsSummary from '../results/components/resultsSummary'
@@ -11,6 +17,9 @@ import type {
 interface ResultsPageProps {
   viewModel: ResultsViewModel
   claimViewModel: ResultClaimViewModel
+  user?: AuthUser | null
+  avatarCatalog?: AvatarCatalogViewModel
+  onAccount?: () => void
   onHome: () => void
   onRetry: () => void
   onRetryClaim: () => void
@@ -21,16 +30,29 @@ interface ResultsPageProps {
 export default function ResultsPage({
   viewModel,
   claimViewModel,
+  user = null,
+  avatarCatalog = initialAvatarCatalogViewModel(),
+  onAccount,
   onHome,
   onRetry,
   onRetryClaim,
   onLogin,
   onProfile,
 }: ResultsPageProps) {
+  const headerAvatar = user
+    ? toAvatarViewModel(user.avatar, avatarCatalog)
+    : undefined
+
   if (viewModel.status !== 'ready') {
     return (
       <div className="bg-beige min-h-screen text-black">
-        <Header compact onHome={onHome} />
+        <Header
+          compact
+          user={user}
+          avatar={headerAvatar}
+          onHome={onHome}
+          onAccount={onAccount}
+        />
         <main className="mx-auto max-w-3xl px-5 py-6 sm:px-8 sm:py-10">
           <div
             role={viewModel.status === 'unavailable' ? 'alert' : 'status'}
@@ -48,7 +70,13 @@ export default function ResultsPage({
 
   return (
     <div className="bg-beige min-h-screen text-black">
-      <Header compact onHome={onHome} />
+      <Header
+        compact
+        user={user}
+        avatar={headerAvatar}
+        onHome={onHome}
+        onAccount={onAccount}
+      />
       <main className="mx-auto flex max-w-3xl flex-col items-center px-5 py-12 text-center sm:px-8 sm:py-16">
         <ResultsSummary
           heading={viewModel.heading}

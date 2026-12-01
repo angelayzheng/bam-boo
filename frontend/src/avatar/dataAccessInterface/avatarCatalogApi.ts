@@ -7,7 +7,7 @@ import {
 } from '../boundaries/dataAccessInterfaces.ts'
 import { readResponse } from '../../dataAccessInterface/httpClient.ts'
 
-const catalogPath = '/api/users/avatars/'
+const catalogPath = '/api/avatars/'
 const fallbackMessage = 'Could not load the avatar catalog.'
 
 function parseEntry(value: unknown): AvatarCatalogEntry {

@@ -24,7 +24,7 @@ const catalog = {
     },
   ],
   fallback: {
-    label: 'Avatar',
+    label: 'Default',
     assetUrl: '/static/users/avatars/fallback.svg?v=1',
   },
 }
@@ -39,7 +39,7 @@ test('maps a catalog to display-ready avatars and lookup values', () => {
   assert.equal(viewModel.byId.owl.assetUrl, '/static/users/avatars/owl.svg?v=1')
   assert.deepEqual(viewModel.fallback, {
     id: null,
-    label: 'Avatar',
+    label: 'Default',
     assetUrl: '/static/users/avatars/fallback.svg?v=1',
   })
   assert.deepEqual(toAvatarOptionsViewModel(viewModel), viewModel.avatars)
@@ -49,11 +49,7 @@ test('resolves known, unknown, and missing avatar IDs safely', () => {
   const viewModel = toAvatarCatalogViewModel(catalog)
 
   assert.deepEqual(toAvatarViewModel('owl', viewModel), viewModel.byId.owl)
-  assert.deepEqual(toAvatarViewModel('unicorn', viewModel), {
-    id: 'unicorn',
-    label: 'Avatar',
-    assetUrl: null,
-  })
+  assert.deepEqual(toAvatarViewModel('unicorn', viewModel), viewModel.fallback)
   assert.deepEqual(toAvatarViewModel(null, viewModel), viewModel.fallback)
   assert.deepEqual(toAvatarViewModel(undefined, viewModel), viewModel.fallback)
 })
@@ -63,12 +59,12 @@ test('loading and error catalogs use the local fallback without assets', () => {
   assert.equal(loading.status, 'loading')
   assert.deepEqual(loading.fallback, {
     id: null,
-    label: 'Avatar',
+    label: 'Default',
     assetUrl: null,
   })
   assert.deepEqual(toAvatarViewModel('fox', loading), {
     id: 'fox',
-    label: 'Avatar',
+    label: 'Default',
     assetUrl: null,
   })
 

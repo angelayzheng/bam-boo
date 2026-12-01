@@ -22,7 +22,7 @@ const bundle = await build({
       transform(code, id) {
         if (id === fileURLToPath(new URL('../src/app.tsx', import.meta.url))) {
           return {
-            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';`,
+            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as Header } from './components/header';\nexport { default as AccountDetails } from './profile/components/accountDetails';`,
             map: null,
           }
         }
@@ -42,7 +42,12 @@ const bundle = await build({
 const output = (Array.isArray(bundle) ? bundle : [bundle])
   .flatMap((result) => result.output)
   .find((item) => item.type === 'chunk' && item.isEntry)
-const { default: App, ResultsPage } = await import(
+const {
+  default: App,
+  ResultsPage,
+  Header,
+  AccountDetails,
+} = await import(
   `data:text/javascript;base64,${Buffer.from(output.code).toString('base64')}`
 )
 
@@ -75,6 +80,61 @@ test('home renders its calendar immediately without backend data', (t) => {
   assert.ok(dayCells.every((button) => button.includes('disabled')))
   // Month navigation is always available.
   assert.equal(buttons.filter(isMonthNav).length, 2)
+})
+
+test('signed-in headers render catalog avatars in compact and full layouts', () => {
+  const user = {
+    id: 7,
+    username: 'ada',
+    email: 'ada@example.com',
+    avatar: 'fox',
+  }
+  const avatar = {
+    id: 'fox',
+    label: 'Fox',
+    assetUrl: '/static/users/avatars/fox.svg?v=1',
+  }
+
+  const full = renderToStaticMarkup(
+    createElement(Header, { user, avatar, onHome() {}, onAccount() {} }),
+  )
+  assert.match(full, /src="\/static\/users\/avatars\/fox\.svg\?v=1"/)
+  assert.match(full, /ada/)
+  assert.doesNotMatch(full, />AD</)
+
+  const compact = renderToStaticMarkup(
+    createElement(Header, {
+      compact: true,
+      user,
+      avatar,
+      onHome() {},
+      onAccount() {},
+    }),
+  )
+  assert.match(compact, /aria-label="ada profile"/)
+  assert.match(compact, /src="\/static\/users\/avatars\/fox\.svg\?v=1"/)
+
+  const guest = renderToStaticMarkup(
+    createElement(Header, { compact: true, user: null, onHome() {} }),
+  )
+  assert.doesNotMatch(guest, /<img[^>]+users\/avatars/)
+})
+
+test('account details render the catalog avatar instead of an emoji', () => {
+  const html = renderToStaticMarkup(
+    createElement(AccountDetails, {
+      username: 'ada',
+      email: 'ada@example.com',
+      avatar: {
+        id: 'owl',
+        label: 'Owl',
+        assetUrl: '/static/users/avatars/owl.svg?v=1',
+      },
+    }),
+  )
+  assert.match(html, /src="\/static\/users\/avatars\/owl\.svg\?v=1"/)
+  assert.match(html, /alt="Owl avatar"/)
+  assert.doesNotMatch(html, /bg-green-pale/)
 })
 
 test('login and signup forms remain visible while the session request is pending', (t) => {

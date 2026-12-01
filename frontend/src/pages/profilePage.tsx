@@ -4,11 +4,13 @@ import type { AuthUser, ChallengeSummary } from '../entities/types'
 import AccountDetails from '../profile/components/accountDetails'
 import ProfileHeader from '../profile/components/profileHeader'
 import ProfileProgress from '../profile/components/profileProgress'
+import type { AvatarCatalogViewModel } from '../viewModels/avatarViewModel'
 import { useProfileFlow } from './useProfileFlow'
 
 interface ProfilePageProps {
   user: AuthUser
   summaries: ChallengeSummary[]
+  avatarCatalog: AvatarCatalogViewModel
   onLoggedOut: () => void
   onHome: () => void
   onChallenge?: () => void
@@ -19,6 +21,7 @@ interface ProfilePageProps {
 export default function ProfilePage({
   user,
   summaries,
+  avatarCatalog,
   onLoggedOut,
   onHome,
   onChallenge,
@@ -29,12 +32,18 @@ export default function ProfilePage({
     user,
     summaries,
     progressVersion,
+    avatarCatalog,
     onLoggedOut,
   })
 
   return (
     <div className="bg-beige min-h-screen text-black">
-      <Header user={user} onHome={onHome} onChallenge={onChallenge} />
+      <Header
+        user={user}
+        avatar={viewModel.avatar}
+        onHome={onHome}
+        onChallenge={onChallenge}
+      />
       <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
         {notice}
         <ProfileHeader
@@ -45,7 +54,7 @@ export default function ProfilePage({
         <AccountDetails
           username={viewModel.username}
           email={viewModel.email}
-          avatarEmoji={viewModel.avatarEmoji}
+          avatar={viewModel.avatar}
         />
         <ProfileProgress viewModel={viewModel} onRetry={retry} />
         <button

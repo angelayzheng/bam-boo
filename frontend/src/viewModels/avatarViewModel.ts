@@ -23,7 +23,7 @@ export function initialAvatarCatalogViewModel(): AvatarCatalogViewModel {
     defaultAvatarId: null,
     avatars: [],
     byId: {},
-    fallback: { id: null, label: 'Avatar', assetUrl: null },
+    fallback: { id: null, label: 'Default', assetUrl: null },
     message: '',
   }
 }
@@ -66,13 +66,14 @@ export function toAvatarViewModel(
   catalog: AvatarCatalogViewModel,
 ): AvatarViewModel {
   if (!avatarId) return catalog.fallback
-  return (
-    catalog.byId[avatarId] ?? {
-      id: avatarId,
-      label: catalog.fallback.label,
-      assetUrl: null,
-    }
-  )
+  if (catalog.status === 'ready') {
+    return catalog.byId[avatarId] ?? catalog.fallback
+  }
+  return {
+    id: avatarId,
+    label: catalog.fallback.label,
+    assetUrl: null,
+  }
 }
 
 export function toAvatarOptionsViewModel(

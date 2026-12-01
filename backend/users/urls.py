@@ -2,7 +2,6 @@ from django.urls import path
 
 from .adapters.views import (
     leaderboard,
-    list_avatars,
     save_challenge_score,
     user_by_slug,
     user_profile,
@@ -21,7 +20,6 @@ urlpatterns = [
     path("auth/logout/", logout_user, name="auth-logout"),
     path("auth/me/", current_user, name="auth-me"),
     path("groups/", signup_groups, name="signup-groups"),
-    path("avatars/", list_avatars, name="avatars"),
     path(
         "me/scores/<slug:challenge_slug>/",
         save_challenge_score,

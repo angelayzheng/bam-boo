@@ -25,7 +25,7 @@ const result = (overrides = {}) => ({
   ...overrides,
 })
 
-const user = { id: 7, username: 'ada', email: 'ada@example.com' }
+const user = { id: 7, username: 'ada', email: 'ada@example.com', avatar: 'fox' }
 
 class FakeOutputBoundary {
   constructor() {

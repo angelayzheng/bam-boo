@@ -192,10 +192,10 @@ a user-bound run also records it on that user's profile.
 
 ## Users and profiles
 
-### `GET /api/users/avatars/`
+### `GET /api/avatars/`
 
-Returns the backend-owned avatar catalog. The endpoint is public, GET-only, and
-cacheable for 60 seconds.
+Returns the backend-owned avatar catalog. The endpoint is public, supports `GET`
+and `HEAD`, and is cacheable for 60 seconds.
 
 ```json
 {
@@ -209,7 +209,7 @@ cacheable for 60 seconds.
     }
   ],
   "fallback": {
-    "label": "Avatar",
+    "label": "Default",
     "asset_url": "/static/users/avatars/fallback.svg?v=1"
   }
 }
@@ -217,9 +217,12 @@ cacheable for 60 seconds.
 
 The catalog is the source of truth for selectable avatar IDs, labels, defaults,
 and sprite URLs. The frontend must not keep a separate static avatar list. Asset
-URLs include the catalog version for cache busting. Production must serve
-`/static/` through Django's collected static files or a CDN. Unsupported methods
-return 405.
+URLs include the catalog version for cache busting. Avatar IDs are permanent;
+adding an avatar appends to the catalog and does not require a database
+migration. Account, profile, and leaderboard responses carry only the avatar ID;
+the frontend resolves it through this catalog. Production must serve `/static/`
+through Django's collected static files or a CDN. `GET` and `HEAD` are supported;
+other methods return 405.
 
 ### `GET /api/users/<username>/`
 
@@ -239,16 +242,15 @@ Returns the requested user's profile:
 }
 ```
 
-Selectable avatar values come from `GET /api/users/avatars/` and currently include
-`fox`, `owl`, `bear`, `cat`, `robot`, and `ghost`. Public profile responses never
-include email; the account owner reads it through `GET /api/users/auth/me/`. A
-missing user returns Django's HTML 404 response.
+Selectable avatar values come from `GET /api/avatars/`. Public profile responses
+never include email; the account owner reads it through
+`GET /api/users/auth/me/`. A missing user returns Django's HTML 404 response.
 
 ### `POST /api/users/<username>/`
 
 Updates the signed-in user's own account details. The request accepts any subset
 of `name`, `team`, `avatar`, and `email`, all strings. Avatar IDs must come from
-`GET /api/users/avatars/`. Empty email/team clears the field; omitted fields are
+`GET /api/avatars/`. Empty email/team clears the field; omitted fields are
 preserved. `slug`, if supplied, must match the URL.
 `challenge_scores`, `total_score`, and `login_days` are read-only: each is rejected
 with 400, including unchanged values. Scores are written through completed-run

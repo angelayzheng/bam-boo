@@ -1,5 +1,6 @@
 from collections.abc import Callable
 
+from users.adapters.accountBody import account_body
 from users.useCases.getCurrentUser.OutputBoundary import GetCurrentUserOutputBoundary
 from users.useCases.getCurrentUser.OutputData import GetCurrentUserOutputData
 
@@ -12,12 +13,12 @@ class GetCurrentUserPresenter(GetCurrentUserOutputBoundary):
 
     def prepare_success_view(self, output_data: GetCurrentUserOutputData) -> None:
         self.response_body = {
-            "user": {
-                "id": output_data.user_id,
-                "username": output_data.username,
-                "email": output_data.email,
-                "avatar": output_data.avatar,
-            },
+            "user": account_body(
+                user_id=output_data.user_id,
+                username=output_data.username,
+                email=output_data.email,
+                avatar=output_data.avatar,
+            ),
             "csrfToken": self._csrf_token(),
         }
         self.status_code = 200

@@ -50,13 +50,14 @@ from play.useCases.manageChallengeRun.Interactor import (
 from play.useCases.recordChallengeAttempt.Interactor import (
     RecordChallengeAttemptInteractor,
 )
+from users.adapters.avatarAssetUrls import DjangoAvatarAssetUrlResolver
 from users.adapters.getCurrentUser.Controller import GetCurrentUserController
 from users.adapters.getCurrentUser.Presenter import GetCurrentUserPresenter
 from users.adapters.listAvatars.Controller import ListAvatarsController
 from users.adapters.listAvatars.Presenter import ListAvatarsPresenter
 from users.useCases.getCurrentUser.Interactor import GetCurrentUserInteractor
 from users.useCases.listAvatars.Interactor import ListAvatarsInteractor
-from users.useCases.ports import AvatarAssetUrlResolver, CurrentAccountGateway
+from users.useCases.ports import CurrentAccountGateway
 from tone.useCases.ports import ToneVectorRepository
 from users.useCases.ports import ProfileRepository
 from users.useCases.ports import (
@@ -179,11 +180,11 @@ class ApplicationContainer:
         interactor = GetCurrentUserInteractor(accounts=accounts, presenter=presenter)
         return GetCurrentUserUseCase(GetCurrentUserController(interactor), presenter)
 
-    def build_list_avatars_use_case(
-        self, *, assets: AvatarAssetUrlResolver
-    ) -> ListAvatarsUseCase:
+    def build_list_avatars_use_case(self) -> ListAvatarsUseCase:
         presenter = ListAvatarsPresenter()
-        interactor = ListAvatarsInteractor(assets=assets, presenter=presenter)
+        interactor = ListAvatarsInteractor(
+            assets=DjangoAvatarAssetUrlResolver(), presenter=presenter
+        )
         return ListAvatarsUseCase(ListAvatarsController(interactor), presenter)
 
     def build_sign_up_use_case(

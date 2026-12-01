@@ -9,7 +9,7 @@ import { LoadSignupGroupsInteractor } from '../src/auth/useCases/loadSignupGroup
 import { LogoutUserInteractor } from '../src/auth/useCases/logoutUser/logoutUserInteractor.ts'
 import { RestoreSessionInteractor } from '../src/auth/useCases/restoreSession/restoreSessionInteractor.ts'
 
-const user = { id: 7, username: 'ada', email: 'ada@example.com' }
+const user = { id: 7, username: 'ada', email: 'ada@example.com', avatar: 'fox' }
 
 const recorder = () => {
   const outputs = []

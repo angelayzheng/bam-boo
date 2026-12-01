@@ -5,10 +5,14 @@ from django.contrib.auth.models import Group
 from django.http import Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.cache import cache_control, never_cache
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.views.decorators.http import (
+    require_GET,
+    require_http_methods,
+    require_POST,
+    require_safe,
+)
 
 from config.container import get_container
-from users.adapters.avatarAssetUrls import DjangoAvatarAssetUrlResolver
 from users.adapters.sessionAccountGateway import DjangoSessionAccountGateway
 from users.adapters.authenticationGateway import DjangoAuthenticationGateway
 from users.models import UserProfile
@@ -49,12 +53,10 @@ def signup_groups(request):
 
 
 @cache_control(public=True, max_age=60)
-@require_GET
+@require_safe
 def list_avatars(request):
-    """GET /api/users/avatars/: return the selectable avatar catalog."""
-    use_case = get_container().build_list_avatars_use_case(
-        assets=DjangoAvatarAssetUrlResolver()
-    )
+    """GET /api/avatars/: return the selectable avatar catalog."""
+    use_case = get_container().build_list_avatars_use_case()
     use_case.controller.execute()
     return JsonResponse(
         use_case.presenter.response_body, status=use_case.presenter.status_code
