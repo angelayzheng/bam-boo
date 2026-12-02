@@ -33,9 +33,6 @@ export default function ChallengeBrowser({
       <h1 id="browse-challenges-heading" className="text-3xl font-bold">
         All Challenges
       </h1>
-      <p className="mt-2 text-black/70">
-        Search by partial name or keywords, or narrow your choices with filters.
-      </p>
       <form
         role="search"
         aria-label="Search challenges"
