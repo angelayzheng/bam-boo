@@ -42,16 +42,19 @@ async function loadProgress(
   const payload = data as {
     challenge_scores?: unknown
     login_days?: unknown
+    challenge_days?: unknown
   }
   if (
     !isScoreRecord(payload.challenge_scores) ||
-    !isStringArray(payload.login_days)
+    !isStringArray(payload.login_days) ||
+    !isStringArray(payload.challenge_days)
   ) {
     throw new Error('Your progress returned an unexpected format.')
   }
   return {
     scores: payload.challenge_scores,
     loginDays: payload.login_days,
+    challengeDays: payload.challenge_days,
   }
 }
 
