@@ -40,6 +40,7 @@ class FakeProfiles:
             scores={"sample": 2},
             total_score=2,
             login_days=["2026-10-12", "2026-10-10"],
+            challenge_days=[],
         )
         self.lookups = []
         self.updates = []
@@ -118,6 +119,7 @@ class ViewProfileTests(TestCase):
                 "total_score": 2.0,
                 "login_days": ["2026-10-10", "2026-10-12"],
                 "avatar": "fox",
+                "challenge_days": [],
             },
         )
 
