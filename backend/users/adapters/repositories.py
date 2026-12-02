@@ -3,6 +3,7 @@ from datetime import date
 
 from django.contrib.auth.models import Group
 from django.utils.text import slugify
+from django.db.models.functions import TruncDate
 
 from users.domain.profile import Profile
 from users.domain.profileChanges import ProfileChanges
@@ -13,6 +14,8 @@ from users.useCases.ports import (
     TeamRepository,
 )
 from users.useCases.profileData import ProfileData
+from zoneinfo import ZoneInfo
+from play.models import ChallengeRun
 
 
 def _to_domain(row: UserProfile) -> Profile:
@@ -82,6 +85,7 @@ def _profile_details(row: UserProfile) -> ProfileData:
         scores=dict(row.scores),
         total_score=row.total_score,
         login_days=list(row.login_days),
+        challenge_days=_challenge_days(row.user_id),
     )
 
 
@@ -136,3 +140,17 @@ class DjangoTeamRepository(TeamRepository):
             for group in Group.objects.order_by("pk")
             if slugify(group.name) == slug
         ]
+
+
+# Same zone the calendar uses to decide "today".
+CALENDAR_ZONE = ZoneInfo("America/Toronto")
+
+
+def _challenge_days(user_id: int) -> list[str]:
+    days = (
+        ChallengeRun.objects.filter(user_id=user_id, completed_at__isnull=False)
+        .annotate(day=TruncDate("completed_at", tzinfo=CALENDAR_ZONE))
+        .values_list("day", flat=True)
+        .distinct()
+    )
+    return sorted(day.isoformat() for day in days)
