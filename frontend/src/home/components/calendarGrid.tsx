@@ -17,7 +17,7 @@ export default function CalendarGrid({
 }: CalendarGridProps) {
   return (
     <section className="min-w-0">
-            <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="flex items-center">
             <button
