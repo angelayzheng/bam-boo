@@ -17,26 +17,28 @@ export default function CalendarGrid({
 }: CalendarGridProps) {
   return (
     <section className="min-w-0">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-3 text-3xl font-bold">
-          <button
-            type="button"
-            onClick={onPreviousMonth}
-            aria-label="Previous month"
-            className="cursor-pointer"
-          >
-            ‹
-          </button>
-          {viewModel.monthLabel}
-          <button
-            type="button"
-            onClick={onNextMonth}
-            aria-label="Next month"
-            className="cursor-pointer"
-          >
-            ›
-          </button>
-        </h2>
+            <div className="mb-3 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={onPreviousMonth}
+              aria-label="Previous month"
+              className="hover:bg-green-pale/60 focus-visible:outline-green-dark grid size-9 cursor-pointer place-items-center rounded-lg text-3xl leading-none font-bold transition focus-visible:outline-2"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              onClick={onNextMonth}
+              aria-label="Next month"
+              className="hover:bg-green-pale/60 focus-visible:outline-green-dark grid size-9 cursor-pointer place-items-center rounded-lg text-3xl leading-none font-bold transition focus-visible:outline-2"
+            >
+              ›
+            </button>
+          </div>
+          <h2 className="text-3xl font-bold">{viewModel.monthLabel}</h2>
+        </div>
         <p className="text-orange flex items-center gap-1 text-lg font-bold">
           {viewModel.streak}-day streak
           <FlameIcon className="size-5" />
