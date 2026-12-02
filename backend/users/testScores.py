@@ -61,6 +61,32 @@ class ChallengeRunApiTests(TestCase):
         self.assertNotIn("required_action", run)
         self.assertNotIn("conversation_tree", run)
 
+    def test_incorrect_tone_stays_on_the_tone_stage_for_retry(self):
+        ToneVector.objects.create(
+            word="angry", vector=array("f", [-1.0, 0.0]).tobytes()
+        )
+        run = self.start()
+        run_url = f"/api/attempts/{run['attempt_id']}/tone/"
+
+        wrong = self.post_json(run_url, {"answer": "angry"})
+        self.assertEqual(wrong.status_code, 200, wrong.content)
+        wrong_payload = wrong.json()
+        self.assertEqual(wrong_payload["stage"], "tone")
+        self.assertFalse(wrong_payload["tone_correct"])
+        self.assertEqual(wrong_payload["conversation"], [])
+        self.assertEqual(wrong_payload["choices"], [])
+        first_tone_time = wrong_payload["tone_time"]
+        self.assertEqual(ChallengeRun.objects.get(pk=run["attempt_id"]).stage, "tone")
+
+        correct = self.post_json(run_url, {"answer": "calm"})
+        self.assertEqual(correct.status_code, 200, correct.content)
+        payload = correct.json()
+        self.assertEqual(payload["stage"], "conversation")
+        self.assertTrue(payload["tone_correct"])
+        self.assertEqual(payload["tone_time"], first_tone_time)
+        self.assertEqual([turn["id"] for turn in payload["conversation"]], ["q1"])
+        self.assertEqual(len(payload["choices"]), 1)
+
     def test_run_requires_ordered_transitions_and_returns_only_current_choices(self):
         run = self.start()
         run_url = f"/api/attempts/{run['attempt_id']}"

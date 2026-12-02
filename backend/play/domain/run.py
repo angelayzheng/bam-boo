@@ -48,12 +48,14 @@ class Run:
         elapsed_seconds: float,
         root_node: str,
     ):
+        if self.tone_time is None:
+            self.tone_time = elapsed_seconds
         self.tone_similarity = similarity
-        self.tone_time = elapsed_seconds
         self.tone_correct = correct
-        self.stage = "conversation"
-        self.current_node = root_node
-        self.conversation = [root_node]
+        if correct:
+            self.stage = "conversation"
+            self.current_node = root_node
+            self.conversation = [root_node]
 
     def choose_response(self, response_node, followup_node=None):
         self.conversation = [*self.conversation, response_node.node_key]

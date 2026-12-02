@@ -357,15 +357,43 @@ class ManageChallengeRunInteractorTests(TestCase):
                     self.assertEqual(run.tone_similarity, similarity)
                     self.assertIs(run.tone_correct, correct)
                     self.assertEqual(run.tone_time, 13.25)
-                    self.assertEqual(run.stage, "conversation")
+                    self.assertEqual(run.stage, "conversation" if correct else "tone")
                     self.assertEqual(run.current_node, "q1")
-                    self.assertEqual(run.conversation, ["q1"])
+                    self.assertEqual(run.conversation, ["q1"] if correct else [])
                     self.assertIsNone(run.score)
                     self.assertEqual(self.runs.records[RUN_ID], run)
                     self.assertEqual(self.runs.saved, [run])
                     self.assertEqual(self.runs.lookups, [(RUN_ID, True)])
                     self.assertEqual(self.unit_of_work.events, ["begin", "commit"])
                     self.assertEqual(self.recorder.calls, [])
+
+    def test_incorrect_tone_stays_on_the_tone_step_and_keeps_first_attempt_time(
+        self,
+    ):
+        self.store_run()
+        self.matcher.value = 0.2
+        self.interactor(now=lambda: NOW).submit_tone(self.run_input())
+
+        first = self.output.successes[0].run
+        self.assertEqual(first.stage, "tone")
+        self.assertIs(first.tone_correct, False)
+        self.assertEqual(first.tone_similarity, 0.2)
+        self.assertEqual(first.tone_time, 13.25)
+        self.assertEqual(first.conversation, [])
+        self.assertEqual(self.runs.records[RUN_ID], first)
+
+        self.matcher.value = 0.9
+        later = NOW + timedelta(seconds=30)
+        self.interactor(now=lambda: later).submit_tone(self.run_input())
+
+        self.assertEqual(len(self.output.successes), 2)
+        second = self.output.successes[1].run
+        self.assertEqual(second.stage, "conversation")
+        self.assertIs(second.tone_correct, True)
+        self.assertEqual(second.tone_similarity, 0.9)
+        self.assertEqual(second.tone_time, 13.25)
+        self.assertEqual(second.conversation, ["q1"])
+        self.assertEqual(self.runs.records[RUN_ID], second)
 
     def test_tone_clamps_negative_elapsed_time_to_zero(self):
         self.store_run(created_at=NOW + timedelta(seconds=1))

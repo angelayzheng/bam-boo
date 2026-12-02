@@ -99,6 +99,7 @@ export default function ChallengePage({
                 tone={viewModel.tone}
                 tonePending={viewModel.tonePending}
                 toneError={viewModel.toneError}
+                toneCorrect={viewModel.toneCorrect}
                 onToneChange={controller.setTone}
                 onSubmit={() =>
                   run((signal) => controller.submitTone(viewModel.tone, signal))

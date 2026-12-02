@@ -32,8 +32,8 @@ export default function ResponseStage({
   return (
     <div className="animate-fade-in">
       <div className="bg-green-pale/50 mb-5 rounded-2xl px-4 py-3 text-base">
-        <span className="font-bold">Tone captured:</span> {tone} · {toneTime}{' '}
-        seconds
+        <span className="font-bold">Tone accepted:</span> {tone} · First answer
+        in {toneTime} seconds
       </div>
       <section className={card}>
         <p className="text-green-dark text-sm font-bold tracking-[0.15em] uppercase">
