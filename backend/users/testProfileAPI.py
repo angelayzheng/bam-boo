@@ -39,6 +39,7 @@ class UserByUsernameApiTests(TestCase):
                 "team": "alpha-team",
                 "login_days": ["2026-10-10", "2026-10-12"],
                 "avatar": "fox",
+                "challenge_days": [],
             },
         )
 
@@ -192,6 +193,7 @@ class UserByUsernameApiTests(TestCase):
                 "team": "alpha-team",
                 "login_days": ["2026-10-10"],
                 "avatar": "owl",
+                "challenge_days": [],
             },
         )
         self.user.refresh_from_db()
