@@ -1,9 +1,6 @@
 import type { ChallengeSummary } from '../../entities/types'
 import { calendarToday, monthOfDate } from '../../entities/calendarEntry.ts'
-import {
-  challengeDate,
-  challengeDateLabel,
-} from '../../viewModels/challengeDatePresenter.ts'
+import { formatChallengeDate } from '../../viewModels/challengeDatePresenter.ts'
 import type { LeaderboardEntry } from '../boundaries/dataAccessInterfaces'
 import type { CalendarEntry, CalendarMonth } from '../../entities/calendarEntry'
 
@@ -30,16 +27,9 @@ export interface CalendarDay {
 export function toHomeChallengeViewModel(
   challenge: ChallengeSummary | null,
 ): HomeChallengeViewModel {
-  const date = challenge ? challengeDate(challenge) : new Date()
   return {
     name: challenge?.name ?? null,
-    dateLabel: challenge
-      ? challengeDateLabel(challenge)
-      : new Intl.DateTimeFormat('en-CA', {
-          month: 'long',
-          day: 'numeric',
-          year: 'numeric',
-        }).format(date),
+    dateLabel: formatChallengeDate(calendarToday()),
     available: challenge !== null,
   }
 }
@@ -158,6 +148,6 @@ export function errorLeaderboardViewModel(
   return { status: 'error', entries: [], message }
 }
 
-export function homeReferenceDate(challenge: ChallengeSummary | null): string {
-  return challenge?.challenge_date ?? calendarToday()
+export function homeReferenceDate(_challenge: ChallengeSummary | null): string {
+  return calendarToday()
 }
