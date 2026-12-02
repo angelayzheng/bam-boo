@@ -22,13 +22,13 @@ export default function ActionStage({
         <CheckIcon className="size-6" />
       </div>
       <p className="text-green-dark mt-6 text-sm font-bold tracking-[0.15em] uppercase">
-        Close the loop
+        Follow through
       </p>
       <h2 className="mt-2 text-2xl font-bold">
         What action will you take next?
       </h2>
       <p className="mt-2 max-w-xl text-base leading-6 text-black/60">
-        Write the next operational step you would take after this conversation.
+        One concrete, policy-backed step is all you need.
       </p>
       <form
         className="mt-6"
@@ -61,7 +61,7 @@ export default function ActionStage({
             disabled={!nextAction.trim() || actionPending}
             className={primaryButton}
           >
-            {actionPending ? 'Grading action…' : 'Finish challenge'}
+            {actionPending ? 'Grading action…' : 'Finish'}
           </button>
         </div>
       </form>

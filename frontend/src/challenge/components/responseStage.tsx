@@ -37,17 +37,17 @@ export default function ResponseStage({
       </div>
       <section className={card}>
         <p className="text-green-dark text-sm font-bold tracking-[0.15em] uppercase">
-          Listen and respond
+          Listen & respond
         </p>
         <h2 className="mt-2 text-2xl font-bold">
           {conversationFinished
-            ? 'Conversation complete'
+            ? 'Conversation Complete'
             : 'What would you say next?'}
         </h2>
         <p className="mt-2 text-base leading-6 text-black/60">
           {conversationFinished
             ? 'Review the customer’s final reply, then decide your next action.'
-            : 'Choose your reply. The customer will respond based on the path you take.'}
+            : 'Pick a reply. The customer reacts to what you choose.'}
         </p>
         {!conversationFinished && (
           <fieldset className="mt-6 grid gap-3" disabled={choicePending}>
@@ -90,11 +90,11 @@ export default function ResponseStage({
           >
             {conversationFinished
               ? continuePending
-                ? 'Continuing…'
-                : 'Continue to next action'
+                ? 'Continuing...'
+                : 'Continue'
               : choicePending
-                ? 'Sending response…'
-                : 'Send response'}
+                ? 'Responding...'
+                : 'Respond'}
           </button>
         </div>
       </section>
