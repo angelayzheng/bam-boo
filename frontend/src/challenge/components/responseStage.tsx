@@ -37,7 +37,7 @@ export default function ResponseStage({
       </div>
       <section className={card}>
         <p className="text-green-dark text-sm font-bold tracking-[0.15em] uppercase">
-          Listen & respond
+          Listen & Respond
         </p>
         <h2 className="mt-2 text-2xl font-bold">
           {conversationFinished
@@ -90,10 +90,10 @@ export default function ResponseStage({
           >
             {conversationFinished
               ? continuePending
-                ? 'Continuing...'
+                ? 'Continuing…'
                 : 'Continue'
               : choicePending
-                ? 'Responding...'
+                ? 'Responding…'
                 : 'Respond'}
           </button>
         </div>

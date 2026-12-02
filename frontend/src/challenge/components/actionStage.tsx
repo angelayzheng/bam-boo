@@ -22,7 +22,7 @@ export default function ActionStage({
         <CheckIcon className="size-6" />
       </div>
       <p className="text-green-dark mt-6 text-sm font-bold tracking-[0.15em] uppercase">
-        Follow through
+        Follow Through
       </p>
       <h2 className="mt-2 text-2xl font-bold">
         What action will you take next?
