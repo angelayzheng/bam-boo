@@ -2,20 +2,19 @@ from collections.abc import Sequence
 from datetime import date
 
 from django.contrib.auth.models import Group
-from django.utils.text import slugify
 from django.db.models.functions import TruncDate
+from django.utils.text import slugify
 
+from challenges.domain.calendarClock import CALENDAR_TIME_ZONE
 from users.domain.profile import Profile
 from users.domain.profileChanges import ProfileChanges
-from users.models import UserProfile
+from users.models import ChallengeAttempt, UserProfile
 from users.useCases.ports import (
     ProfileDetailsRepository,
     ProfileRepository,
     TeamRepository,
 )
 from users.useCases.profileData import ProfileData
-from zoneinfo import ZoneInfo
-from play.models import ChallengeRun
 
 
 def _to_domain(row: UserProfile) -> Profile:
@@ -142,14 +141,11 @@ class DjangoTeamRepository(TeamRepository):
         ]
 
 
-# Same zone the calendar uses to decide "today".
-CALENDAR_ZONE = ZoneInfo("America/Toronto")
-
-
 def _challenge_days(user_id: int) -> list[str]:
     days = (
-        ChallengeRun.objects.filter(user_id=user_id, completed_at__isnull=False)
-        .annotate(day=TruncDate("completed_at", tzinfo=CALENDAR_ZONE))
+        ChallengeAttempt.objects.filter(profile__user_id=user_id)
+        .annotate(day=TruncDate("completed_at", tzinfo=CALENDAR_TIME_ZONE))
+        .order_by()
         .values_list("day", flat=True)
         .distinct()
     )
