@@ -87,6 +87,29 @@ test('grades the tone through the attempt and applies the conversation snapshot'
   assert.equal(store.get().snapshot().stage, 'conversation')
 })
 
+test('an incorrect tone keeps the session on the tone step for retry', async () => {
+  const { output, store, interactor } = make({
+    submitTone: async () =>
+      snapshot({
+        stage: 'tone',
+        toneCorrect: false,
+        toneTime: 3.4,
+        toneSpeedCorrect: true,
+        toneSimilarity: 0.2,
+      }),
+  })
+  await interactor.execute({
+    answer: 'calm',
+    signal: new AbortController().signal,
+  })
+  const final = output.outputs.at(-1).session
+  assert.equal(final.stage, 'tone')
+  assert.equal(final.tonePending, false)
+  assert.equal(final.toneCorrect, false)
+  assert.equal(final.toneError, '')
+  assert.equal(store.get().snapshot().stage, 'tone')
+})
+
 test('a scoring failure stays on the tone step with a retryable message', async () => {
   const { output, interactor } = make({
     submitTone: async () => {

@@ -128,9 +128,11 @@ fields appear only when `stage` is `completed`.
 ```
 
 Before tone grading, the three tone result fields are `null` and
-`tone_similarity` is omitted. After grading, `tone_correct` and
+`tone_similarity` is omitted. After the first graded attempt, `tone_correct` and
 `tone_speed_correct` are booleans and `tone_time`/`tone_similarity` are numbers.
-The four completion fields are omitted until the run is completed.
+`tone_time` is the elapsed time of the first graded attempt and does not change
+on retries; `tone_correct` and `tone_similarity` reflect the most recent graded
+attempt. The four completion fields are omitted until the run is completed.
 
 ### `GET /api/attempts/<uuid>/`
 
@@ -148,11 +150,14 @@ Request:
 }
 ```
 
-Returns the snapshot after tone grading, with `stage` set to `conversation` and
-the current response choices. Answers are limited to 200 characters. Invalid
-JSON, answer shape, or answer length returns status 400; an unknown answer word
-returns 422; a missing attempt returns 404; unavailable tone vectors return 503.
-Errors use `{"detail":"<message>"}`.
+Returns the snapshot after tone grading. A correct tone returns
+`stage: "conversation"` with the current response choices. An incorrect tone is
+a normal graded result: it returns status 200 with `stage: "tone"`,
+`tone_correct: false`, and empty `conversation`/`choices` so the client can
+retry. Answers are limited to 200 characters. Invalid JSON, answer shape, or
+answer length returns status 400; an unknown answer word returns 422; a missing
+attempt returns 404; unavailable tone vectors return 503. Errors use
+`{"detail":"<message>"}`.
 
 ### `POST /api/attempts/<uuid>/choices/`
 
