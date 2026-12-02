@@ -3,7 +3,11 @@ import assert from 'node:assert/strict'
 import {
   initialCalendarViewModel,
   toCalendarViewModelFromEntries,
+  homeReferenceDate,
+  toHomeChallengeViewModel,
 } from '../src/home/viewModels/homeViewModel.ts'
+import { calendarToday } from '../src/entities/calendarEntry.ts'
+import { formatChallengeDate } from '../src/viewModels/challengeDatePresenter.ts'
 
 const summary = {
   name: 'Forgot Password x3',
@@ -80,4 +84,24 @@ test('entries are placed by date even when unsorted', () => {
 test('a short or empty entry list still renders the whole month', () => {
   const vm = toCalendarViewModelFromEntries({ year: 2026, month: 10 }, [], 0)
   assert.equal(vm.days.filter((d) => d.inMonth).length, 31)
+})
+
+test("the home challenge card shows today's date, not the challenge's date", () => {
+  const vm = toHomeChallengeViewModel(summary)
+  assert.equal(vm.dateLabel, formatChallengeDate(calendarToday()))
+  assert.notEqual(vm.dateLabel, formatChallengeDate(summary.challenge_date))
+  assert.equal(vm.name, 'Forgot Password x3')
+  assert.equal(vm.available, true)
+})
+
+test("the home challenge card shows today's date when there is no challenge", () => {
+  const vm = toHomeChallengeViewModel(null)
+  assert.equal(vm.dateLabel, formatChallengeDate(calendarToday()))
+  assert.equal(vm.name, null)
+  assert.equal(vm.available, false)
+})
+
+test('the home reference date is today regardless of the selected challenge', () => {
+  assert.equal(homeReferenceDate(summary), calendarToday())
+  assert.equal(homeReferenceDate(null), calendarToday())
 })
