@@ -145,8 +145,8 @@ class ListAvatarsApiTests(TestCase):
         resolver = DjangoAvatarAssetUrlResolver()
 
         self.assertEqual(
-            resolver.avatar_url("fox", version="1"),
-            "/static/users/avatars/fox.svg?v=1",
+            resolver.avatar_url("summer", version="1"),
+            "/static/users/avatars/summer.svg?v=1",
         )
         self.assertEqual(
             resolver.fallback_url(version="1"),

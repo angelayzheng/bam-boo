@@ -36,7 +36,7 @@ class FakeProfiles:
             name="",
             email="ada@example.com",
             team="",
-            avatar="fox",
+            avatar="summer",
             scores={"sample": 2},
             total_score=2,
             login_days=["2026-10-12", "2026-10-10"],
@@ -101,7 +101,7 @@ class ViewProfileTests(TestCase):
             {
                 "user_id": 7,
                 "username": "ada",
-                "avatar": "fox",
+                "avatar": "summer",
                 "total_score": 2,
                 "completed_challenges": 1,
                 "scores": {"sample": 2},
@@ -117,7 +117,7 @@ class ViewProfileTests(TestCase):
                 "challenge_scores": {"sample": 2},
                 "total_score": 2.0,
                 "login_days": ["2026-10-10", "2026-10-12"],
-                "avatar": "fox",
+                "avatar": "summer",
             },
         )
 
@@ -180,7 +180,7 @@ class UpdateProfileTests(TestCase):
                 name="  Ada Lovelace  ",
                 email="ada@example.com",
                 team="alpha",
-                avatar="owl",
+                avatar="spring",
             )
         )
         user_id, changes, group_id = self.profiles.updates[0]
@@ -219,7 +219,7 @@ class UpdateProfileTests(TestCase):
 
     def test_avatar_only_empty_patch_and_clearing_optional_values(self):
         for changes in (
-            ProfileChanges(avatar="owl"),
+            ProfileChanges(avatar="spring"),
             ProfileChanges(),
             ProfileChanges(team="", email=""),
         ):
@@ -274,9 +274,9 @@ class UpdateProfileTests(TestCase):
         controller.execute(
             username="ada",
             user_id=7,
-            body=b'{"avatar": "owl"}',
+            body=b'{"avatar": "spring"}',
             content_type="application/json",
         )
         self.assertEqual(presenter.status_code, 200)
-        self.assertEqual(presenter.response_body["avatar"], "owl")
+        self.assertEqual(presenter.response_body["avatar"], "spring")
         self.assertNotIn("email", presenter.response_body)

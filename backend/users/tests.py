@@ -43,7 +43,7 @@ class LocalSuperuserCommandTests(TestCase):
         self.assertTrue(user.is_superuser)
         self.assertTrue(user.check_password(self.password))
         self.assertNotEqual(user.password, self.password)
-        self.assertEqual(user.profile.avatar, "fox")
+        self.assertEqual(user.profile.avatar, "summer")
 
     def test_seeded_account_can_use_auth_api_and_admin(self):
         self.seed()
@@ -66,7 +66,7 @@ class LocalSuperuserCommandTests(TestCase):
         user.email = "custom@example.test"
         user.save()
         profile = user.profile
-        profile.avatar = "owl"
+        profile.avatar = "spring"
         profile.scores = {"forgot-password-x3": 2}
         profile.total_score = 2
         profile.save()
@@ -78,7 +78,7 @@ class LocalSuperuserCommandTests(TestCase):
         self.assertIn("already exists", output)
         self.assertTrue(user.check_password("ChangedLocalPassword!2026"))
         self.assertEqual(user.email, "custom@example.test")
-        self.assertEqual(profile.avatar, "owl")
+        self.assertEqual(profile.avatar, "spring")
         self.assertEqual(profile.scores, {"forgot-password-x3": 2})
         self.assertEqual(User.objects.count(), 1)
         self.assertEqual(UserProfile.objects.count(), 1)
@@ -171,7 +171,7 @@ class AuthenticationApiTests(TestCase):
         self.assertTrue(user.check_password(self.password))
         self.assertFalse(user.is_superuser)
         self.assertEqual(user.email, "Ada@example.com")
-        self.assertEqual(user.profile.avatar, "fox")
+        self.assertEqual(user.profile.avatar, "summer")
         self.assertEqual(self.client.session["_auth_user_id"], str(user.pk))
         payload = response.json()
         self.assertEqual(
@@ -180,7 +180,7 @@ class AuthenticationApiTests(TestCase):
                 "id": user.pk,
                 "username": "ada",
                 "email": "Ada@example.com",
-                "avatar": "fox",
+                "avatar": "summer",
             },
         )
         self.assertEqual(self.client.get(self.base_url + "me/").status_code, 200)
@@ -348,7 +348,7 @@ class AuthenticationApiTests(TestCase):
             User.objects.create_user(username="ada", email="ada@example.com"),
             User.objects.create_user(username="grace", email="grace@example.com"),
         ]
-        users[1].profile.avatar = "owl"
+        users[1].profile.avatar = "spring"
         users[1].profile.save(update_fields=["avatar", "updated_at"])
         for user in users:
             client = Client(enforce_csrf_checks=True)
@@ -385,7 +385,7 @@ class UserProfileModelTests(TestCase):
             username="ada", email="Ada@Example.com", password="s3cure-pass"
         )
         profile = UserProfile.objects.get(user=user)
-        self.assertEqual(profile.avatar, "fox")
+        self.assertEqual(profile.avatar, "summer")
         self.assertEqual(profile.scores, {})
         self.assertEqual(profile.total_score, 0)
         self.assertEqual(profile.login_days, [])
