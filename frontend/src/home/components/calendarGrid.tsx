@@ -1,44 +1,47 @@
 import { FlameIcon } from '../../components/icons'
-import type { CalendarViewModel } from '../viewModels/homeViewModel'
+import {
+  dayClickHandler,
+  type CalendarViewModel,
+} from '../viewModels/homeViewModel'
 import Stars from './stars'
 
 interface CalendarGridProps {
   viewModel: CalendarViewModel
-  todayChallengeName: string | null
-  onStart: () => void
+  onSelectChallenge: (slug: string) => void
   onPreviousMonth: () => void
   onNextMonth: () => void
 }
 
 export default function CalendarGrid({
   viewModel,
-  todayChallengeName,
-  onStart,
+  onSelectChallenge,
   onPreviousMonth,
   onNextMonth,
 }: CalendarGridProps) {
   return (
     <section className="min-w-0">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-3 text-3xl font-bold">
-          <button
-            type="button"
-            onClick={onPreviousMonth}
-            aria-label="Previous month"
-            className="cursor-pointer"
-          >
-            ‹
-          </button>
-          {viewModel.monthLabel}
-          <button
-            type="button"
-            onClick={onNextMonth}
-            aria-label="Next month"
-            className="cursor-pointer"
-          >
-            ›
-          </button>
-        </h2>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={onPreviousMonth}
+              aria-label="Previous month"
+              className="hover:bg-green-pale/60 focus-visible:outline-green-dark grid size-9 cursor-pointer place-items-center rounded-lg text-3xl leading-none font-bold transition focus-visible:outline-2"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              onClick={onNextMonth}
+              aria-label="Next month"
+              className="hover:bg-green-pale/60 focus-visible:outline-green-dark grid size-9 cursor-pointer place-items-center rounded-lg text-3xl leading-none font-bold transition focus-visible:outline-2"
+            >
+              ›
+            </button>
+          </div>
+          <h2 className="text-3xl font-bold">{viewModel.monthLabel}</h2>
+        </div>
         <p className="text-orange flex items-center gap-1 text-lg font-bold">
           {viewModel.streak}-day streak
           <FlameIcon className="size-5" />
@@ -61,46 +64,37 @@ export default function CalendarGrid({
           ))}
         </div>
         <div className="bg-green-light/60 grid grid-cols-7 gap-px">
-          {viewModel.days.map((day) => {
-            const canStart = day.isToday && todayChallengeName !== null
-            const label = canStart
-              ? `Start ${todayChallengeName}`
-              : day.inMonth
-                ? `${viewModel.monthLabel} ${day.day}`
-                : undefined
-
-            return (
-              <button
-                key={day.key}
-                type="button"
-                disabled={!canStart}
-                onClick={canStart ? onStart : undefined}
-                className={`bg-beige flex min-h-16 min-w-0 flex-col items-start gap-1 overflow-hidden p-1.5 text-left sm:min-h-24 sm:p-3 ${day.isToday ? 'bg-orange-light/30 hover:bg-orange-light/50 cursor-pointer' : 'cursor-default'}`}
-                aria-label={label}
-              >
-                {day.inMonth && (
-                  <>
+          {viewModel.days.map((day) => (
+            <button
+              key={day.key}
+              type="button"
+              disabled={!day.clickable}
+              onClick={dayClickHandler(day, onSelectChallenge)}
+              className={`flex min-h-16 min-w-0 flex-col items-start gap-1 overflow-hidden p-1.5 text-left transition sm:min-h-24 sm:p-3 ${day.isToday ? 'bg-orange-light/30' : 'bg-beige'} ${day.clickable ? 'hover:bg-green-pale/60 focus-visible:outline-green-dark cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2' : 'cursor-default'}`}
+              aria-label={day.label}
+            >
+              {day.inMonth && (
+                <>
+                  <span
+                    className={`text-sm font-semibold sm:text-xl ${day.isToday ? 'text-orange' : day.isWeekend ? 'text-black/40' : ''}`}
+                  >
+                    {day.day}
+                  </span>
+                  {day.missed ? (
                     <span
-                      className={`text-sm font-semibold sm:text-xl ${day.isToday ? 'text-orange' : day.isWeekend ? 'text-black/40' : ''}`}
+                      className="text-orange text-sm sm:text-lg"
+                      role="img"
+                      aria-label="Missed"
                     >
-                      {day.day}
+                      ☹
                     </span>
-                    {day.missed ? (
-                      <span
-                        className="text-orange text-sm sm:text-lg"
-                        role="img"
-                        aria-label="Missed"
-                      >
-                        ☹
-                      </span>
-                    ) : (
-                      day.score !== null && <Stars value={day.score} />
-                    )}
-                  </>
-                )}
-              </button>
-            )
-          })}
+                  ) : (
+                    day.score !== null && <Stars value={day.score} />
+                  )}
+                </>
+              )}
+            </button>
+          ))}
         </div>
       </div>
     </section>
