@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+
 import {
   errorAvatarCatalogViewModel,
   initialAvatarCatalogViewModel,
@@ -10,17 +11,17 @@ import {
 
 const catalog = {
   version: '1',
-  defaultAvatarId: 'fox',
+  defaultAvatarId: 'summer',
   avatars: [
     {
-      id: 'fox',
-      label: 'Fox',
-      assetUrl: '/static/users/avatars/fox.svg?v=1',
+      id: 'summer',
+      label: 'Summer',
+      assetUrl: '/static/users/avatars/summer.svg?v=1',
     },
     {
-      id: 'owl',
-      label: 'Owl',
-      assetUrl: '/static/users/avatars/owl.svg?v=1',
+      id: 'autumn',
+      label: 'Autumn',
+      assetUrl: '/static/users/avatars/autumn.svg?v=1',
     },
   ],
   fallback: {
@@ -34,9 +35,12 @@ test('maps a catalog to display-ready avatars and lookup values', () => {
 
   assert.equal(viewModel.status, 'ready')
   assert.equal(viewModel.version, '1')
-  assert.equal(viewModel.defaultAvatarId, 'fox')
-  assert.equal(viewModel.byId.fox.label, 'Fox')
-  assert.equal(viewModel.byId.owl.assetUrl, '/static/users/avatars/owl.svg?v=1')
+  assert.equal(viewModel.defaultAvatarId, 'summer')
+  assert.equal(viewModel.byId.summer.label, 'Summer')
+  assert.equal(
+    viewModel.byId.autumn.assetUrl,
+    '/static/users/avatars/autumn.svg?v=1',
+  )
   assert.deepEqual(viewModel.fallback, {
     id: null,
     label: 'Default',
@@ -48,7 +52,10 @@ test('maps a catalog to display-ready avatars and lookup values', () => {
 test('resolves known, unknown, and missing avatar IDs safely', () => {
   const viewModel = toAvatarCatalogViewModel(catalog)
 
-  assert.deepEqual(toAvatarViewModel('owl', viewModel), viewModel.byId.owl)
+  assert.deepEqual(
+    toAvatarViewModel('autumn', viewModel),
+    viewModel.byId.autumn,
+  )
   assert.deepEqual(toAvatarViewModel('unicorn', viewModel), viewModel.fallback)
   assert.deepEqual(toAvatarViewModel(null, viewModel), viewModel.fallback)
   assert.deepEqual(toAvatarViewModel(undefined, viewModel), viewModel.fallback)
@@ -62,8 +69,8 @@ test('loading and error catalogs use the local fallback without assets', () => {
     label: 'Default',
     assetUrl: null,
   })
-  assert.deepEqual(toAvatarViewModel('fox', loading), {
-    id: 'fox',
+  assert.deepEqual(toAvatarViewModel('summer', loading), {
+    id: 'summer',
     label: 'Default',
     assetUrl: null,
   })

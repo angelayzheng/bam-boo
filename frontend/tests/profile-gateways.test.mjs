@@ -15,7 +15,7 @@ test('profile loads and normalizes the signed-in account progress', async (t) =>
     return Response.json({
       user_id: 7,
       username: 'ada',
-      avatar: 'fox',
+      avatar: 'summer',
       total_score: 2,
       completed_challenges: 1,
       scores: { 'forgot-password-x3': 2 },
@@ -25,7 +25,7 @@ test('profile loads and normalizes the signed-in account progress', async (t) =>
   assert.deepEqual(await profileGateway.loadProfile(7, signal), {
     userId: 7,
     username: 'ada',
-    avatar: 'fox',
+    avatar: 'summer',
     totalScore: 2,
     completedChallenges: 1,
     scores: { 'forgot-password-x3': 2 },
@@ -35,11 +35,11 @@ test('profile loads and normalizes the signed-in account progress', async (t) =>
 test('profile rejects malformed payloads', async (t) => {
   for (const payload of [
     {},
-    { user_id: 7, username: 'ada', avatar: 'fox', total_score: 2 },
+    { user_id: 7, username: 'ada', avatar: 'summer', total_score: 2 },
     {
       user_id: 7,
       username: 'ada',
-      avatar: 'fox',
+      avatar: 'summer',
       total_score: 2,
       completed_challenges: 1,
       scores: { demo: '3' },
@@ -78,7 +78,7 @@ test('avatar updates send only the avatar with fresh CSRF and parse the profile 
     assert.equal(url, '/api/users/ada/')
     assert.equal(options.method, 'POST')
     assert.equal(options.headers['X-CSRFToken'], 'fresh-token')
-    assert.deepEqual(JSON.parse(options.body), { avatar: 'owl' })
+    assert.deepEqual(JSON.parse(options.body), { avatar: 'spring' })
     return Response.json({
       slug: 'ada',
       challenge_scores: { demo: 2 },
@@ -86,12 +86,12 @@ test('avatar updates send only the avatar with fresh CSRF and parse the profile 
       name: 'Ada',
       team: '',
       login_days: [],
-      avatar: 'owl',
+      avatar: 'spring',
     })
   })
 
-  assert.deepEqual(await avatarGateway.updateAvatar('ada', 'owl', signal), {
-    avatar: 'owl',
+  assert.deepEqual(await avatarGateway.updateAvatar('ada', 'spring', signal), {
+    avatar: 'spring',
   })
   assert.deepEqual(requests, ['/api/users/auth/csrf/', '/api/users/ada/'])
 })
@@ -110,7 +110,7 @@ test('avatar updates map status failures to semantic reasons', async (t) => {
       return Response.json({ detail: 'Nope.' }, { status })
     })
     await assert.rejects(
-      avatarGateway.updateAvatar('ada', 'owl', new AbortController().signal),
+      avatarGateway.updateAvatar('ada', 'spring', new AbortController().signal),
       (error) =>
         error instanceof AvatarUpdateError &&
         error.reason === reason &&
@@ -127,7 +127,7 @@ test('avatar updates reject malformed success responses', async (t) => {
     return Response.json({ slug: 'ada', avatar: '' })
   })
   await assert.rejects(
-    avatarGateway.updateAvatar('ada', 'owl', new AbortController().signal),
+    avatarGateway.updateAvatar('ada', 'spring', new AbortController().signal),
     (error) =>
       error instanceof AvatarUpdateError &&
       error.reason === 'failed' &&

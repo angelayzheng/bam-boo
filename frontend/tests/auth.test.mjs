@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { authApi } from '../src/auth/dataAccessInterface/authGatewayApi.ts'
 
-const user = { id: 7, username: 'ada', email: 'ada@example.com', avatar: 'fox' }
+const user = {
+  id: 7,
+  username: 'ada',
+  email: 'ada@example.com',
+  avatar: 'summer',
+}
 const credentials = { username: 'ada', password: 'River!Quartz7Maple' }
 const basePath = '/api/users/auth/'
 

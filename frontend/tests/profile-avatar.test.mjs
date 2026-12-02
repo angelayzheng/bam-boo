@@ -8,15 +8,15 @@ import { toAvatarCatalogViewModel } from '../src/viewModels/avatarViewModel.ts'
 
 const catalog = toAvatarCatalogViewModel({
   version: '1',
-  defaultAvatarId: 'fox',
+  defaultAvatarId: 'summer',
   avatars: [
     {
-      id: 'fox',
+      id: 'summer',
       label: 'Fox',
-      assetUrl: '/static/users/avatars/fox.svg?v=1',
+      assetUrl: '/static/users/avatars/summer.svg?v=1',
     },
     {
-      id: 'owl',
+      id: 'spring',
       label: 'Owl',
       assetUrl: '/static/users/avatars/owl.svg?v=1',
     },
@@ -46,17 +46,17 @@ test('updateAvatar presents the server-confirmed avatar', async () => {
     {
       async updateAvatar(username, avatarId, signal) {
         calls.push({ username, avatarId, signal })
-        return { avatar: 'owl' }
+        return { avatar: 'spring' }
       },
     },
     boundary,
   )
   const signal = new AbortController().signal
 
-  await interactor.execute({ username: 'ada', avatarId: 'owl', signal })
+  await interactor.execute({ username: 'ada', avatarId: 'spring', signal })
 
-  assert.deepEqual(calls, [{ username: 'ada', avatarId: 'owl', signal }])
-  assert.deepEqual(outputs, [{ status: 'ready', avatar: 'owl' }])
+  assert.deepEqual(calls, [{ username: 'ada', avatarId: 'spring', signal }])
+  assert.deepEqual(outputs, [{ status: 'ready', avatar: 'spring' }])
 })
 
 test('updateAvatar preserves semantic failures and rejects empty choices', async () => {
@@ -71,7 +71,7 @@ test('updateAvatar preserves semantic failures and rejects empty choices', async
   )
   await interactor.execute({
     username: 'ada',
-    avatarId: 'owl',
+    avatarId: 'spring',
     signal: new AbortController().signal,
   })
   assert.deepEqual(unauthorized.outputs, [
@@ -88,7 +88,7 @@ test('updateAvatar preserves semantic failures and rejects empty choices', async
     {
       async updateAvatar() {
         calls += 1
-        return { avatar: 'owl' }
+        return { avatar: 'spring' }
       },
     },
     invalid.boundary,
@@ -114,7 +114,7 @@ test('updateAvatar normalizes unknown failures and skips aborted requests', asyn
     failed.boundary,
   ).execute({
     username: 'ada',
-    avatarId: 'owl',
+    avatarId: 'spring',
     signal: new AbortController().signal,
   })
   assert.deepEqual(failed.outputs, [
@@ -137,7 +137,7 @@ test('updateAvatar normalizes unknown failures and skips aborted requests', asyn
     aborted.boundary,
   ).execute({
     username: 'ada',
-    avatarId: 'owl',
+    avatarId: 'spring',
     signal: controller.signal,
   })
   assert.equal(aborted.outputs.length, 0)
@@ -149,7 +149,7 @@ test('the update presenter maps semantic output to display state', () => {
     viewModels.push(viewModel),
   )
 
-  presenter.present({ status: 'ready', avatar: 'owl' })
+  presenter.present({ status: 'ready', avatar: 'spring' })
   presenter.present({
     status: 'error',
     reason: 'forbidden',
@@ -159,7 +159,7 @@ test('the update presenter maps semantic output to display state', () => {
   assert.deepEqual(viewModels, [
     {
       status: 'ready',
-      avatarId: 'owl',
+      avatarId: 'spring',
       reason: null,
       message: '',
     },
@@ -176,7 +176,7 @@ test('the picker view model exposes loading, saving, save errors, and catalog re
   assert.equal(
     toAvatarPickerViewModel({
       catalog: { ...catalog, status: 'loading', avatars: [] },
-      selectedAvatarId: 'fox',
+      selectedAvatarId: 'summer',
       saveStatus: 'idle',
       saveMessage: '',
     }).status,
@@ -185,7 +185,7 @@ test('the picker view model exposes loading, saving, save errors, and catalog re
   assert.equal(
     toAvatarPickerViewModel({
       catalog,
-      selectedAvatarId: 'fox',
+      selectedAvatarId: 'summer',
       saveStatus: 'saving',
       saveMessage: '',
     }).status,
@@ -194,13 +194,13 @@ test('the picker view model exposes loading, saving, save errors, and catalog re
   assert.deepEqual(
     toAvatarPickerViewModel({
       catalog,
-      selectedAvatarId: 'fox',
+      selectedAvatarId: 'summer',
       saveStatus: 'error',
       saveMessage: 'Could not save.',
     }),
     {
       status: 'error',
-      selectedAvatarId: 'fox',
+      selectedAvatarId: 'summer',
       options: catalog.avatars,
       message: 'Could not save.',
       canRetryCatalog: false,
@@ -209,13 +209,13 @@ test('the picker view model exposes loading, saving, save errors, and catalog re
   assert.deepEqual(
     toAvatarPickerViewModel({
       catalog: { ...catalog, status: 'error', message: 'Catalog down.' },
-      selectedAvatarId: 'fox',
+      selectedAvatarId: 'summer',
       saveStatus: 'idle',
       saveMessage: '',
     }),
     {
       status: 'error',
-      selectedAvatarId: 'fox',
+      selectedAvatarId: 'summer',
       options: [],
       message: 'Catalog down.',
       canRetryCatalog: true,

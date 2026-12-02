@@ -89,18 +89,18 @@ test('signed-in headers render catalog avatars in compact and full layouts', () 
     id: 7,
     username: 'ada',
     email: 'ada@example.com',
-    avatar: 'fox',
+    avatar: 'summer',
   }
   const avatar = {
-    id: 'fox',
+    id: 'summer',
     label: 'Fox',
-    assetUrl: '/static/users/avatars/fox.svg?v=1',
+    assetUrl: '/static/users/avatars/summer.svg?v=1',
   }
 
   const full = renderToStaticMarkup(
     createElement(Header, { user, avatar, onHome() {}, onAccount() {} }),
   )
-  assert.match(full, /src="\/static\/users\/avatars\/fox\.svg\?v=1"/)
+  assert.match(full, /src="\/static\/users\/avatars\/summer\.svg\?v=1"/)
   assert.match(full, /ada/)
   assert.doesNotMatch(full, />AD</)
 
@@ -114,7 +114,7 @@ test('signed-in headers render catalog avatars in compact and full layouts', () 
     }),
   )
   assert.match(compact, /aria-label="ada profile"/)
-  assert.match(compact, /src="\/static\/users\/avatars\/fox\.svg\?v=1"/)
+  assert.match(compact, /src="\/static\/users\/avatars\/summer\.svg\?v=1"/)
 
   const guest = renderToStaticMarkup(
     createElement(Header, { compact: true, user: null, onHome() {} }),
@@ -128,7 +128,7 @@ test('account details render the catalog avatar instead of an emoji', () => {
       username: 'ada',
       email: 'ada@example.com',
       avatar: {
-        id: 'owl',
+        id: 'spring',
         label: 'Owl',
         assetUrl: '/static/users/avatars/owl.svg?v=1',
       },
@@ -140,13 +140,13 @@ test('account details render the catalog avatar instead of an emoji', () => {
 })
 
 test('the avatar picker renders selectable, selected, and retryable states', () => {
-  const fox = {
-    id: 'fox',
+  const summer = {
+    id: 'summer',
     label: 'Fox',
-    assetUrl: '/static/users/avatars/fox.svg?v=1',
+    assetUrl: '/static/users/avatars/summer.svg?v=1',
   }
   const owl = {
-    id: 'owl',
+    id: 'spring',
     label: 'Owl',
     assetUrl: '/static/users/avatars/owl.svg?v=1',
   }
@@ -155,8 +155,8 @@ test('the avatar picker renders selectable, selected, and retryable states', () 
     createElement(AvatarPicker, {
       viewModel: {
         status: 'idle',
-        selectedAvatarId: 'fox',
-        options: [fox, owl],
+        selectedAvatarId: 'summer',
+        options: [summer, owl],
         message: '',
         canRetryCatalog: false,
       },
@@ -172,7 +172,7 @@ test('the avatar picker renders selectable, selected, and retryable states', () 
     createElement(AvatarPicker, {
       viewModel: {
         status: 'error',
-        selectedAvatarId: 'fox',
+        selectedAvatarId: 'summer',
         options: [],
         message: 'Catalog unavailable.',
         canRetryCatalog: true,

@@ -5,15 +5,15 @@ import { AvatarCatalogError } from '../src/avatar/boundaries/dataAccessInterface
 
 const payload = {
   version: '1',
-  default: 'fox',
+  default: 'summer',
   avatars: [
     {
-      id: 'fox',
+      id: 'summer',
       label: 'Fox',
-      asset_url: '/static/users/avatars/fox.svg?v=1',
+      asset_url: '/static/users/avatars/summer.svg?v=1',
     },
     {
-      id: 'owl',
+      id: 'spring',
       label: 'Owl',
       asset_url: '/static/users/avatars/owl.svg?v=1',
     },
@@ -26,15 +26,15 @@ const payload = {
 
 const expected = {
   version: '1',
-  defaultAvatarId: 'fox',
+  defaultAvatarId: 'summer',
   avatars: [
     {
-      id: 'fox',
+      id: 'summer',
       label: 'Fox',
-      assetUrl: '/static/users/avatars/fox.svg?v=1',
+      assetUrl: '/static/users/avatars/summer.svg?v=1',
     },
     {
-      id: 'owl',
+      id: 'spring',
       label: 'Owl',
       assetUrl: '/static/users/avatars/owl.svg?v=1',
     },

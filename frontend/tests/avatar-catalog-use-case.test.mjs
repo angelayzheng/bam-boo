@@ -5,12 +5,12 @@ import { LoadAvatarCatalogPresenter } from '../src/avatar/useCases/loadAvatarCat
 
 const catalog = {
   version: '1',
-  defaultAvatarId: 'fox',
+  defaultAvatarId: 'summer',
   avatars: [
     {
-      id: 'fox',
+      id: 'summer',
       label: 'Fox',
-      assetUrl: '/static/users/avatars/fox.svg?v=1',
+      assetUrl: '/static/users/avatars/summer.svg?v=1',
     },
   ],
   fallback: {
@@ -87,8 +87,8 @@ test('the presenter maps catalog output to display-ready view models', () => {
   presenter.present({ status: 'error', message: 'catalog unavailable' })
 
   assert.equal(viewModels[0].status, 'ready')
-  assert.equal(viewModels[0].defaultAvatarId, 'fox')
-  assert.equal(viewModels[0].byId.fox.assetUrl, catalog.avatars[0].assetUrl)
+  assert.equal(viewModels[0].defaultAvatarId, 'summer')
+  assert.equal(viewModels[0].byId.summer.assetUrl, catalog.avatars[0].assetUrl)
   assert.equal(viewModels[0].fallback.assetUrl, catalog.fallback.assetUrl)
   assert.equal(viewModels[1].status, 'error')
   assert.equal(viewModels[1].message, 'catalog unavailable')
