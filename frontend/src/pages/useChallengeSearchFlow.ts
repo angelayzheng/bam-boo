@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { ChallengeSearchFilters } from '../home/boundaries/dataAccessInterfaces'
-import { challengeSearchApi } from '../home/dataAccessInterface/challengeSearchGatewayApi'
-import { SearchChallengesInteractor } from '../home/useCases/searchChallenges/searchChallengesInteractor'
-import { SearchChallengesPresenter } from '../home/useCases/searchChallenges/searchChallengesPresenter'
+import type { ChallengeSearchFilters } from '../challengeCatalog/boundaries/dataAccessInterfaces'
+import { challengeSearchApi } from '../challengeCatalog/dataAccessInterface/challengeSearchGatewayApi'
+import { SearchChallengesInteractor } from '../challengeCatalog/useCases/searchChallenges/searchChallengesInteractor'
+import { SearchChallengesPresenter } from '../challengeCatalog/useCases/searchChallenges/searchChallengesPresenter'
 import {
   emptyChallengeSearchFilters,
   initialChallengeSearchViewModel,
-} from '../home/viewModels/challengeSearchViewModel'
+} from '../challengeCatalog/viewModels/challengeSearchViewModel'
 
 export function useChallengeSearchFlow() {
   const [filters, setFilters] = useState(emptyChallengeSearchFilters)
@@ -37,7 +37,11 @@ export function useChallengeSearchFlow() {
     submit: () => setRequest({ filters }),
     clear: () => {
       setFilters(emptyChallengeSearchFilters)
-      setRequest({ filters: emptyChallengeSearchFilters })
+      setRequest((current) =>
+        Object.values(current.filters).some((value) => value.trim())
+          ? { filters: emptyChallengeSearchFilters }
+          : current,
+      )
     },
     retry: () => setRequest({ filters: request.filters }),
   }

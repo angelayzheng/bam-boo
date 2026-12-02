@@ -12,6 +12,7 @@ interface ProfilePageProps {
   onLoggedOut: () => void
   onHome: () => void
   onChallenge?: () => void
+  onChallenges: () => void
   notice?: ReactNode
   progressVersion?: number
 }
@@ -22,6 +23,7 @@ export default function ProfilePage({
   onLoggedOut,
   onHome,
   onChallenge,
+  onChallenges,
   notice,
   progressVersion = 0,
 }: ProfilePageProps) {
@@ -34,7 +36,12 @@ export default function ProfilePage({
 
   return (
     <div className="bg-beige min-h-screen text-black">
-      <Header user={user} onHome={onHome} onChallenge={onChallenge} />
+      <Header
+        user={user}
+        onHome={onHome}
+        onChallenge={onChallenge}
+        onChallenges={onChallenges}
+      />
       <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
         {notice}
         <ProfileHeader

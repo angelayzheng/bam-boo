@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { challengeSearchApi } from '../src/home/dataAccessInterface/challengeSearchGatewayApi.ts'
-import { SearchChallengesInteractor } from '../src/home/useCases/searchChallenges/searchChallengesInteractor.ts'
-import { SearchChallengesPresenter } from '../src/home/useCases/searchChallenges/searchChallengesPresenter.ts'
-import { emptyChallengeSearchFilters } from '../src/home/viewModels/challengeSearchViewModel.ts'
+import { challengeSearchApi } from '../src/challengeCatalog/dataAccessInterface/challengeSearchGatewayApi.ts'
+import { SearchChallengesInteractor } from '../src/challengeCatalog/useCases/searchChallenges/searchChallengesInteractor.ts'
+import { SearchChallengesPresenter } from '../src/challengeCatalog/useCases/searchChallenges/searchChallengesPresenter.ts'
+import { emptyChallengeSearchFilters } from '../src/challengeCatalog/viewModels/challengeSearchViewModel.ts'
 
 const challenge = {
   name: 'Forgot Password x3',
@@ -165,6 +165,44 @@ test('search errors can be retried and an empty result is a success', async () =
   ])
 })
 
+test('clearing filters keeps cards visible until the refreshed results arrive', async () => {
+  const views = []
+  let resolveRefresh
+  const refresh = new Promise((resolve) => {
+    resolveRefresh = resolve
+  })
+  const interactor = new SearchChallengesInteractor(
+    {
+      async searchChallenges(filters) {
+        return filters.name ? [challenge] : refresh
+      },
+    },
+    new SearchChallengesPresenter((view) => views.push(view)),
+  )
+  const signal = new AbortController().signal
+  await interactor.execute({
+    filters: { ...emptyChallengeSearchFilters, name: 'pass' },
+    signal,
+  })
+  const previousCards = views.at(-1).challenges
+  const clearing = interactor.execute({
+    filters: emptyChallengeSearchFilters,
+    signal,
+  })
+  assert.equal(views.at(-1).status, 'loading')
+  assert.equal(views.at(-1).challenges, previousCards)
+  resolveRefresh([
+    challenge,
+    { ...challenge, slug: 'charged-twice', name: 'Charged Twice' },
+  ])
+  await clearing
+  assert.equal(views.at(-1).status, 'ready')
+  assert.deepEqual(
+    views.at(-1).challenges.map((item) => item.slug),
+    ['forgot-password-x3', 'charged-twice'],
+  )
+})
+
 test('already cancelled searches never call the gateway or presenter', async () => {
   const controller = new AbortController()
   controller.abort()
@@ -227,7 +265,9 @@ test('search presenter supplies display labels, result counts, and empty states'
   presenter.present({ status: 'ready', challenges: [challenge, challenge] })
   assert.equal(views[1].message, '2 challenges found')
   presenter.present({ status: 'loading' })
-  assert.deepEqual(views[2].challenges, [])
+  assert.equal(views[2].status, 'loading')
+  assert.equal(views[2].message, 'Updating challenges…')
+  assert.equal(views[2].challenges, views[1].challenges)
   presenter.present({ status: 'ready', challenges: [] })
   assert.match(views[3].message, /No challenges found/)
   presenter.present({ status: 'error', message: 'Unavailable' })

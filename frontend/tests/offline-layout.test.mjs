@@ -22,7 +22,7 @@ const bundle = await build({
       transform(code, id) {
         if (id === fileURLToPath(new URL('../src/app.tsx', import.meta.url))) {
           return {
-            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as ChallengeBrowser } from './home/components/challengeBrowser';`,
+            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as ChallengeBrowser } from './challengeCatalog/components/challengeBrowser';\nexport { default as Header } from './components/header';`,
             map: null,
           }
         }
@@ -46,6 +46,7 @@ const {
   default: App,
   ResultsPage,
   ChallengeBrowser,
+  Header,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(output.code).toString('base64')}`
 )
@@ -71,10 +72,7 @@ test('home renders its calendar immediately without backend data', (t) => {
   assert.match(html, /Connecting to recordings and account services/)
   assert.doesNotMatch(html, /Start challenge|Begin →|Recording unavailable/)
   // Calendar actions stay disabled until a real recording is available.
-  const dashboard = html.split(
-    '<section aria-labelledby="browse-challenges-heading"',
-  )[0]
-  const buttons = dashboard.match(/<button\b[^>]*>/g) ?? []
+  const buttons = html.match(/<button\b[^>]*>/g) ?? []
   const isMonthNav = (button) =>
     /aria-label="(Previous|Next) month"/.test(button)
   const dayCells = buttons.filter((button) => !isMonthNav(button))
@@ -82,13 +80,61 @@ test('home renders its calendar immediately without backend data', (t) => {
   assert.ok(dayCells.every((button) => button.includes('disabled')))
   // Month navigation is always available.
   assert.equal(buttons.filter(isMonthNav).length, 2)
-  assert.match(html, /Browse challenges/)
-  assert.match(html, /role="search"/)
-  assert.match(html, /<input[^>]*type="search"[^>]*name="name"/)
-  assert.match(html, /<select[^>]*name="category"/)
-  assert.match(html, /<select[^>]*name="difficulty"/)
-  assert.match(html, /<input[^>]*type="date"[^>]*name="date"/)
-  assert.match(html, /Loading challenges/)
+  assert.match(html, /href="\/challenges"/)
+  assert.match(html, /All Challenges/)
+  assert.doesNotMatch(html, /role="search"|Loading challenges/)
+})
+
+test('all challenges renders search on direct visits before account or backend data loads', (t) => {
+  for (const path of ['/challenges', '/challenges/']) {
+    const html = renderPage(t, path)
+    assert.match(html, /<h1[^>]*>All Challenges<\/h1>/)
+    assert.match(html, /href="\/challenges"[^>]*aria-current="page"/)
+    assert.doesNotMatch(html, /Daily recording|Previous month|Next month/)
+    assert.match(html, /role="search"/)
+    assert.match(html, /<input[^>]*type="search"[^>]*name="name"/)
+    assert.match(html, /<select[^>]*name="category"/)
+    assert.match(html, /<select[^>]*name="difficulty"/)
+    assert.match(html, /<input[^>]*type="date"[^>]*name="date"/)
+    assert.match(html, /Loading challenges/)
+  }
+})
+
+test('all challenges navbar navigation uses callbacks and preserves modified clicks', () => {
+  const actions = []
+  const tree = Header({
+    onChallenges: () => actions.push('all-challenges'),
+    activePage: 'challenges',
+  })
+  const nodes = []
+  const visit = (node) => {
+    if (Array.isArray(node)) return node.forEach(visit)
+    if (!node || typeof node !== 'object') return
+    nodes.push(node)
+    visit(node.props?.children)
+  }
+  visit(tree)
+  const link = nodes.find(
+    (node) => node.type === 'a' && node.props.href === '/challenges',
+  )
+  assert.equal(link.props.children, 'All Challenges')
+  assert.equal(link.props['aria-current'], 'page')
+  const click = {
+    button: 0,
+    preventDefault: () => actions.push('prevent-default'),
+  }
+  link.props.onClick(click)
+  assert.deepEqual(actions, ['prevent-default', 'all-challenges'])
+  for (const modifiers of [
+    { ctrlKey: true },
+    { metaKey: true },
+    { shiftKey: true },
+    { altKey: true },
+    { button: 1 },
+  ]) {
+    link.props.onClick({ ...click, ...modifiers })
+  }
+  assert.deepEqual(actions, ['prevent-default', 'all-challenges'])
 })
 
 test('challenge browser renders combined filters, playable results, empty and retry states', () => {
@@ -132,6 +178,13 @@ test('challenge browser renders combined filters, playable results, empty and re
   assert.match(ready, /aria-label="Play Forgot Password x3"/)
   assert.match(ready, /Clear filters/)
   assert.doesNotMatch(ready, /Retry search/)
+  const refreshing = render({
+    ...props.viewModel,
+    status: 'loading',
+    message: 'Updating challenges…',
+  })
+  assert.match(refreshing, /aria-busy="true"/)
+  assert.match(refreshing, /Play Forgot Password x3/)
   const empty = render({
     status: 'ready',
     message: 'No challenges found.',

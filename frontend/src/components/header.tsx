@@ -10,6 +10,8 @@ interface HeaderProps {
   onAccount?: () => void
   onHome?: () => void
   onChallenge?: () => void
+  onChallenges?: () => void
+  activePage?: 'challenges'
   streak?: number
 }
 
@@ -17,6 +19,15 @@ interface HeaderProps {
 function navigate(callback?: () => void) {
   return callback
     ? (event: MouseEvent) => {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        )
+          return
         event.preventDefault()
         callback()
       }
@@ -33,35 +44,46 @@ export default function Header({
   onAccount,
   onHome,
   onChallenge,
+  onChallenges,
+  activePage,
   streak,
 }: HeaderProps) {
   return (
     <header className="bg-beige">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-        <div className="flex items-center gap-8">
-          <a
-            href="/"
-            onClick={navigate(onHome)}
-            className="focus-visible:outline-green-dark rounded-lg transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4"
-            aria-label="bam-boo home"
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4 sm:px-8">
+        <a
+          href="/"
+          onClick={navigate(onHome)}
+          className="focus-visible:outline-green-dark rounded-lg transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4"
+          aria-label="bam-boo home"
+        >
+          <img src={logo} alt="Bam-boo!" className="h-7 w-auto sm:h-9" />
+        </a>
+        {!compact && (
+          <nav
+            aria-label="Main navigation"
+            className="order-last flex w-full flex-wrap items-center gap-2 text-base font-bold text-black sm:order-none sm:ml-4 sm:w-auto sm:flex-1 sm:text-lg"
           >
-            <img src={logo} alt="Bam-boo!" className="h-9 w-auto" />
-          </a>
-          {!compact && (
-            <nav className="hidden items-center gap-4 text-lg font-bold text-black sm:flex">
-              <a
-                href="/"
-                onClick={navigate(onChallenge ?? onHome)}
-                className={navLink}
-              >
-                Today’s Challenge
-              </a>
-              <a href="/leaderboard" className={navLink}>
-                Leaderboard
-              </a>
-            </nav>
-          )}
-        </div>
+            <a
+              href="/"
+              onClick={navigate(onChallenge ?? onHome)}
+              className={navLink}
+            >
+              Today’s Challenge
+            </a>
+            <a
+              href="/challenges"
+              onClick={navigate(onChallenges)}
+              className={navLink}
+              aria-current={activePage === 'challenges' ? 'page' : undefined}
+            >
+              All Challenges
+            </a>
+            <a href="/leaderboard" className={navLink}>
+              Leaderboard
+            </a>
+          </nav>
+        )}
         {!compact &&
           (accountLoading ? (
             <span role="status" className="text-base text-black/60">

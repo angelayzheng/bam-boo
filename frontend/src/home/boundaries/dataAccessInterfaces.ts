@@ -1,19 +1,4 @@
 import type { CalendarEntry, CalendarMonth } from '../../entities/calendarEntry'
-import type { ChallengeSummary } from '../../entities/types'
-
-export interface ChallengeSearchFilters {
-  name: string
-  category: string
-  date: string
-  difficulty: string
-}
-
-export interface ChallengeSearchGateway {
-  searchChallenges(
-    filters: ChallengeSearchFilters,
-    signal: AbortSignal,
-  ): Promise<ChallengeSummary[]>
-}
 
 export interface HomeProgress {
   scores: Record<string, number>

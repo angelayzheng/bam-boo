@@ -29,15 +29,12 @@ export default function ChallengeBrowser({
   onOpenChallenge,
 }: ChallengeBrowserProps) {
   return (
-    <section
-      aria-labelledby="browse-challenges-heading"
-      className="min-w-0 border-t border-black/15 pt-8 lg:col-span-2"
-    >
-      <h2 id="browse-challenges-heading" className="text-3xl font-bold">
-        Browse challenges
-      </h2>
+    <section aria-labelledby="browse-challenges-heading" className="min-w-0">
+      <h1 id="browse-challenges-heading" className="text-3xl font-bold">
+        All Challenges
+      </h1>
       <p className="mt-2 text-black/70">
-        Find a recording by name or narrow your choices with filters.
+        Search by partial name or keywords, or narrow your choices with filters.
       </p>
       <form
         role="search"
@@ -49,13 +46,13 @@ export default function ChallengeBrowser({
         }}
       >
         <label className="min-w-0 font-semibold sm:col-span-2 lg:col-span-4">
-          Challenge name
+          Challenge name or keywords
           <input
             type="search"
             name="name"
             value={filters.name}
             onChange={(event) => onChangeFilter('name', event.target.value)}
-            placeholder="Search by name…"
+            placeholder="Search by name or keywords…"
             className={inputClassName}
           />
         </label>

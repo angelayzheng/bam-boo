@@ -3,15 +3,13 @@ import Header from '../components/header'
 import type { AuthUser, ChallengeSummary } from '../entities/types'
 import HomeDashboard from '../home/components/homeDashboard'
 import { useHomeFlow } from './useHomeFlow'
-import { useChallengeSearchFlow } from './useChallengeSearchFlow'
-import ChallengeBrowser from '../home/components/challengeBrowser'
 
 interface HomePageProps {
   challenge: ChallengeSummary | null
   summaries: ChallengeSummary[]
   progressVersion: number
   onStart: () => void
-  onOpenChallenge: (slug: string) => void
+  onChallenges: () => void
   onHome?: () => void
   user: AuthUser | null
   accountLoading: boolean
@@ -24,14 +22,13 @@ export default function HomePage({
   summaries,
   progressVersion,
   onStart,
-  onOpenChallenge,
+  onChallenges,
   onHome,
   user,
   accountLoading,
   onAccount,
   notice,
 }: HomePageProps) {
-  const search = useChallengeSearchFlow()
   const {
     challengeViewModel,
     calendarViewModel,
@@ -53,6 +50,7 @@ export default function HomePage({
         onAccount={onAccount}
         onHome={onHome}
         onChallenge={challenge ? onStart : undefined}
+        onChallenges={onChallenges}
       />
       <HomeDashboard
         notice={notice}
@@ -62,17 +60,7 @@ export default function HomePage({
         onStart={onStart}
         onPreviousMonth={previousMonth}
         onNextMonth={nextMonth}
-      >
-        <ChallengeBrowser
-          filters={search.filters}
-          viewModel={search.viewModel}
-          onChangeFilter={search.changeFilter}
-          onSubmit={search.submit}
-          onClear={search.clear}
-          onRetry={search.retry}
-          onOpenChallenge={onOpenChallenge}
-        />
-      </HomeDashboard>
+      />
     </div>
   )
 }

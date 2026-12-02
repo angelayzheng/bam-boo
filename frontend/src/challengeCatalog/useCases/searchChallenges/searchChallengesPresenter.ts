@@ -11,6 +11,7 @@ import type {
 
 export class SearchChallengesPresenter implements SearchChallengesOutputBoundary {
   private readonly update: (viewModel: ChallengeSearchViewModel) => void
+  private viewModel = initialChallengeSearchViewModel()
 
   constructor(update: (viewModel: ChallengeSearchViewModel) => void) {
     this.update = update
@@ -18,15 +19,21 @@ export class SearchChallengesPresenter implements SearchChallengesOutputBoundary
 
   present(output: SearchChallengesOutputData): void {
     if (output.status === 'loading') {
-      this.update(initialChallengeSearchViewModel())
+      this.publish({
+        ...this.viewModel,
+        status: 'loading',
+        message: this.viewModel.challenges.length
+          ? 'Updating challenges…'
+          : 'Loading challenges…',
+      })
       return
     }
     if (output.status === 'error') {
-      this.update({ status: 'error', message: output.message, challenges: [] })
+      this.publish({ status: 'error', message: output.message, challenges: [] })
       return
     }
     const count = output.challenges.length
-    this.update({
+    this.publish({
       status: 'ready',
       message:
         count === 0
@@ -43,5 +50,10 @@ export class SearchChallengesPresenter implements SearchChallengesOutputBoundary
         difficultyLabel: `Difficulty ${challenge.difficulty} of 5`,
       })),
     })
+  }
+
+  private publish(viewModel: ChallengeSearchViewModel): void {
+    this.viewModel = viewModel
+    this.update(viewModel)
   }
 }
