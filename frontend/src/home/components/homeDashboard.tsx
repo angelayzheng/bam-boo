@@ -17,6 +17,7 @@ interface HomeDashboardProps {
   onStart: () => void
   onPreviousMonth: () => void
   onNextMonth: () => void
+  onSelectChallenge: (slug: string) => void
 }
 
 export default function HomeDashboard({
@@ -27,6 +28,7 @@ export default function HomeDashboard({
   onStart,
   onPreviousMonth,
   onNextMonth,
+  onSelectChallenge,
 }: HomeDashboardProps) {
   return (
     <main className="mx-auto grid max-w-7xl min-w-0 gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
@@ -41,8 +43,7 @@ export default function HomeDashboard({
         <WeekdayStrip />
         <CalendarGrid
           viewModel={calendar}
-          todayChallengeName={challenge.name}
-          onStart={onStart}
+          onSelectChallenge={onSelectChallenge}
           onPreviousMonth={onPreviousMonth}
           onNextMonth={onNextMonth}
         />

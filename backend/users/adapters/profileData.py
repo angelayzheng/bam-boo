@@ -28,4 +28,5 @@ def username_profile_data(profile: ProfileData) -> dict:
         "team": profile.team,
         "login_days": sorted(profile.login_days),
         "avatar": profile.avatar,
+        "challenge_days": sorted(profile.challenge_days),
     }

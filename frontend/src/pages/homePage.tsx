@@ -14,6 +14,7 @@ interface HomePageProps {
   user: AuthUser | null
   accountLoading: boolean
   onAccount: () => void
+  onOpenChallenge: (slug: string) => void
   notice?: ReactNode
 }
 
@@ -27,6 +28,7 @@ export default function HomePage({
   user,
   accountLoading,
   onAccount,
+  onOpenChallenge,
   notice,
 }: HomePageProps) {
   const {
@@ -58,6 +60,7 @@ export default function HomePage({
         calendar={calendarViewModel}
         leaderboard={leaderboardViewModel}
         onStart={onStart}
+        onSelectChallenge={onOpenChallenge}
         onPreviousMonth={previousMonth}
         onNextMonth={nextMonth}
       />

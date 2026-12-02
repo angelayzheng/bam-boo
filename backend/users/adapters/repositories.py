@@ -2,11 +2,13 @@ from collections.abc import Sequence
 from datetime import date
 
 from django.contrib.auth.models import Group
+from django.db.models.functions import TruncDate
 from django.utils.text import slugify
 
+from challenges.domain.calendarClock import CALENDAR_TIME_ZONE
 from users.domain.profile import Profile
 from users.domain.profileChanges import ProfileChanges
-from users.models import UserProfile
+from users.models import ChallengeAttempt, UserProfile
 from users.useCases.ports import (
     ProfileDetailsRepository,
     ProfileRepository,
@@ -82,6 +84,7 @@ def _profile_details(row: UserProfile) -> ProfileData:
         scores=dict(row.scores),
         total_score=row.total_score,
         login_days=list(row.login_days),
+        challenge_days=_challenge_days(row.user_id),
     )
 
 
@@ -136,3 +139,14 @@ class DjangoTeamRepository(TeamRepository):
             for group in Group.objects.order_by("pk")
             if slugify(group.name) == slug
         ]
+
+
+def _challenge_days(user_id: int) -> list[str]:
+    days = (
+        ChallengeAttempt.objects.filter(profile__user_id=user_id)
+        .annotate(day=TruncDate("completed_at", tzinfo=CALENDAR_TIME_ZONE))
+        .order_by()
+        .values_list("day", flat=True)
+        .distinct()
+    )
+    return sorted(day.isoformat() for day in days)
