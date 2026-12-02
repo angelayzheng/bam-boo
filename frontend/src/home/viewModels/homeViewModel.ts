@@ -1,11 +1,19 @@
 import type { ChallengeSummary } from '../../entities/types'
-import { calendarToday, monthOfDate } from '../../entities/calendarEntry.ts'
+import {
+  calendarToday,
+  monthOfDate,
+  isPlayableStatus,
+} from '../../entities/calendarEntry.ts'
 import {
   challengeDate,
   challengeDateLabel,
 } from '../../viewModels/challengeDatePresenter.ts'
 import type { LeaderboardEntry } from '../boundaries/dataAccessInterfaces'
-import type { CalendarEntry, CalendarMonth } from '../../entities/calendarEntry'
+import type {
+  CalendarDayStatus,
+  CalendarEntry,
+  CalendarMonth,
+} from '../../entities/calendarEntry'
 
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -25,6 +33,10 @@ export interface CalendarDay {
   hasChallenge: boolean
   score: number | null
   missed: boolean
+  status: CalendarDayStatus
+  slug: string | null
+  clickable: boolean
+  label: string | undefined
 }
 
 export function toHomeChallengeViewModel(
@@ -59,6 +71,27 @@ export function initialCalendarViewModel(
   return toCalendarViewModelFromEntries(monthOfDate(referenceDate), [], 0)
 }
 
+function dayLabel(
+  dateLabel: string,
+  status: CalendarDayStatus,
+  name: string | null,
+  stars: number | null,
+): string {
+  if (!name) return dateLabel
+  switch (status) {
+    case 'available':
+      return `Start ${name}, ${dateLabel}`
+    case 'missed':
+      return `Play ${name}, missed on ${dateLabel}`
+    case 'completed':
+      return `Replay ${name}, ${stars ?? 0} of 3 stars, ${dateLabel}`
+    case 'upcoming':
+      return `${name}, available on ${dateLabel}`
+    default:
+      return dateLabel
+  }
+}
+
 export function toCalendarViewModelFromEntries(
   { year, month }: CalendarMonth,
   entries: CalendarEntry[],
@@ -73,6 +106,11 @@ export function toCalendarViewModelFromEntries(
   const cellCount = Math.ceil((startWeekday + daysInMonth) / 7) * 7
   const byDate = new Map(entries.map((entry) => [entry.date, entry]))
   const prefix = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`
+
+  const dateFormat = new Intl.DateTimeFormat('en-CA', {
+    month: 'long',
+    day: 'numeric',
+  })
 
   const days: CalendarDay[] = Array.from({ length: cellCount }, (_, index) => {
     const dayNumber = index - startWeekday + 1
@@ -89,10 +127,18 @@ export function toCalendarViewModelFromEntries(
         hasChallenge: false,
         score: null,
         missed: false,
+        status: 'none',
+        slug: null,
+        clickable: false,
+        label: undefined,
       }
     }
+
     const date = `${prefix}-${String(dayNumber).padStart(2, '0')}`
     const entry = byDate.get(date)
+    const status = entry?.status ?? 'none'
+    const slug = entry?.challenge?.slug ?? null
+    const stars = entry?.stars ?? null
     return {
       key: date,
       day: dayNumber,
@@ -101,8 +147,17 @@ export function toCalendarViewModelFromEntries(
       isToday: date === todayIso,
       isWeekend,
       hasChallenge: Boolean(entry?.challenge),
-      score: entry?.stars ?? null,
-      missed: entry?.status === 'missed',
+      score: stars,
+      missed: status === 'missed',
+      status,
+      slug,
+      clickable: slug !== null && isPlayableStatus(status),
+      label: dayLabel(
+        dateFormat.format(new Date(year, monthIndex, dayNumber)),
+        status,
+        entry?.challenge?.name ?? null,
+        stars,
+      ),
     }
   })
 

@@ -4,16 +4,14 @@ import Stars from './stars'
 
 interface CalendarGridProps {
   viewModel: CalendarViewModel
-  todayChallengeName: string | null
-  onStart: () => void
+  onSelectChallenge: (slug: string) => void
   onPreviousMonth: () => void
   onNextMonth: () => void
 }
 
 export default function CalendarGrid({
   viewModel,
-  todayChallengeName,
-  onStart,
+  onSelectChallenge,
   onPreviousMonth,
   onNextMonth,
 }: CalendarGridProps) {
@@ -62,21 +60,19 @@ export default function CalendarGrid({
         </div>
         <div className="bg-green-light/60 grid grid-cols-7 gap-px">
           {viewModel.days.map((day) => {
-            const canStart = day.isToday && todayChallengeName !== null
-            const label = canStart
-              ? `Start ${todayChallengeName}`
-              : day.inMonth
-                ? `${viewModel.monthLabel} ${day.day}`
-                : undefined
-
+            const slug = day.slug
             return (
               <button
                 key={day.key}
                 type="button"
-                disabled={!canStart}
-                onClick={canStart ? onStart : undefined}
-                className={`bg-beige flex min-h-16 min-w-0 flex-col items-start gap-1 overflow-hidden p-1.5 text-left sm:min-h-24 sm:p-3 ${day.isToday ? 'bg-orange-light/30 hover:bg-orange-light/50 cursor-pointer' : 'cursor-default'}`}
-                aria-label={label}
+                disabled={!day.clickable}
+                onClick={
+                  day.clickable && slug
+                    ? () => onSelectChallenge(slug)
+                    : undefined
+                }
+                className={`flex min-h-16 min-w-0 flex-col items-start gap-1 overflow-hidden p-1.5 text-left transition sm:min-h-24 sm:p-3 ${day.isToday ? 'bg-orange-light/30' : 'bg-beige'} ${day.clickable ? 'hover:bg-green-pale/60 focus-visible:outline-green-dark cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2' : 'cursor-default'}`}
+                aria-label={day.label}
               >
                 {day.inMonth && (
                   <>
