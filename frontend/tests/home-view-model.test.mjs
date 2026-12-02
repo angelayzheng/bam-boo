@@ -5,6 +5,9 @@ import {
   toCalendarViewModelFromEntries,
 } from '../src/home/viewModels/homeViewModel.ts'
 
+const OCTOBER = { year: 2026, month: 10 }
+const dayOf = (vm, number) => vm.days.find((d) => d.day === number)
+
 const summary = {
   name: 'Forgot Password x3',
   slug: 'forgot-password-x3',
@@ -80,4 +83,76 @@ test('entries are placed by date even when unsorted', () => {
 test('a short or empty entry list still renders the whole month', () => {
   const vm = toCalendarViewModelFromEntries({ year: 2026, month: 10 }, [], 0)
   assert.equal(vm.days.filter((d) => d.inMonth).length, 31)
+})
+
+const challengeFor = (slug, name, date) => ({
+  ...summary,
+  slug,
+  name,
+  challenge_date: date,
+})
+
+test('playable days are clickable and carry their slug and label', () => {
+  const entries = [
+    {
+      date: '2026-10-10',
+      status: 'missed',
+      stars: null,
+      challenge: challengeFor('old', 'Old One', '2026-10-10'),
+    },
+    {
+      date: '2026-10-11',
+      status: 'completed',
+      stars: 2,
+      challenge: challengeFor('done', 'Done One', '2026-10-11'),
+    },
+    {
+      date: '2026-10-15',
+      status: 'available',
+      stars: null,
+      challenge: summary,
+    },
+    {
+      date: '2026-10-16',
+      status: 'upcoming',
+      stars: null,
+      challenge: challengeFor('soon', 'Soon One', '2026-10-16'),
+    },
+  ]
+
+  const vm = toCalendarViewModelFromEntries(
+    OCTOBER,
+    entries,
+    0,
+    'ready',
+    '',
+    '2026-10-15',
+  )
+
+  assert.equal(dayOf(vm, 10).clickable, true)
+  assert.equal(dayOf(vm, 10).slug, 'old')
+  assert.equal(dayOf(vm, 10).label, 'Play Old One, missed on October 10')
+  assert.equal(dayOf(vm, 11).clickable, true)
+  assert.equal(dayOf(vm, 11).label, 'Replay Done One, 2 of 3 stars, October 11')
+  assert.equal(dayOf(vm, 15).clickable, true)
+  assert.equal(dayOf(vm, 15).slug, 'forgot-password-x3')
+  assert.equal(dayOf(vm, 15).label, 'Start Forgot Password x3, October 15')
+  assert.equal(dayOf(vm, 16).clickable, false)
+  assert.equal(dayOf(vm, 16).slug, 'soon')
+  assert.equal(dayOf(vm, 12).clickable, false)
+  assert.equal(dayOf(vm, 12).label, 'October 12')
+})
+
+test('blank cells and days without a challenge are never clickable', () => {
+  const vm = toCalendarViewModelFromEntries(OCTOBER, [], 0)
+  assert.ok(vm.days.every((d) => d.clickable === false))
+  assert.ok(vm.days.slice(0, 4).every((d) => d.label === undefined))
+})
+
+test('a playable status without a challenge is not clickable', () => {
+  const entries = [
+    { date: '2026-10-15', status: 'available', stars: null, challenge: null },
+  ]
+  const vm = toCalendarViewModelFromEntries(OCTOBER, entries, 0)
+  assert.equal(dayOf(vm, 15).clickable, false)
 })
