@@ -200,12 +200,12 @@ and `HEAD`, and is cacheable for 60 seconds.
 ```json
 {
   "version": "1",
-  "default": "fox",
+  "default": "summer",
   "avatars": [
     {
-      "id": "fox",
+      "id": "summer",
       "label": "Fox",
-      "asset_url": "/static/users/avatars/fox.svg?v=1"
+      "asset_url": "/static/users/avatars/summer.svg?v=1"
     }
   ],
   "fallback": {
@@ -238,7 +238,7 @@ Returns the requested user's profile:
   "name": "<full name or username>",
   "team": "<team slug or empty string>",
   "login_days": ["<YYYY-MM-DD>"],
-  "avatar": "fox"
+  "avatar": "summer"
 }
 ```
 
@@ -273,7 +273,7 @@ Returns up to ten profiles ordered by score:
     {
       "user_id": 12,
       "username": "<username>",
-      "avatar": "fox",
+      "avatar": "summer",
       "total_score": 2
     }
   ]
@@ -288,7 +288,7 @@ Returns public score and progress data:
 {
   "user_id": 12,
   "username": "<username>",
-  "avatar": "fox",
+  "avatar": "summer",
   "total_score": 2,
   "completed_challenges": 1,
   "scores": {
@@ -315,7 +315,7 @@ Returns the public profile progress object above, with an additional `attempt`:
 {
   "user_id": 12,
   "username": "<username>",
-  "avatar": "fox",
+  "avatar": "summer",
   "total_score": 2,
   "completed_challenges": 1,
   "scores": {
@@ -358,7 +358,7 @@ the new user in and returns:
     "id": 12,
     "username": "<username>",
     "email": "<email or empty string>",
-    "avatar": "fox"
+    "avatar": "summer"
   },
   "csrfToken": "<token>"
 }
