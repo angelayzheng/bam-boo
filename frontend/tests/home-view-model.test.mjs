@@ -5,6 +5,7 @@ import {
   toCalendarViewModelFromEntries,
   homeReferenceDate,
   toHomeChallengeViewModel,
+  dayClickHandler,
 } from '../src/home/viewModels/homeViewModel.ts'
 import { calendarToday } from '../src/entities/calendarEntry.ts'
 import { formatChallengeDate } from '../src/viewModels/challengeDatePresenter.ts'
@@ -179,4 +180,41 @@ test("the home challenge card shows today's date when there is no challenge", ()
 test('the home reference date is today regardless of the selected challenge', () => {
   assert.equal(homeReferenceDate(summary), calendarToday())
   assert.equal(homeReferenceDate(null), calendarToday())
+})
+
+test('clicking a playable day selects its challenge', () => {
+  const entries = [
+    {
+      date: '2026-10-15',
+      status: 'available',
+      stars: null,
+      challenge: summary,
+    },
+  ]
+  const vm = toCalendarViewModelFromEntries(OCTOBER, entries, 0)
+  const calls = []
+  dayClickHandler(dayOf(vm, 15), (slug) => calls.push(slug))()
+  assert.deepEqual(calls, ['forgot-password-x3'])
+})
+
+test('upcoming and empty days have no click handler', () => {
+  const entries = [
+    {
+      date: '2026-10-16',
+      status: 'upcoming',
+      stars: null,
+      challenge: challengeFor('soon', 'Soon One', '2026-10-16'),
+    },
+  ]
+  const vm = toCalendarViewModelFromEntries(OCTOBER, entries, 0)
+  const calls = []
+  assert.equal(
+    dayClickHandler(dayOf(vm, 16), (s) => calls.push(s)),
+    undefined,
+  )
+  assert.equal(
+    dayClickHandler(dayOf(vm, 12), (s) => calls.push(s)),
+    undefined,
+  )
+  assert.deepEqual(calls, [])
 })

@@ -206,3 +206,11 @@ export function errorLeaderboardViewModel(
 export function homeReferenceDate(_challenge: ChallengeSummary | null): string {
   return calendarToday()
 }
+
+export function dayClickHandler(
+  day: CalendarDay,
+  onSelectChallenge: (slug: string) => void,
+): (() => void) | undefined {
+  const slug = day.slug
+  return day.clickable && slug ? () => onSelectChallenge(slug) : undefined
+}
