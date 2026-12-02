@@ -8,18 +8,18 @@ class AvatarDefinition:
 
 
 AVATAR_CATALOG = (
-    AvatarDefinition("fox", "Fox"),
-    AvatarDefinition("owl", "Owl"),
-    AvatarDefinition("bear", "Bear"),
-    AvatarDefinition("cat", "Cat"),
-    AvatarDefinition("robot", "Robot"),
-    AvatarDefinition("ghost", "Ghost"),
+    AvatarDefinition("spring", "Spring"),
+    AvatarDefinition("summer", "Summer"),
+    AvatarDefinition("autumn", "Autumn"),
+    AvatarDefinition("harvest", "Harvest"),
+    AvatarDefinition("winter", "Winter"),
+    AvatarDefinition("wilted", "Wilted"),
 )
 
 AVATAR_IDS = frozenset(avatar.id for avatar in AVATAR_CATALOG)
-DEFAULT_AVATAR = "fox"
-AVATAR_FALLBACK_LABEL = "Default"
-AVATAR_CATALOG_VERSION = "1"
+DEFAULT_AVATAR = "summer"
+AVATAR_FALLBACK_LABEL = "fallback"
+AVATAR_CATALOG_VERSION = "2"
 
 
 def is_avatar_id(value):
