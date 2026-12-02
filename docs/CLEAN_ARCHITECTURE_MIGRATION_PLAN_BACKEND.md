@@ -84,7 +84,7 @@ Keep Django models and migrations at the app boundary. Repositories convert betw
 
 Create one directory per use case. These names describe application goals; several goals may be reached through related URLs or commands.
 
-- **Challenges:** `browseChallenges`, `getChallenge`, `importChallengePackage`, `validateChallenges`
+- **Challenges:** `browseChallenges`, `searchChallenges`, `getChallenge`, `importChallengePackage`, `validateChallenges`
 - **Play:** `manageChallengeRun`, `recordChallengeAttempt`
 - **Users:** `signUp`, `logIn`, `logOut`, `getCurrentUser`, `listGroups`, `viewProfile`, `updateProfile`, `getLeaderboard`, `claimGuestAttempt`
 

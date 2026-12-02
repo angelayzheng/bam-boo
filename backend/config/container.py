@@ -3,6 +3,8 @@ from dataclasses import dataclass
 
 from challenges.adapters.getChallenge.Controller import GetChallengeController
 from challenges.adapters.getChallenge.Presenter import GetChallengePresenter
+from challenges.adapters.searchChallenges.Controller import SearchChallengesController
+from challenges.adapters.searchChallenges.Presenter import SearchChallengesPresenter
 from challenges.adapters.importChallengePackage.Controller import (
     ImportChallengePackageController,
 )
@@ -24,6 +26,7 @@ from challenges.useCases.ports import (
     PackageSource,
 )
 from challenges.useCases.getChallenge.Interactor import GetChallengeInteractor
+from challenges.useCases.searchChallenges.Interactor import SearchChallengesInteractor
 from challenges.useCases.importChallengePackage.Interactor import (
     ImportChallengePackageInteractor,
 )
@@ -101,6 +104,12 @@ class LogInUseCase:
 class LogOutUseCase:
     controller: LogOutController
     presenter: LogOutPresenter
+
+
+@dataclass(frozen=True, slots=True)
+class SearchChallengesUseCase:
+    controller: SearchChallengesController
+    presenter: SearchChallengesPresenter
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +203,15 @@ class ApplicationContainer:
             authentication=authentication, presenter=presenter
         )
         return LogOutUseCase(LogOutController(interactor), presenter)
+
+    def build_search_challenges_use_case(self) -> SearchChallengesUseCase:
+        presenter = SearchChallengesPresenter()
+        interactor = SearchChallengesInteractor(
+            challenges=self.challenges, presenter=presenter
+        )
+        return SearchChallengesUseCase(
+            SearchChallengesController(interactor, presenter), presenter
+        )
 
     def build_get_challenge_use_case(self) -> GetChallengeUseCase:
         presenter = GetChallengePresenter()
