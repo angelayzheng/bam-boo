@@ -4,6 +4,7 @@ from challenges.useCases.searchChallenges.InputBoundary import (
     SearchChallengesInputBoundary,
 )
 from challenges.useCases.searchChallenges.InputData import SearchChallengesInputData
+from challenges.useCases.searchChallenges.Errors import INVALID_DIFFICULTY_FILTER
 from challenges.useCases.searchChallenges.OutputBoundary import (
     SearchChallengesOutputBoundary,
 )
@@ -38,9 +39,7 @@ class SearchChallengesController:
             difficulty = int(raw_difficulty) if raw_difficulty else None
         except ValueError:
             self._presenter.prepare_fail_view(
-                SearchChallengesFailureData(
-                    "Invalid difficulty filter; expected an integer."
-                )
+                SearchChallengesFailureData(INVALID_DIFFICULTY_FILTER)
             )
             return
         self._interactor.execute(

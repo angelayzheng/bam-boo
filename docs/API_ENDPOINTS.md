@@ -22,7 +22,9 @@ Returns public metadata for one challenge. Unknown slugs return
 All filters are optional. Category, date, and difficulty match strictly. Name
 search is case-insensitive and accepts substrings, keywords in any order, and
 typos: `pass`, `password forgot`, and `passwrd` all match `Forgot Password x3`.
-All keywords must match. Exact names rank first, followed by phrase substrings,
+One- and two-character terms are ignored in multi-keyword queries; short whole
+queries still work. Typo matching requires at least five characters. All remaining
+keywords must match. Exact names rank first, followed by phrase substrings,
 keyword matches, and fuzzy full-name matches. Matching runs on the backend.
 The response is an object containing matching challenge
 summaries (an empty array when none match):
@@ -228,8 +230,8 @@ responses never include email; the account owner reads it through
 Updates the signed-in user's own account details. The request accepts any subset
 of `name`, `team`, `avatar`, and `email`, all strings. Empty email/team clears the
 field; omitted fields are preserved. `slug`, if supplied, must match the URL.
-`challenge_scores`, `total_score`, `login_days`, and `challenge_days` are read-only:
-each is rejected with 400, including unchanged values. Scores are written through
+`challenge_scores`, `total_score`, `login_days`, and `challenge_days` are read-only: 
+each is rejected with 400, including unchanged values. Scores are written through 
 completed-run recording, and login history cannot be supplied by a profile client.
 
 The successful response is the public profile object above and omits email even

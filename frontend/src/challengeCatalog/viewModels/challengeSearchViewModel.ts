@@ -7,6 +7,8 @@ export const emptyChallengeSearchFilters: ChallengeSearchFilters = {
   difficulty: '',
 }
 
+// Keep values in sync with CHALLENGE_CATEGORIES in backend/challenges/domain/challenge.py
+// and labels in ChallengeCategory in backend/challenges/models.py.
 export const challengeCategoryOptions = [
   { value: 'work', label: 'Work' },
   { value: 'social', label: 'Social' },

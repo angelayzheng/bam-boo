@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
@@ -23,6 +25,25 @@ def _to_domain(row: challenge_models.Challenge) -> Challenge:
 class DjangoChallengeRepository(ChallengeRepository):
     def list(self):
         return [_to_domain(row) for row in challenge_models.Challenge.objects.all()]
+
+    def list_filtered(
+        self,
+        *,
+        category: str | None = None,
+        challenge_date: date | None = None,
+        difficulty: int | None = None,
+    ):
+        filters = {}
+        if category is not None:
+            filters["category"] = category
+        if challenge_date is not None:
+            filters["challenge_date"] = challenge_date
+        if difficulty is not None:
+            filters["difficulty"] = difficulty
+        return [
+            _to_domain(row)
+            for row in challenge_models.Challenge.objects.filter(**filters)
+        ]
 
     def get_by_slug(self, slug: str) -> Challenge | None:
         row = challenge_models.Challenge.objects.filter(slug=slug).first()

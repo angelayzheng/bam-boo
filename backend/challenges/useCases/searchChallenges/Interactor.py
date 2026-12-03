@@ -3,6 +3,7 @@ from challenges.domain.challengeSearch import name_match_score
 from challenges.useCases.ports import ChallengeRepository
 
 from .InputBoundary import SearchChallengesInputBoundary
+from .Errors import INVALID_DIFFICULTY_FILTER
 from .InputData import SearchChallengesInputData
 from .OutputBoundary import SearchChallengesOutputBoundary
 from .OutputData import (
@@ -30,25 +31,15 @@ class SearchChallengesInteractor(SearchChallengesInputBoundary):
             return
         if input_data.difficulty is not None and not 1 <= input_data.difficulty <= 5:
             self._presenter.prepare_fail_view(
-                SearchChallengesFailureData(
-                    "Invalid difficulty filter; expected an integer from 1 to 5."
-                )
+                SearchChallengesFailureData(INVALID_DIFFICULTY_FILTER)
             )
             return
 
-        matches = [
-            challenge
-            for challenge in self._challenges.list()
-            if (not input_data.category or challenge.category == input_data.category)
-            and (
-                input_data.challenge_date is None
-                or challenge.challenge_date == input_data.challenge_date
-            )
-            and (
-                input_data.difficulty is None
-                or challenge.difficulty == input_data.difficulty
-            )
-        ]
+        matches = self._challenges.list_filtered(
+            category=input_data.category or None,
+            challenge_date=input_data.challenge_date,
+            difficulty=input_data.difficulty,
+        )
         if input_data.name.strip():
             scored = [
                 (score, challenge)
