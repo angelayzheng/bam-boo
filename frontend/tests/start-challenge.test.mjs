@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { StartChallengeInteractor } from '../src/challenge/useCases/startChallenge/startChallengeInteractor.ts'
 import { createSessionStore } from '../src/challenge/useCases/sessionStore.ts'
-import { challenge, opening, snapshot } from './support/fixtures.mjs'
+import { opening, snapshot } from './support/fixtures.mjs'
 import { recordingOutput } from './support/fakes.mjs'
 
 function memoryStorage(initial = {}) {

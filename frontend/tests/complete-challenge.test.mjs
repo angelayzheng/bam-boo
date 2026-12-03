@@ -5,7 +5,6 @@ import {
   actionSnapshot as snapshot,
   challenge,
   completedSnapshot,
-  turn,
 } from './support/fixtures.mjs'
 import { recordingOutput, sessionStoreFor } from './support/fakes.mjs'
 
