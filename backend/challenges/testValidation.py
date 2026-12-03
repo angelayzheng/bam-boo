@@ -112,6 +112,26 @@ class ChallengeValidationTests(MediaTestCase):
             any("transcript is not valid UTF-8" in error for error in errors)
         )
 
+    def test_symbolic_link_media_fails(self):
+        challenge = self.create_challenge()
+        audio = self.media / challenge.conversation_tree["audio_file"]
+        target = audio.with_name("target.mp3")
+        target.write_bytes(audio.read_bytes())
+        audio.unlink()
+        audio.symlink_to(target)
+
+        errors = self.validation_errors()
+
+        self.assertTrue(any("must not be a symbolic link" in error for error in errors))
+
+    @override_settings(ROOT_URLCONF="testsupport.brokenUrls")
+    def test_unretrievable_media_url_fails(self):
+        self.create_challenge()
+
+        errors = self.validation_errors()
+
+        self.assertTrue(any("media URL returned HTTP 404" in error for error in errors))
+
     def test_empty_conversation_tree_fails(self):
         Challenge.objects.create(
             name="Empty Challenge",

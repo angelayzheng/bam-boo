@@ -45,6 +45,26 @@ test('claiming sends only the attempt id with session cookies and CSRF', async (
   ])
 })
 
+test('a failed CSRF bootstrap prevents the claim request', async (t) => {
+  let posts = 0
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url === `${basePath}csrf/`)
+      return new Response('Unavailable', { status: 503 })
+    posts += 1
+    return Response.json(profile)
+  })
+
+  await assert.rejects(
+    resultClaimApi.claimAttempt(
+      attemptId,
+      'forgot-password-x3',
+      new AbortController().signal,
+    ),
+    /Could not notify|Could not connect|Could not save/,
+  )
+  assert.equal(posts, 0)
+})
+
 test('an expired login is reported as unauthorized', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url) => {
     if (url === `${basePath}csrf/`) return Response.json({ csrfToken: 'token' })

@@ -109,6 +109,17 @@ class LoadVectorsCommandTests(TestCase):
         self.assertEqual(ToneVector.objects.count(), 3)
         self.assertFalse(ToneVector.objects.filter(word="old").exists())
 
+    def test_clear_rolls_back_when_the_replacement_load_fails(self):
+        ToneVector.objects.create(word="old", vector=b"\x00")
+        with gzip.open(self.data_file, "wt", encoding="utf-8") as fh:
+            fh.write("1 3\n")
+            fh.write("word 0.1 0.2\n")
+
+        with self.assertRaisesMessage(CommandError, "Invalid vector on line"):
+            self._load(clear=True)
+
+        self.assertTrue(ToneVector.objects.filter(word="old").exists())
+
     def test_setup_downloads_missing_file_automatically(self):
         missing = Path(self.tmpdir.name) / "missing.gz"
         with patch(

@@ -1,4 +1,4 @@
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from io import BytesIO
@@ -111,6 +111,12 @@ class RecordingMediaStore:
         self.installs.append((tuple(packages), replace))
 
 
+class FailingMediaStore(RecordingMediaStore):
+    def install(self, packages, *, replace):
+        super().install(packages, replace=replace)
+        raise ChallengePackageError("Could not save challenge files: boom.")
+
+
 class InMemoryChallengeRepository:
     def __init__(self, challenges=()):
         self.records = {challenge.slug: challenge for challenge in challenges}
@@ -134,8 +140,17 @@ class InMemoryChallengeRepository:
 
 
 class InMemoryUnitOfWork:
+    def __init__(self, challenges):
+        self.challenges = challenges
+
+    @contextmanager
     def atomic(self):
-        return nullcontext()
+        snapshot = dict(self.challenges.records)
+        try:
+            yield
+        except Exception:
+            self.challenges.records = snapshot
+            raise
 
 
 class RecordingOutputBoundary:
@@ -173,7 +188,7 @@ class ImportChallengePackageInteractorTests(SimpleTestCase):
             archives=archives,
             audio=audio,
             media=media,
-            unit_of_work=InMemoryUnitOfWork(),
+            unit_of_work=InMemoryUnitOfWork(challenges),
             presenter=presenter,
         )
         return interactor, presenter
@@ -222,6 +237,23 @@ class ImportChallengePackageInteractorTests(SimpleTestCase):
                 "farewell",
             ],
         )
+
+    def test_media_install_failure_rolls_back_database_saves(self):
+        challenges = InMemoryChallengeRepository()
+        media = FailingMediaStore()
+        interactor, presenter = self.build_interactor(
+            challenges=challenges,
+            media=media,
+        )
+
+        interactor.execute(self.input_data())
+
+        self.assertEqual(challenges.records, {})
+        self.assertEqual(
+            presenter.failure.reason,
+            ImportChallengePackageFailureReason.INVALID_PACKAGE,
+        )
+        self.assertIn("Could not save challenge files", presenter.failure.message)
 
     def test_existing_challenge_is_skipped_when_requested(self):
         existing = Challenge(
