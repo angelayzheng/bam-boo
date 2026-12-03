@@ -14,6 +14,8 @@ test('account pages resolve before any challenge has loaded', () => {
   assert.equal(getRoute('/'), 'home')
   assert.equal(getRoute('/challenges'), 'challenges')
   assert.equal(getRoute('/challenges/'), 'challenges')
+  assert.equal(getRoute('/leaderboard'), 'leaderboard')
+  assert.equal(getRoute('/leaderboard/'), 'leaderboard')
 })
 
 test('challenge and results routes are identified by their slug', () => {

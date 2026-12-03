@@ -14,7 +14,8 @@ interface HeaderProps {
   onHome?: () => void
   onChallenge?: () => void
   onChallenges?: () => void
-  activePage?: 'challenges'
+  onLeaderboard?: () => void
+  activePage?: 'challenges' | 'leaderboard'
   streak?: number
 }
 
@@ -49,6 +50,7 @@ export default function Header({
   onHome,
   onChallenge,
   onChallenges,
+  onLeaderboard,
   activePage,
   streak,
 }: HeaderProps) {
@@ -83,7 +85,12 @@ export default function Header({
             >
               All Challenges
             </a>
-            <a href="/leaderboard" className={navLink}>
+            <a
+              href="/leaderboard"
+              onClick={navigate(onLeaderboard)}
+              className={navLink}
+              aria-current={activePage === 'leaderboard' ? 'page' : undefined}
+            >
               Leaderboard
             </a>
           </nav>

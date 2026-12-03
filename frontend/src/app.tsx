@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import HomePage from './pages/homePage'
 import ChallengePage from './pages/challengePage'
 import ChallengesPage from './pages/challengesPage'
+import LeaderboardPage from './pages/leaderboardPage'
 import ResultsPage from './pages/resultsPage'
 import AuthPage from './pages/authPage'
 import ProfilePage from './pages/profilePage'
@@ -182,6 +183,7 @@ function App() {
           onHome={() => navigate('/')}
           onChallenge={todayChallenge ? startChallenge : undefined}
           onChallenges={() => navigate('/challenges')}
+          onLeaderboard={() => navigate('/leaderboard')}
           onLoggedOut={() => {
             setUser(null)
             results.clearResult()
@@ -278,7 +280,25 @@ function App() {
         onHome={() => navigate('/')}
         onChallenge={todayChallenge ? startChallenge : undefined}
         onChallenges={() => navigate('/challenges')}
+        onLeaderboard={() => navigate('/leaderboard')}
         onOpenChallenge={(slug) => navigate(challengePath(slug))}
+        notice={notice}
+      />
+    )
+  }
+
+  if (route === 'leaderboard') {
+    return (
+      <LeaderboardPage
+        user={user}
+        accountLoading={authLoading}
+        progressVersion={progressVersion}
+        avatarCatalog={avatarCatalog.viewModel}
+        onAccount={openAccount}
+        onHome={() => navigate('/')}
+        onChallenge={todayChallenge ? startChallenge : undefined}
+        onChallenges={() => navigate('/challenges')}
+        onLeaderboard={() => navigate('/leaderboard')}
         notice={notice}
       />
     )
@@ -292,6 +312,7 @@ function App() {
       notice={notice}
       onStart={startChallenge}
       onChallenges={() => navigate('/challenges')}
+      onLeaderboard={() => navigate('/leaderboard')}
       onOpenChallenge={openChallenge}
       onHome={() => navigate('/')}
       user={user}

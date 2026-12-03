@@ -20,26 +20,53 @@ function LeaderboardRow({
       >
         {rank}
       </span>
-      <span className="flex-1 text-xl font-bold">{name}</span>
-      <span className="text-xl font-semibold">{points}pts</span>
+      <span className="min-w-0 flex-1 text-xl font-bold wrap-anywhere">
+        {name}
+        {isYou && <span className="sr-only"> (you)</span>}
+      </span>
+      <span className="shrink-0 text-xl font-semibold">{points}pts</span>
     </li>
   )
 }
 
 interface LeaderboardCardProps {
   viewModel: LeaderboardViewModel
+  variant?: 'card' | 'page'
+  onRetry?: () => void
 }
 
-export default function LeaderboardCard({ viewModel }: LeaderboardCardProps) {
+export default function LeaderboardCard({
+  viewModel,
+  variant = 'card',
+  onRetry,
+}: LeaderboardCardProps) {
+  const Heading = variant === 'page' ? 'h1' : 'h2'
   return (
-    <section>
-      <h2 className="mb-4 text-3xl font-bold">Leaderboard</h2>
-      {viewModel.status === 'error' ? (
-        <p
-          role="status"
-          className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-600"
-        >
-          {viewModel.message}
+    <section aria-busy={viewModel.status === 'loading'}>
+      <Heading className="mb-4 text-3xl font-bold">Leaderboard</Heading>
+      {viewModel.status !== 'ready' ? (
+        <div>
+          <p
+            role="status"
+            className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-600"
+          >
+            {viewModel.status === 'loading'
+              ? 'Loading leaderboard…'
+              : viewModel.message}
+          </p>
+          {viewModel.status === 'error' && onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="bg-orange focus-visible:outline-green-dark mt-4 rounded-xl px-5 py-3 text-base font-bold text-white transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
+            >
+              Retry leaderboard
+            </button>
+          )}
+        </div>
+      ) : viewModel.entries.length === 0 ? (
+        <p role="status" className="text-base text-black/60">
+          No rankings yet. Complete a challenge to get started.
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -48,12 +75,14 @@ export default function LeaderboardCard({ viewModel }: LeaderboardCardProps) {
           ))}
         </ul>
       )}
-      <a
-        href="/leaderboard"
-        className="text-green-dark mt-4 inline-block text-xl font-bold"
-      >
-        View Full Leaderboard
-      </a>
+      {variant === 'card' && (
+        <a
+          href="/leaderboard"
+          className="text-green-dark mt-4 inline-block text-xl font-bold"
+        >
+          View Full Leaderboard
+        </a>
+      )}
     </section>
   )
 }
