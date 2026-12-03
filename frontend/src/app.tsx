@@ -21,6 +21,7 @@ import {
 import type { ChallengeSummary, ResultData } from './entities/types'
 import { useAvatarCatalog } from './pages/useAvatarCatalog'
 import { useResultsFlow } from './pages/useResultsFlow'
+import { useStreak } from './pages/useStreak'
 
 function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname)
@@ -48,6 +49,7 @@ function App() {
     setUser((current) => (current ? { ...current, avatar } : current))
   }, [])
   const avatarCatalog = useAvatarCatalog()
+  const streak = useStreak(user, progressVersion)
   const results = useResultsFlow({
     slug: challengeRoute?.results ? challengeRoute.slug : null,
     user,
@@ -172,6 +174,7 @@ function App() {
       return (
         <ProfilePage
           key={user.id}
+          streak={streak}
           notice={notice}
           progressVersion={progressVersion}
           summaries={summaries}
@@ -274,6 +277,7 @@ function App() {
     return (
       <ChallengesPage
         user={user}
+        streak={streak}
         accountLoading={authLoading}
         avatarCatalog={avatarCatalog.viewModel}
         onAccount={openAccount}
@@ -291,6 +295,7 @@ function App() {
     return (
       <LeaderboardPage
         user={user}
+        streak={streak}
         accountLoading={authLoading}
         progressVersion={progressVersion}
         avatarCatalog={avatarCatalog.viewModel}
@@ -307,6 +312,7 @@ function App() {
   return (
     <HomePage
       challenge={todayChallenge}
+      streak={streak}
       summaries={summaries}
       progressVersion={progressVersion}
       notice={notice}

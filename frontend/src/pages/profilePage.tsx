@@ -10,6 +10,7 @@ import { useProfileFlow } from './useProfileFlow'
 
 interface ProfilePageProps {
   user: AuthUser
+  streak: number
   summaries: ChallengeSummary[]
   avatarCatalog: AvatarCatalogViewModel
   onRetryAvatarCatalog: () => void
@@ -26,6 +27,7 @@ interface ProfilePageProps {
 
 export default function ProfilePage({
   user,
+  streak,
   summaries,
   avatarCatalog,
   onRetryAvatarCatalog,
@@ -61,6 +63,7 @@ export default function ProfilePage({
     <div className="bg-beige min-h-screen text-black">
       <Header
         user={user}
+        streak={streak}
         avatar={viewModel.avatar}
         onHome={onHome}
         onChallenge={onChallenge}

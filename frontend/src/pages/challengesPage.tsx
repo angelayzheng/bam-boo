@@ -8,6 +8,7 @@ import { useChallengeSearchFlow } from './useChallengeSearchFlow'
 
 interface ChallengesPageProps {
   user: AuthUser | null
+  streak: number
   accountLoading: boolean
   avatarCatalog: AvatarCatalogViewModel
   onAccount: () => void
@@ -21,6 +22,7 @@ interface ChallengesPageProps {
 
 export default function ChallengesPage({
   user,
+  streak,
   accountLoading,
   avatarCatalog,
   onAccount,
@@ -40,6 +42,7 @@ export default function ChallengesPage({
     <div className="bg-beige min-h-screen text-black">
       <Header
         user={user}
+        streak={streak}
         avatar={headerAvatar}
         accountLoading={accountLoading}
         onAccount={onAccount}
