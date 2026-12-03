@@ -1,9 +1,12 @@
 import json
 from array import array
+from datetime import timedelta
+from unittest.mock import patch
 from uuid import uuid4
 
 from django.contrib.auth.models import User
 from django.test import Client, TestCase
+from django.utils import timezone
 
 from play.models import ChallengeRun
 from challenges.models import Challenge
@@ -15,6 +18,11 @@ from .models import ChallengeAttempt, UserProfile
 
 class ChallengeRunApiTests(TestCase):
     def setUp(self):
+        duration = patch(
+            "play.adapters.audioDuration.FfprobeAudioDuration.seconds", return_value=10
+        )
+        self.audio_duration = duration.start()
+        self.addCleanup(duration.stop)
         self.client = Client(enforce_csrf_checks=True)
         self.user = User.objects.create_user(
             username="ada", password="Score!Maple7River"
@@ -131,6 +139,44 @@ class ChallengeRunApiTests(TestCase):
         self.assertEqual(
             ChallengeRun.objects.get(pk=run["attempt_id"]).stage, "completed"
         )
+
+    def test_timing_star_uses_opening_duration_through_completion_and_resume(self):
+        for duration, elapsed, earned in ((4.5, 5, False), (18.75, 15, True)):
+            with self.subTest(duration=duration):
+                self.audio_duration.side_effect = None
+                self.audio_duration.return_value = duration
+                snapshot = self.start()
+                run_url = f"/api/attempts/{snapshot['attempt_id']}"
+                submitted_at = timezone.now()
+                ChallengeRun.objects.filter(pk=snapshot["attempt_id"]).update(
+                    created_at=submitted_at - timedelta(seconds=elapsed)
+                )
+                with patch(
+                    "play.useCases.manageChallengeRun.Interactor.datetime"
+                ) as clock:
+                    clock.now.return_value = submitted_at
+                    tone = self.post_json(f"{run_url}/tone/", {"answer": "calm"})
+                self.assertEqual(tone.status_code, 200, tone.content)
+                self.assertIs(tone.json()["tone_speed_correct"], earned)
+                stored = ChallengeRun.objects.get(pk=snapshot["attempt_id"])
+                self.assertIs(stored.tone_speed_correct, earned)
+                # Replacing the clip cannot change completion scoring.
+                self.audio_duration.reset_mock()
+                self.audio_duration.return_value = 1 if earned else 100
+                self.post_json(f"{run_url}/choices/", {"choice_id": "0"})
+                self.post_json(f"{run_url}/continue/", {})
+                completed = self.post_json(
+                    f"{run_url}/action/", {"answer": "reset password"}
+                )
+                self.assertEqual(completed.status_code, 200, completed.content)
+                self.assertEqual(completed.json()["score"], 2 + int(earned))
+                # Completed results remain readable when the recording disappears.
+                self.audio_duration.side_effect = OSError("Recording deleted")
+                resumed = self.client.get(f"{run_url}/")
+                self.assertEqual(resumed.status_code, 200, resumed.content)
+                self.assertIs(resumed.json()["tone_speed_correct"], earned)
+                self.assertEqual(resumed.json()["score"], 2 + int(earned))
+                self.audio_duration.assert_not_called()
 
     def test_attempt_owner_is_enforced_and_run_can_be_resumed(self):
         self.client.force_login(self.user)

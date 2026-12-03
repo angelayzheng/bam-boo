@@ -91,7 +91,8 @@ test('partial results expose missed achievements and the lower heading', () => {
     {
       earned: false,
       title: 'Quick instinct',
-      detail: 'First answer in 15 seconds. Aim for 10.',
+      detail:
+        'First answer in 15 seconds. Submit before the opening dialogue ends.',
     },
     {
       earned: false,

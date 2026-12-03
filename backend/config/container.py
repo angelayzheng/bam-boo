@@ -33,6 +33,7 @@ from challenges.useCases.importChallengePackage.Interactor import (
 from challenges.useCases.validateChallenges.Interactor import (
     ValidateChallengesInteractor,
 )
+from play.adapters.audioDuration import FfprobeAudioDuration
 from play.adapters.manageChallengeRun.Controller import ChallengeRunController
 from play.adapters.manageChallengeRun.Presenter import ChallengeRunPresenter
 from play.adapters.recordChallengeAttempt.Controller import (
@@ -269,6 +270,7 @@ class ApplicationContainer:
             attempt_recorder=attempt_recorder,
             unit_of_work=self.unit_of_work,
             tone_matcher=self.tone_matcher,
+            audio_duration=FfprobeAudioDuration(),
             presenter=presenter,
         )
         return ManageChallengeRunUseCase(

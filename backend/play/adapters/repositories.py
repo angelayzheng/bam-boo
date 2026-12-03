@@ -61,6 +61,7 @@ def _run_to_domain(row: ChallengeRun) -> Run:
         current_node=row.current_node,
         tone_correct=row.tone_correct,
         tone_time=row.tone_time,
+        tone_speed_correct=row.tone_speed_correct,
         tone_similarity=row.tone_similarity,
         action_correct=row.action_correct,
         score=row.score,
@@ -87,6 +88,7 @@ class DjangoRunRepository(RunRepository):
             current_node=run.current_node,
             tone_correct=run.tone_correct,
             tone_time=run.tone_time,
+            tone_speed_correct=run.tone_speed_correct,
             tone_similarity=run.tone_similarity,
             action_correct=run.action_correct,
             score=run.score,
@@ -101,6 +103,7 @@ class DjangoRunRepository(RunRepository):
         row.current_node = run.current_node
         row.tone_correct = run.tone_correct
         row.tone_time = run.tone_time
+        row.tone_speed_correct = run.tone_speed_correct
         row.tone_similarity = run.tone_similarity
         row.action_correct = run.action_correct
         row.score = run.score
@@ -113,6 +116,7 @@ class DjangoRunRepository(RunRepository):
                 "current_node",
                 "tone_correct",
                 "tone_time",
+                "tone_speed_correct",
                 "tone_similarity",
                 "action_correct",
                 "score",
