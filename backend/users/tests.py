@@ -401,6 +401,13 @@ class UserProfileModelTests(TestCase):
         self.assertNotEqual(user.password, "s3cure-pass")
         self.assertTrue(user.check_password("s3cure-pass"))
 
+    @override_settings(
+        PASSWORD_HASHERS=["django.contrib.auth.hashers.PBKDF2PasswordHasher"]
+    )
+    def test_production_password_hasher_remains_usable(self):
+        user = User.objects.create_user(username="hash", password="s3cure-pass")
+        self.assertTrue(user.password.startswith("pbkdf2_sha256$"))
+
     def test_scores_validator_rejects_non_numeric(self):
         user = User.objects.create_user(username="ada", password="s3cure-pass")
         profile = user.profile

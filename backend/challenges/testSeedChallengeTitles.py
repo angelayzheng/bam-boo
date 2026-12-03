@@ -16,7 +16,7 @@ from challenges.adapters.browseChallengesDataAccess import (
 from challenges.adapters.repositories import DjangoChallengeRepository
 from challenges.management.commands.seed_challenge_titles import TITLES_PATH
 from challenges.models import Challenge
-from challenges.testSupport import MediaTestCase, challenge_manifest, write_package
+from testsupport.challenges import MediaTestCase, challenge_manifest, write_package
 
 BACKLOG_DATES = (
     [date(2026, 10, d) for d in (21, 22, 23, 26, 27, 28, 29, 30)]

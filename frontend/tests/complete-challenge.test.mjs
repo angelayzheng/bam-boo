@@ -1,61 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ChallengeSession } from '../src/entities/challengeSession.ts'
 import { CompleteChallengeInteractor } from '../src/challenge/useCases/completeChallenge/completeChallengeInteractor.ts'
-import { createSessionStore } from '../src/challenge/useCases/sessionStore.ts'
-
-const challenge = {
-  name: 'Forgot Password x3',
-  slug: 'forgot-password-x3',
-  challenge_date: '2026-10-15',
-  difficulty: 1,
-  category: 'account',
-}
-
-const turn = (id, type, text = id) => ({
-  id,
-  type,
-  transcriptUrl: `/media/${id}.txt`,
-  audioUrl: `/media/${id}.mp3`,
-  text,
-})
-
-const snapshot = (overrides = {}) => ({
-  attemptId: 'attempt-1',
-  stage: 'action',
+import {
+  actionSnapshot as snapshot,
   challenge,
-  opening: turn('c1', 'question'),
-  conversation: [turn('c1', 'question'), turn('a1', 'response')],
-  choices: [],
-  toneCorrect: true,
-  toneTime: 6,
-  toneSpeedCorrect: true,
-  toneSimilarity: 0.8,
-  actionCorrect: null,
-  score: null,
-  requiredAction: null,
-  completedAt: null,
-  ...overrides,
-})
-
-const completedSnapshot = (overrides = {}) =>
-  snapshot({
-    stage: 'completed',
-    actionCorrect: true,
-    score: 3,
-    requiredAction: 'reset password',
-    completedAt: '2026-11-11T12:00:00+00:00',
-    ...overrides,
-  })
-
-class FakeOutputBoundary {
-  constructor() {
-    this.outputs = []
-  }
-  present(output) {
-    this.outputs.push(output)
-  }
-}
+  completedSnapshot,
+  turn,
+} from './support/fixtures.mjs'
+import { recordingOutput, sessionStoreFor } from './support/fakes.mjs'
 
 function memoryStorage() {
   const cleared = []
@@ -68,9 +20,8 @@ function memoryStorage() {
 }
 
 function make(gateway, initial = snapshot()) {
-  const output = new FakeOutputBoundary()
-  const store = createSessionStore()
-  store.set(new ChallengeSession(initial))
+  const output = recordingOutput()
+  const store = sessionStoreFor(initial)
   const storage = memoryStorage()
   const interactor = new CompleteChallengeInteractor(
     store,

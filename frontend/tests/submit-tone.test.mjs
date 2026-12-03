@@ -1,56 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ChallengeSession } from '../src/entities/challengeSession.ts'
 import { SubmitToneInteractor } from '../src/challenge/useCases/submitTone/submitToneInteractor.ts'
-import { createSessionStore } from '../src/challenge/useCases/sessionStore.ts'
-
-const challenge = {
-  name: 'Forgot Password x3',
-  slug: 'forgot-password-x3',
-  challenge_date: '2026-10-15',
-  difficulty: 1,
-  category: 'account',
-}
-
-const opening = {
-  id: 'c1',
-  type: 'question',
-  transcriptUrl: '/media/c1.txt',
-  audioUrl: '/media/c1.mp3',
-  text: 'Customer opening',
-}
-
-const snapshot = (overrides = {}) => ({
-  attemptId: 'attempt-1',
-  stage: 'tone',
-  challenge,
-  opening,
-  conversation: [],
-  choices: [],
-  toneCorrect: null,
-  toneTime: null,
-  toneSpeedCorrect: null,
-  toneSimilarity: null,
-  actionCorrect: null,
-  score: null,
-  requiredAction: null,
-  completedAt: null,
-  ...overrides,
-})
-
-class FakeOutputBoundary {
-  constructor() {
-    this.outputs = []
-  }
-  present(output) {
-    this.outputs.push(output)
-  }
-}
+import { opening, snapshot } from './support/fixtures.mjs'
+import { recordingOutput, sessionStoreFor } from './support/fakes.mjs'
 
 function make(gateway) {
-  const output = new FakeOutputBoundary()
-  const store = createSessionStore()
-  store.set(new ChallengeSession(snapshot()))
+  const output = recordingOutput()
+  const store = sessionStoreFor(snapshot())
   const interactor = new SubmitToneInteractor(store, gateway, output)
   return { output, store, interactor }
 }
@@ -195,12 +151,9 @@ test('a pending submission cannot be started twice', async () => {
 
 test('a non-tone stage cannot submit another tone', async () => {
   let calls = 0
-  const output = new FakeOutputBoundary()
-  const store = createSessionStore()
-  store.set(
-    new ChallengeSession(
-      snapshot({ stage: 'conversation', conversation: [opening] }),
-    ),
+  const output = recordingOutput()
+  const store = sessionStoreFor(
+    snapshot({ stage: 'conversation', conversation: [opening] }),
   )
   const interactor = new SubmitToneInteractor(
     store,

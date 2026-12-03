@@ -1,58 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ChallengeSession } from '../src/entities/challengeSession.ts'
 import { AdvanceConversationInteractor } from '../src/challenge/useCases/advanceConversation/advanceConversationInteractor.ts'
-import { createSessionStore } from '../src/challenge/useCases/sessionStore.ts'
-
-const challenge = {
-  name: 'Forgot Password x3',
-  slug: 'forgot-password-x3',
-  challenge_date: '2026-10-15',
-  difficulty: 1,
-  category: 'account',
-}
-
-const turn = (id, type, text = id) => ({
-  id,
-  type,
-  transcriptUrl: `/media/${id}.txt`,
-  audioUrl: `/media/${id}.mp3`,
-  text,
-})
-
-const choice = (id, choiceId) => ({ ...turn(id, 'response'), choiceId })
-
-const snapshot = (overrides = {}) => ({
-  attemptId: 'attempt-1',
-  stage: 'conversation',
-  challenge,
-  opening: turn('c1', 'question'),
-  conversation: [turn('c1', 'question')],
-  choices: [choice('a1', '0')],
-  toneCorrect: true,
-  toneTime: 4,
-  toneSpeedCorrect: true,
-  toneSimilarity: 0.8,
-  actionCorrect: null,
-  score: null,
-  requiredAction: null,
-  completedAt: null,
-  ...overrides,
-})
-
-class FakeOutputBoundary {
-  constructor() {
-    this.outputs = []
-  }
-  present(output) {
-    this.outputs.push(output)
-  }
-}
+import {
+  choice,
+  conversationSnapshot as snapshot,
+  turn,
+} from './support/fixtures.mjs'
+import { recordingOutput, sessionStoreFor } from './support/fakes.mjs'
 
 function make(gateway, initial = snapshot()) {
-  const output = new FakeOutputBoundary()
-  const store = createSessionStore()
-  store.set(new ChallengeSession(initial))
+  const output = recordingOutput()
+  const store = sessionStoreFor(initial)
   const interactor = new AdvanceConversationInteractor(store, gateway, output)
   return { output, store, interactor }
 }

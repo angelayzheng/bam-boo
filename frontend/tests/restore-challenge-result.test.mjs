@@ -1,37 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { RestoreChallengeResultInteractor } from '../src/results/useCases/restoreChallengeResult/restoreChallengeResultInteractor.ts'
-
-const result = (overrides = {}) => ({
-  attemptId: 'attempt-1',
-  challenge: {
-    name: 'Forgot Password x3',
-    slug: 'forgot-password-x3',
-    challenge_date: '2026-10-15',
-    difficulty: 1,
-    category: 'account',
-  },
-  completedAt: '2026-10-29T01:23:45+00:00',
-  toneCorrect: true,
-  toneTime: 8,
-  toneSpeedCorrect: true,
-  toneSimilarity: 0.8,
-  actionCorrect: true,
-  score: 3,
-  requiredAction: 'reset password',
-  userId: 7,
-  saved: true,
-  ...overrides,
-})
-
-class FakeOutputBoundary {
-  constructor() {
-    this.outputs = []
-  }
-  present(output) {
-    this.outputs.push(output)
-  }
-}
+import { result } from './support/fixtures.mjs'
+import { recordingOutput } from './support/fakes.mjs'
 
 function memoryStorage(initial = null) {
   let value = initial
@@ -55,7 +26,7 @@ function memoryStorage(initial = null) {
 }
 
 function make(storage) {
-  const output = new FakeOutputBoundary()
+  const output = recordingOutput()
   return {
     output,
     interactor: new RestoreChallengeResultInteractor(storage, output),

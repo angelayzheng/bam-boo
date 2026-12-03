@@ -5,7 +5,7 @@ from django.contrib.auth.models import Group, User
 from django.test import Client, TestCase
 
 from users.models import ChallengeAttempt, UserProfile
-from challenges.testSupport import make_challenge
+from testsupport.challenges import make_challenge
 
 from datetime import datetime, timezone
 

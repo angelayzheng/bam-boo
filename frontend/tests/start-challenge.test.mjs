@@ -2,49 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { StartChallengeInteractor } from '../src/challenge/useCases/startChallenge/startChallengeInteractor.ts'
 import { createSessionStore } from '../src/challenge/useCases/sessionStore.ts'
-
-const challenge = {
-  name: 'Forgot Password x3',
-  slug: 'forgot-password-x3',
-  challenge_date: '2026-10-15',
-  difficulty: 1,
-  category: 'account',
-}
-
-const opening = {
-  id: 'c1',
-  type: 'question',
-  transcriptUrl: '/media/c1.txt',
-  audioUrl: '/media/c1.mp3',
-  text: 'Customer opening',
-}
-
-const snapshot = (overrides = {}) => ({
-  attemptId: 'attempt-1',
-  stage: 'tone',
-  challenge,
-  opening,
-  conversation: [],
-  choices: [],
-  toneCorrect: null,
-  toneTime: null,
-  toneSpeedCorrect: null,
-  toneSimilarity: null,
-  actionCorrect: null,
-  score: null,
-  requiredAction: null,
-  completedAt: null,
-  ...overrides,
-})
-
-class FakeOutputBoundary {
-  constructor() {
-    this.outputs = []
-  }
-  present(output) {
-    this.outputs.push(output)
-  }
-}
+import { challenge, opening, snapshot } from './support/fixtures.mjs'
+import { recordingOutput } from './support/fakes.mjs'
 
 function memoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial))
@@ -57,7 +16,7 @@ function memoryStorage(initial = {}) {
 }
 
 function make({ gateway, storage = memoryStorage() }) {
-  const output = new FakeOutputBoundary()
+  const output = recordingOutput()
   const store = createSessionStore()
   const interactor = new StartChallengeInteractor(
     gateway,

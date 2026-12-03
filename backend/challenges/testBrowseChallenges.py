@@ -21,7 +21,7 @@ from challenges.useCases.browseChallenges.OutputBoundary import (
 from django.contrib.auth.models import User
 from django.test import TestCase as DjangoTestCase
 
-from challenges.testSupport import make_challenge
+from testsupport.challenges import make_challenge
 
 TODAY = date(2026, 10, 15)
 

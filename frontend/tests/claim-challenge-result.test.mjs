@@ -2,44 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ClaimChallengeResultInteractor } from '../src/results/useCases/claimChallengeResult/claimChallengeResultInteractor.ts'
 import { ResultClaimError } from '../src/results/boundaries/dataAccessInterfaces.ts'
-
-const result = (overrides = {}) => ({
-  attemptId: 'attempt-1',
-  challenge: {
-    name: 'Forgot Password x3',
-    slug: 'forgot-password-x3',
-    challenge_date: '2026-10-15',
-    difficulty: 1,
-    category: 'account',
-  },
-  completedAt: '2026-10-29T01:23:45+00:00',
-  toneCorrect: true,
-  toneTime: 8,
-  toneSpeedCorrect: true,
-  toneSimilarity: 0.8,
-  actionCorrect: true,
-  score: 3,
-  requiredAction: 'reset password',
-  userId: null,
-  saved: false,
-  ...overrides,
-})
-
-const user = {
-  id: 7,
-  username: 'ada',
-  email: 'ada@example.com',
-  avatar: 'summer',
-}
-
-class FakeOutputBoundary {
-  constructor() {
-    this.outputs = []
-  }
-  present(output) {
-    this.outputs.push(output)
-  }
-}
+import { claimableResult as result, user } from './support/fixtures.mjs'
+import { recordingOutput } from './support/fakes.mjs'
 
 function memoryStorage() {
   const saves = []
@@ -52,7 +16,7 @@ function memoryStorage() {
 }
 
 function make(gateway) {
-  const output = new FakeOutputBoundary()
+  const output = recordingOutput()
   const storage = memoryStorage()
   return {
     output,

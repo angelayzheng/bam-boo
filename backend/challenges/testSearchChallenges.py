@@ -12,7 +12,7 @@ from challenges.adapters.searchChallenges.Controller import SearchChallengesCont
 from challenges.adapters.searchChallenges.Presenter import SearchChallengesPresenter
 from challenges.domain.challenge import Challenge
 from challenges.domain.challengeSearch import name_match_score
-from challenges.testSupport import make_challenge
+from testsupport.challenges import make_challenge
 from challenges.useCases.searchChallenges.InputData import SearchChallengesInputData
 from challenges.useCases.searchChallenges.Interactor import SearchChallengesInteractor
 
