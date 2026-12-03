@@ -28,6 +28,7 @@ const bundle = await build({
               code,
               "export { default as Header } from './components/header';",
               "export { default as LeaderboardCard } from './home/components/leaderboardCard';",
+              "export { default as Avatar } from './components/avatar';",
             ].join('\n'),
             map: null,
           }
@@ -47,6 +48,7 @@ const output = (Array.isArray(bundle) ? bundle : [bundle])
   .find((item) => item.type === 'chunk' && item.isEntry)
 const {
   default: App,
+  Avatar,
   Header,
   LeaderboardCard,
 } = await import(
@@ -170,6 +172,30 @@ test('navbar links use callbacks for normal clicks and preserve native modified 
     }
     assert.deepEqual(actions, ['prevent-default', page])
   }
+})
+
+test('avatar uses the bundled fallback and hides decorative images', () => {
+  const fallback = renderToStaticMarkup(
+    createElement(Avatar, {
+      avatar: { id: null, label: 'Default', assetUrl: null },
+    }),
+  )
+  assert.match(fallback, /src="data:image\/svg\+xml/)
+  assert.match(fallback, /alt="Default avatar"/)
+
+  const decorative = renderToStaticMarkup(
+    createElement(Avatar, {
+      avatar: {
+        id: 'summer',
+        label: 'Fox',
+        assetUrl: '/static/users/avatars/summer.svg?v=1',
+      },
+      decorative: true,
+    }),
+  )
+  assert.match(decorative, /src="\/static\/users\/avatars\/summer\.svg\?v=1"/)
+  assert.match(decorative, /alt=""/)
+  assert.match(decorative, /aria-hidden="true"/)
 })
 
 test('leaderboard renders rankings, empty results, and a working retry action', () => {

@@ -206,6 +206,15 @@ test('calendarToday uses the calendar time zone, not the runtime one', () => {
   assert.equal(calendarToday(new Date('2026-10-16T03:30:00Z')), '2026-10-15')
 })
 
+test('calendarToday handles DST, leap day, and year rollover', () => {
+  assert.equal(calendarToday(new Date('2026-03-08T06:59:00Z')), '2026-03-08')
+  assert.equal(calendarToday(new Date('2026-03-08T07:00:00Z')), '2026-03-08')
+  assert.equal(calendarToday(new Date('2026-11-01T05:59:00Z')), '2026-11-01')
+  assert.equal(calendarToday(new Date('2026-11-01T06:00:00Z')), '2026-11-01')
+  assert.equal(calendarToday(new Date('2027-01-01T04:59:00Z')), '2026-12-31')
+  assert.equal(calendarToday(new Date('2028-02-29T12:00:00Z')), '2028-02-29')
+})
+
 test('only today, missed, and completed days are playable', () => {
   for (const status of ['available', 'missed', 'completed']) {
     assert.equal(isPlayableStatus(status), true, status)

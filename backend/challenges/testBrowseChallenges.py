@@ -81,6 +81,10 @@ class BrowseChallengesInteractorTests(TestCase):
         _, presenter = self.run_interactor()
         self.assertEqual(len(presenter.output.days), 31)
 
+    def test_leap_february_returns_29_days(self):
+        _, presenter = self.run_interactor(year=2028, month=2)
+        self.assertEqual(len(presenter.output.days), 29)
+
     def test_day_without_a_challenge_is_none_with_empty_fields(self):
         _, presenter = self.run_interactor()
         day = self.days_by_date(presenter)[date(2026, 10, 1)]
