@@ -57,6 +57,7 @@ export default function HomePage({
     <div className="bg-beige min-h-screen text-black">
       <Header
         user={user}
+        streak={calendarViewModel.streak}
         avatar={headerAvatar}
         accountLoading={accountLoading}
         onAccount={onAccount}
