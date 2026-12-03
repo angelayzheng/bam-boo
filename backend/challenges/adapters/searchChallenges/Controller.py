@@ -30,6 +30,8 @@ class SearchChallengesController:
     ) -> None:
         try:
             challenge_date = date.fromisoformat(raw_date) if raw_date else None
+            if challenge_date is not None and raw_date != challenge_date.isoformat():
+                raise ValueError("Date must use YYYY-MM-DD.")
         except ValueError:
             self._presenter.prepare_fail_view(
                 SearchChallengesFailureData("Invalid date filter; expected YYYY-MM-DD.")

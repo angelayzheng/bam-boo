@@ -259,6 +259,14 @@ class SearchChallengesInteractorTests(TestCase):
                 "Invalid date filter; expected YYYY-MM-DD.",
             ),
             (
+                {"raw_date": "20261015"},
+                "Invalid date filter; expected YYYY-MM-DD.",
+            ),
+            (
+                {"raw_date": "2026-W42-4"},
+                "Invalid date filter; expected YYYY-MM-DD.",
+            ),
+            (
                 {"raw_difficulty": "hard"},
                 "Invalid difficulty filter; expected an integer from 1 to 5.",
             ),
@@ -420,4 +428,43 @@ class SearchChallengesEndpointTests(DjangoTestCase):
                     {
                         "detail": "Invalid difficulty filter; expected an integer from 1 to 5."
                     },
+                )
+
+    def test_date_filter_rejects_noncanonical_formats_before_querying(self):
+        for raw_date in (
+            "20261015",
+            "2026-W42-4",
+            "2026W424",
+            "2026-W42",
+            "2026-1-5",
+            "2026-10-15 ",
+            " 2026-10-15",
+            "2026-10-15T00:00:00",
+            "2026-02-29",
+            "2026-13-01",
+            "0000-01-01",
+        ):
+            with self.subTest(raw_date=raw_date):
+                with self.assertNumQueries(0):
+                    response = self.client.get("/api/challenges/", {"date": raw_date})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    response.json(),
+                    {"detail": "Invalid date filter; expected YYYY-MM-DD."},
+                )
+
+    def test_date_filter_accepts_canonical_dates_and_an_empty_filter(self):
+        for raw_date, expected in (
+            ("2026-10-15", ["forgot-password-x3"]),
+            ("", ["charged-twice", "forgot-password-x3"]),
+            ("2024-02-29", []),
+            ("0001-01-01", []),
+            ("9999-12-31", []),
+        ):
+            with self.subTest(raw_date=raw_date):
+                response = self.client.get("/api/challenges/", {"date": raw_date})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    [challenge["slug"] for challenge in response.json()["challenges"]],
+                    expected,
                 )

@@ -45,6 +45,7 @@ summaries (an empty array when none match):
 
 Invalid filter values return status 400 and a `detail` string, for example
 `{"detail":"Invalid category filter."}`.
+Dates must use exactly `YYYY-MM-DD`; compact dates and ISO-week dates return 400.
 
 ### `POST /api/challenges/<slug>/attempts/`
 
