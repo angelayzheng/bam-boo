@@ -17,6 +17,7 @@ from play.useCases.manageChallengeRun.InputData import (
 )
 from play.useCases.manageChallengeRun.Interactor import ManageChallengeRunInteractor
 from play.useCases.manageChallengeRun.OutputData import PlayFailureReason
+from play.useCases.ports import AttemptRecordingError
 
 NOW = datetime(2026, 11, 25, 15, tzinfo=timezone.utc)
 RUN_ID = "12345678-1234-5678-1234-567812345678"
@@ -62,15 +63,19 @@ class InMemoryRuns:
 
 
 class RecordingUnitOfWork:
-    def __init__(self):
+    def __init__(self, runs=None):
         self.events = []
+        self.runs = runs
 
     @contextmanager
     def atomic(self):
+        snapshot = deepcopy(self.runs.records) if self.runs else None
         self.events.append("begin")
         try:
             yield
         except Exception:
+            if snapshot is not None:
+                self.runs.records = snapshot
             self.events.append("rollback")
             raise
         else:
@@ -93,9 +98,12 @@ class RecordingToneMatcher:
 class RecordingAttemptRecorder:
     def __init__(self):
         self.calls = []
+        self.error = None
 
     def record_completed_run(self, run):
         self.calls.append(deepcopy(run))
+        if self.error is not None:
+            raise self.error
 
 
 class RecordingOutput:
@@ -129,7 +137,7 @@ class ManageChallengeRunInteractorTests(TestCase):
         )
         self.challenges = InMemoryChallenges(self.challenge)
         self.runs = InMemoryRuns()
-        self.unit_of_work = RecordingUnitOfWork()
+        self.unit_of_work = RecordingUnitOfWork(self.runs)
         self.matcher = RecordingToneMatcher()
         self.recorder = RecordingAttemptRecorder()
         self.output = RecordingOutput()
@@ -174,6 +182,35 @@ class ManageChallengeRunInteractorTests(TestCase):
         self.assertEqual(self.runs.created, [])
         self.assertEqual(self.runs.saved, [])
         self.assertEqual(self.recorder.calls, [])
+
+    def question_node(self, key="q2"):
+        return ConversationNode(
+            kind="question",
+            text_file=f"{key}.txt",
+            audio_file=f"{key}.mp3",
+            node_key=key,
+        )
+
+    def response_node(self, key="a1", followup=None):
+        children = (followup,) if followup is not None else ()
+        return ConversationNode(
+            kind="response",
+            text_file=f"{key}.txt",
+            audio_file=f"{key}.mp3",
+            node_key=key,
+            children=children,
+        )
+
+    def use_tree(self, *responses):
+        tree = ConversationNode(
+            kind="question",
+            text_file="q1.txt",
+            audio_file="q1.mp3",
+            node_key="q1",
+            children=tuple(responses),
+        )
+        self.challenge = replace(self.challenge, conversation_tree=tree)
+        self.challenges.challenge = self.challenge
 
     def test_start_creates_a_fresh_guest_or_owned_run_at_the_opening_node(self):
         for user_id in (None, 7):
@@ -515,3 +552,194 @@ class ManageChallengeRunInteractorTests(TestCase):
         self.assert_failure(PlayFailureReason.INVALID_INPUT, "Run could not be saved.")
         self.assertEqual(self.runs.records[RUN_ID], original)
         self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
+
+    def test_choose_response_appends_the_branch_and_persists(self):
+        self.use_tree(self.response_node("a1", self.question_node("q2")))
+        self.store_run(stage="conversation", conversation=["q1"])
+
+        self.interactor().choose_response(self.run_input(payload={"choice_id": "0"}))
+
+        self.assertEqual(self.output.failures, [])
+        run = self.output.successes[0].run
+        self.assertEqual(run.stage, "conversation")
+        self.assertEqual(run.conversation, ["q1", "a1", "q2"])
+        self.assertEqual(run.current_node, "q2")
+        self.assertEqual(self.runs.records[RUN_ID], run)
+        self.assertEqual(self.runs.saved, [run])
+        self.assertEqual(self.unit_of_work.events, ["begin", "commit"])
+        self.assertEqual(self.recorder.calls, [])
+
+    def test_choose_response_rejects_malformed_and_unavailable_choices(self):
+        for payload, message in (
+            ({}, "choice_id must be a string."),
+            ({"choice_id": 0}, "choice_id must be a string."),
+            ({"choice_id": "x"}, "The selected choice is unavailable."),
+            ({"choice_id": "1"}, "The selected choice is unavailable."),
+            ({"choice_id": "-1"}, "The selected choice is unavailable."),
+            ({"choice_id": "0", "extra": 1}, "choice_id must be a string."),
+        ):
+            with self.subTest(payload=payload):
+                self.setUp()
+                self.use_tree(self.response_node("a1"))
+                original = self.store_run(stage="conversation")
+                self.interactor().choose_response(self.run_input(payload=payload))
+
+                self.assert_failure(PlayFailureReason.INVALID_INPUT, message)
+                self.assertEqual(self.runs.records[RUN_ID], original)
+                self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
+
+    def test_continue_moves_a_finished_conversation_to_action(self):
+        self.use_tree(self.response_node("a1"))
+        self.store_run(
+            stage="conversation",
+            current_node="a1",
+            conversation=["q1", "a1"],
+        )
+
+        self.interactor().continue_conversation(self.run_input(payload={}))
+
+        self.assertEqual(self.output.failures, [])
+        run = self.output.successes[0].run
+        self.assertEqual(run.stage, "action")
+        self.assertEqual(self.runs.records[RUN_ID], run)
+        self.assertEqual(self.runs.saved, [run])
+        self.assertEqual(self.unit_of_work.events, ["begin", "commit"])
+        self.assertEqual(self.recorder.calls, [])
+
+    def test_continue_requires_a_finished_conversation_and_empty_payload(self):
+        cases = (
+            (
+                {"current_node": "q1", "conversation": ["q1"]},
+                {},
+                "Available responses must be selected first.",
+            ),
+            (
+                {"current_node": "missing", "conversation": ["q1"]},
+                {},
+                "The current conversation turn is unavailable.",
+            ),
+            (
+                {"current_node": "a1", "conversation": ["q1", "a1"]},
+                {"extra": 1},
+                "Expected an empty JSON object.",
+            ),
+        )
+        for overrides, payload, message in cases:
+            with self.subTest(overrides=overrides):
+                self.setUp()
+                self.use_tree(self.response_node("a1"))
+                original = self.store_run(stage="conversation", **overrides)
+                self.interactor().continue_conversation(self.run_input(payload=payload))
+
+                self.assert_failure(PlayFailureReason.INVALID_INPUT, message)
+                self.assertEqual(self.runs.records[RUN_ID], original)
+                self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
+
+    def test_submit_action_grades_completes_and_records_owned_runs(self):
+        for answer, action_correct, score in (
+            ("say hello", True, 3),
+            ("goodbye", False, 2),
+        ):
+            with self.subTest(answer=answer):
+                self.setUp()
+                self.store_run(stage="action", tone_correct=True, tone_time=4.0)
+
+                self.interactor(now=lambda: NOW).submit_action(
+                    self.run_input(payload={"answer": answer})
+                )
+
+                self.assertEqual(self.output.failures, [])
+                run = self.output.successes[0].run
+                self.assertEqual(run.stage, "completed")
+                self.assertIs(run.action_correct, action_correct)
+                self.assertEqual(run.score, score)
+                self.assertEqual(run.completed_at, NOW)
+                self.assertEqual(run.user_id, 7)
+                self.assertEqual(self.runs.records[RUN_ID], run)
+                self.assertEqual(self.runs.saved, [run])
+                self.assertEqual(self.unit_of_work.events, ["begin", "commit"])
+                self.assertEqual(self.recorder.calls, [run])
+
+    def test_submit_action_rejects_invalid_payloads_and_wrong_stage(self):
+        for payload, message in (
+            ({}, "answer must be a string."),
+            ({"answer": 5}, "answer must be a string."),
+            ({"answer": "say hello", "extra": 1}, "answer must be a string."),
+        ):
+            with self.subTest(payload=payload):
+                self.setUp()
+                original = self.store_run(
+                    stage="action", tone_correct=True, tone_time=4.0
+                )
+                self.interactor().submit_action(self.run_input(payload=payload))
+
+                self.assert_failure(PlayFailureReason.INVALID_INPUT, message)
+                self.assertEqual(self.runs.records[RUN_ID], original)
+                self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
+
+        self.setUp()
+        original = self.store_run(stage="conversation")
+        self.interactor().submit_action(self.run_input(payload={"answer": "say hello"}))
+        self.assert_failure(
+            PlayFailureReason.INVALID_STAGE, "Invalid attempt stage transition."
+        )
+        self.assertEqual(self.runs.records[RUN_ID], original)
+
+    def test_recorder_failure_rolls_back_and_maps_semantic_reason(self):
+        for reason, expected in (
+            ("attempt_conflict", PlayFailureReason.ATTEMPT_CONFLICT),
+            ("profile_not_found", PlayFailureReason.PROFILE_NOT_FOUND),
+        ):
+            with self.subTest(reason=reason):
+                self.setUp()
+                original = self.store_run(
+                    stage="action", tone_correct=True, tone_time=4.0
+                )
+                self.recorder.error = AttemptRecordingError(reason, "Recorder failed.")
+
+                self.interactor().submit_action(
+                    self.run_input(payload={"answer": "say hello"})
+                )
+
+                self.assertEqual(self.output.successes, [])
+                self.assertEqual(self.output.failures[0].reason, expected)
+                self.assertEqual(self.output.failures[0].message, "Recorder failed.")
+                self.assertEqual(self.runs.records[RUN_ID], original)
+                self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
+
+    def test_conversation_methods_guard_stage_and_ownership(self):
+        for method, payload, stage in (
+            ("choose_response", {"choice_id": "0"}, "tone"),
+            ("continue_conversation", {}, "action"),
+            ("submit_action", {"answer": "say hello"}, "conversation"),
+        ):
+            with self.subTest(method=method):
+                self.setUp()
+                self.use_tree(self.response_node("a1"))
+                original = self.store_run(stage=stage)
+                getattr(self.interactor(), method)(self.run_input(payload=payload))
+
+                self.assert_failure(
+                    PlayFailureReason.INVALID_STAGE,
+                    "Invalid attempt stage transition.",
+                )
+                self.assertEqual(self.runs.records[RUN_ID], original)
+
+        for method, payload, stage in (
+            ("choose_response", {"choice_id": "0"}, "conversation"),
+            ("continue_conversation", {}, "conversation"),
+            ("submit_action", {"answer": "say hello"}, "action"),
+        ):
+            with self.subTest(method=method, owner=True):
+                self.setUp()
+                self.use_tree(self.response_node("a1"))
+                original = self.store_run(stage=stage, user_id=7)
+                getattr(self.interactor(), method)(
+                    self.run_input(user_id=8, payload=payload)
+                )
+
+                self.assert_failure(
+                    PlayFailureReason.RUN_FORBIDDEN,
+                    "This attempt belongs to another account.",
+                )
+                self.assertEqual(self.runs.records[RUN_ID], original)

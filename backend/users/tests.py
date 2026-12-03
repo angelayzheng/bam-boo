@@ -162,6 +162,7 @@ class AuthenticationApiTests(TestCase):
                 "username": "ada",
                 "password": self.password,
                 "email": "Ada@Example.COM",
+                "is_staff": True,
                 "is_superuser": True,
             },
             HTTP_ORIGIN="http://localhost:5173",
@@ -169,6 +170,7 @@ class AuthenticationApiTests(TestCase):
         self.assertEqual(response.status_code, 201)
         user = User.objects.get(username="ada")
         self.assertTrue(user.check_password(self.password))
+        self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
         self.assertEqual(user.email, "Ada@example.com")
         self.assertEqual(user.profile.avatar, "summer")
@@ -193,6 +195,19 @@ class AuthenticationApiTests(TestCase):
         response = self.post("signup", {"username": "ada", "password": self.password})
         self.assertEqual(response.status_code, 201)
         self.assertEqual(User.objects.get(username="ada").email, "")
+
+    def test_signup_rotates_the_anonymous_session(self):
+        session = self.client.session
+        session["anonymous_data"] = "retained"
+        session.save()
+        old_key = session.session_key
+
+        response = self.post("signup", {"username": "ada", "password": self.password})
+
+        self.assertEqual(response.status_code, 201)
+        self.assertNotEqual(self.client.session.session_key, old_key)
+        self.assertFalse(Session.objects.filter(session_key=old_key).exists())
+        self.assertEqual(self.client.session["anonymous_data"], "retained")
 
     def test_signup_rejects_invalid_fields_without_creating_account(self):
         cases = [
@@ -464,3 +479,21 @@ class UserProfileApiTests(TestCase):
         payload = self.client.get("/api/users/leaderboard/").json()
         self.assertEqual(payload["leaderboard"][0]["username"], "high")
         self.assertEqual(payload["leaderboard"][1]["username"], "low")
+
+    def test_leaderboard_limits_to_ten_and_orders_by_score(self):
+        for index in range(12):
+            user = User.objects.create_user(
+                username=f"player{index}", password="s3cure-pass"
+            )
+            user.profile.scores = {f"challenge-{index}": 1}
+            user.profile.total_score = index
+            user.profile.save()
+
+        payload = self.client.get("/api/users/leaderboard/").json()["leaderboard"]
+
+        self.assertEqual(len(payload), 10)
+        self.assertEqual(
+            [row["total_score"] for row in payload],
+            list(range(11, 1, -1)),
+        )
+        self.assertTrue(all("email" not in row for row in payload))

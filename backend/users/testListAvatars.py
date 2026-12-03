@@ -1,4 +1,6 @@
+from django.contrib.auth.models import User
 from django.contrib.staticfiles import finders
+from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, TestCase
 
 from users.adapters.avatarAssetUrls import DjangoAvatarAssetUrlResolver
@@ -140,6 +142,14 @@ class ListAvatarsApiTests(TestCase):
             list(UserProfileAdminForm.base_fields["avatar"].choices),
             [(avatar.id, avatar.label) for avatar in AVATAR_CATALOG],
         )
+
+    def test_model_rejects_an_avatar_outside_the_catalog(self):
+        user = User.objects.create_user(username="ada", password="s3cure-pass")
+        profile = user.profile
+        profile.avatar = "not-an-avatar"
+
+        with self.assertRaises(ValidationError):
+            profile.save()
 
     def test_django_asset_resolver_builds_root_relative_versioned_urls(self):
         resolver = DjangoAvatarAssetUrlResolver()
