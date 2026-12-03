@@ -91,6 +91,17 @@ The importer publishes the same structure beneath `backend/media/challenges/<slu
 
 The importer checks that the slug matches its folder name and validates metadata, alternating turn types, unique turn keys, expected paths, nonempty files, UTF-8 transcripts, and playable MP3 audio before installing selected packages. Manifest metadata is normalized to Django field types before publishing, so compatible values such as `"difficulty": "1"` become integer `1` and the source and database metadata stay consistent. Transcript paths and audio paths in the manifest are relative to that challenge's folder; the database stores them with the `challenges/<slug>/` prefix.
 
+## Seed the title backlog
+
+`backend/challenges/source_data/challenge_titles.json` holds the titles and grading metadata for challenges whose packages are not authored yet. `seed_challenge_titles` creates a `Challenge` row for each new slug, using the next free day on or after `--start-date` (default `2027-01-01`); rerunning the command skips slugs that already exist. Pass `--dry-run` to preview the dates:
+
+```bash
+backend/.venv/bin/python backend/manage.py seed_challenge_titles --dry-run
+backend/.venv/bin/python backend/manage.py seed_challenge_titles --start-date 2027-01-01
+```
+
+Seeded rows have an empty `conversation_tree`, so they are placeholders rather than playable challenges. Author each package under `source_data/challenges/<slug>/` and import it with `import_challenges`; `validate_challenges` reports the remaining empty rows until every package exists.
+
 ## Update an existing challenge
 
 Edit its source package, then explicitly replace the published copy:

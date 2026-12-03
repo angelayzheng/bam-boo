@@ -1,0 +1,242 @@
+[
+  {
+    "name": "Locked Out After Email Change",
+    "slug": "locked-out-after-email-change",
+    "category": "account",
+    "difficulty": 2,
+    "tone": "frustrated",
+    "required_action": "Verify identity and restore account access"
+  },
+  {
+    "name": "Refund Missing From Statement",
+    "slug": "refund-missing-from-statement",
+    "category": "account",
+    "difficulty": 2,
+    "tone": "anxious",
+    "required_action": "Confirm the refund status and give a clear timeline"
+  },
+  {
+    "name": "Subscription Renewed by Mistake",
+    "slug": "subscription-renewed-by-mistake",
+    "category": "account",
+    "difficulty": 3,
+    "tone": "upset",
+    "required_action": "Cancel the renewal and explain the refund policy"
+  },
+  {
+    "name": "Delivery Arrived Damaged",
+    "slug": "delivery-arrived-damaged",
+    "category": "other",
+    "difficulty": 2,
+    "tone": "disappointed",
+    "required_action": "Arrange a replacement and explain the return steps"
+  },
+  {
+    "name": "App Crashes During Checkout",
+    "slug": "app-crashes-during-checkout",
+    "category": "other",
+    "difficulty": 3,
+    "tone": "frustrated",
+    "required_action": "Capture the details and confirm the next checkout attempt"
+  },
+  {
+    "name": "Team Member Needs Access Restored",
+    "slug": "team-member-needs-access-restored",
+    "category": "work",
+    "difficulty": 3,
+    "tone": "urgent",
+    "required_action": "Restore least-privilege access and confirm the security steps"
+  },
+  {
+    "name": "Manager Requests Urgent Report",
+    "slug": "manager-requests-urgent-report",
+    "category": "work",
+    "difficulty": 2,
+    "tone": "stressed",
+    "required_action": "Clarify the scope and commit to a delivery time"
+  },
+  {
+    "name": "Coworker Takes Credit for Work",
+    "slug": "coworker-takes-credit-for-work",
+    "category": "work",
+    "difficulty": 4,
+    "tone": "hurt",
+    "required_action": "Address the credit issue professionally and agree on next steps"
+  },
+  {
+    "name": "Friend Cancels Plans Last Minute",
+    "slug": "friend-cancels-plans-last-minute",
+    "category": "social",
+    "difficulty": 2,
+    "tone": "disappointed",
+    "required_action": "Acknowledge the change and suggest a concrete alternative"
+  },
+  {
+    "name": "Neighbors Noise Complaint",
+    "slug": "neighbors-noise-complaint",
+    "category": "social",
+    "difficulty": 3,
+    "tone": "annoyed",
+    "required_action": "De-escalate the conversation and agree on quiet hours"
+  },
+  {
+    "name": "Parent Disagrees With Screen-Time Rules",
+    "slug": "parent-disagrees-with-screen-time-rules",
+    "category": "family",
+    "difficulty": 3,
+    "tone": "defensive",
+    "required_action": "Acknowledge the concerns and propose a shared plan"
+  },
+  {
+    "name": "Teen Wants to Skip Family Dinner",
+    "slug": "teen-wants-to-skip-family-dinner",
+    "category": "family",
+    "difficulty": 2,
+    "tone": "frustrated",
+    "required_action": "Set a boundary and offer a workable compromise"
+  },
+  {
+    "name": "Patient Worried About Test Results",
+    "slug": "patient-worried-about-test-results",
+    "category": "health",
+    "difficulty": 3,
+    "tone": "worried",
+    "required_action": "Explain the next steps and when results will arrive"
+  },
+  {
+    "name": "Caregiver Asks About Medication Schedule",
+    "slug": "caregiver-asks-about-medication-schedule",
+    "category": "health",
+    "difficulty": 2,
+    "tone": "concerned",
+    "required_action": "Confirm the schedule and the escalation contact"
+  },
+  {
+    "name": "Customer Reports Possible Data Breach",
+    "slug": "customer-reports-possible-data-breach",
+    "category": "emergency",
+    "difficulty": 5,
+    "tone": "alarmed",
+    "required_action": "Follow the incident response script and escalate immediately"
+  },
+  {
+    "name": "Power Outage During Support Call",
+    "slug": "power-outage-during-support-call",
+    "category": "emergency",
+    "difficulty": 4,
+    "tone": "panicked",
+    "required_action": "Keep the customer safe and share the outage next step"
+  },
+  {
+    "name": "Password Reset Link Expired",
+    "slug": "password-reset-link-expired",
+    "category": "account",
+    "difficulty": 1,
+    "tone": "confused",
+    "required_action": "Send a fresh reset link and confirm delivery"
+  },
+  {
+    "name": "Two Accounts Merged Incorrectly",
+    "slug": "two-accounts-merged-incorrectly",
+    "category": "account",
+    "difficulty": 4,
+    "tone": "worried",
+    "required_action": "Verify ownership and open a merge-reversal case"
+  },
+  {
+    "name": "New Hire Cannot Find Onboarding Docs",
+    "slug": "new-hire-cannot-find-onboarding-docs",
+    "category": "work",
+    "difficulty": 1,
+    "tone": "confused",
+    "required_action": "Share the onboarding path and a first task"
+  },
+  {
+    "name": "Venue Changed at the Last Minute",
+    "slug": "venue-changed-at-the-last-minute",
+    "category": "social",
+    "difficulty": 3,
+    "tone": "anxious",
+    "required_action": "Confirm the new details and notify the attendees"
+  },
+  {
+    "name": "Hotel Booking Lost After Payment",
+    "slug": "hotel-booking-lost-after-payment",
+    "category": "other",
+    "difficulty": 3,
+    "tone": "anxious",
+    "required_action": "Confirm the reservation and issue a corrected confirmation"
+  },
+  {
+    "name": "Bank Transfer Sent to Wrong Account",
+    "slug": "bank-transfer-sent-to-wrong-account",
+    "category": "account",
+    "difficulty": 5,
+    "tone": "panicked",
+    "required_action": "Escalate the trace request and explain recovery steps"
+  },
+  {
+    "name": "Warranty Claim Denied Without Explanation",
+    "slug": "warranty-claim-denied-without-explanation",
+    "category": "other",
+    "difficulty": 3,
+    "tone": "frustrated",
+    "required_action": "Review the claim and explain the appeal path"
+  },
+  {
+    "name": "Roommate Keeps Breaking Chores Agreement",
+    "slug": "roommate-keeps-breaking-chores-agreement",
+    "category": "social",
+    "difficulty": 2,
+    "tone": "annoyed",
+    "required_action": "Revisit the agreement and agree on consequences"
+  },
+  {
+    "name": "Direct Report Misses Another Deadline",
+    "slug": "direct-report-misses-another-deadline",
+    "category": "work",
+    "difficulty": 3,
+    "tone": "concerned",
+    "required_action": "Address the pattern and agree on a recovery plan"
+  },
+  {
+    "name": "Customer Threatens to Leave a Bad Review",
+    "slug": "customer-threatens-to-leave-a-bad-review",
+    "category": "work",
+    "difficulty": 4,
+    "tone": "upset",
+    "required_action": "Acknowledge the issue and negotiate a concrete resolution"
+  },
+  {
+    "name": "Child Refuses to Do Homework",
+    "slug": "child-refuses-to-do-homework",
+    "category": "family",
+    "difficulty": 2,
+    "tone": "frustrated",
+    "required_action": "Set expectations and offer a structured routine"
+  },
+  {
+    "name": "Elderly Parent Refuses Home Care",
+    "slug": "elderly-parent-refuses-home-care",
+    "category": "family",
+    "difficulty": 4,
+    "tone": "worried",
+    "required_action": "Explore concerns and propose a trial care plan"
+  },
+  {
+    "name": "Pharmacy Gave the Wrong Prescription",
+    "slug": "pharmacy-gave-the-wrong-prescription",
+    "category": "health",
+    "difficulty": 5,
+    "tone": "alarmed",
+    "required_action": "Stop use, alert the pharmacist, and document the incident"
+  },
+  {
+    "name": "Coworker Repeatedly Interrupts Meetings",
+    "slug": "coworker-repeatedly-interrupts-meetings",
+    "category": "work",
+    "difficulty": 2,
+    "tone": "annoyed",
+    "required_action": "Raise the behavior privately and agree on meeting norms"
+  }
+]
