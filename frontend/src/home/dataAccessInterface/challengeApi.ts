@@ -13,6 +13,7 @@ const STATUSES: CalendarDayStatus[] = [
   'available',
   'upcoming',
   'none',
+  'coming_soon',
 ]
 
 function isStatus(value: unknown): value is CalendarDayStatus {
