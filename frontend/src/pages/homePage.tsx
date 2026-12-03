@@ -10,6 +10,7 @@ interface HomePageProps {
   challenge: ChallengeSummary | null
   summaries: ChallengeSummary[]
   progressVersion: number
+  streak: number
   onStart: () => void
   onChallenges: () => void
   onLeaderboard?: () => void
@@ -26,6 +27,7 @@ export default function HomePage({
   challenge,
   summaries,
   progressVersion,
+  streak,
   onStart,
   onChallenges,
   onLeaderboard,
@@ -57,7 +59,7 @@ export default function HomePage({
     <div className="bg-beige min-h-screen text-black">
       <Header
         user={user}
-        streak={calendarViewModel.streak}
+        streak={streak}
         avatar={headerAvatar}
         accountLoading={accountLoading}
         onAccount={onAccount}
