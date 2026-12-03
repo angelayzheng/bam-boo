@@ -33,9 +33,11 @@ class DjangoChallengeRepository(ChallengeRepository):
         return None if row is None else _to_domain(row)
 
     def get_by_date(self, challenge_date):
-        row = challenge_models.Challenge.objects.filter(
-            challenge_date=challenge_date
-        ).first()
+        row = (
+            challenge_models.Challenge.objects.filter(challenge_date=challenge_date)
+            .exclude(conversation_tree={})
+            .first()
+        )
         return None if row is None else _to_domain(row)
 
     def save(self, challenge: Challenge) -> Challenge:

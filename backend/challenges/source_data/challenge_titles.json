@@ -72,7 +72,7 @@
     "required_action": "Acknowledge the change and suggest a concrete alternative"
   },
   {
-    "name": "Neighbors Noise Complaint",
+    "name": "Neighbors' Noise Complaint",
     "slug": "neighbors-noise-complaint",
     "category": "social",
     "difficulty": 3,

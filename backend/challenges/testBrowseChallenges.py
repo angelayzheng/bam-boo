@@ -183,6 +183,21 @@ class CalendarEndpointTests(DjangoTestCase):
         )
         self.assertEqual(self.day(response, "2026-10-01")["status"], "none")
 
+    def test_metadata_only_placeholder_is_hidden_from_the_calendar(self):
+        make_challenge(
+            name="Placeholder",
+            slug="placeholder",
+            challenge_date="2026-10-07",
+            conversation_tree={},
+        )
+
+        response = self.client.get(f"{self.url}?year=2026&month=10")
+
+        day = self.day(response, "2026-10-07")
+        self.assertEqual(
+            (day["status"], day["slug"], day["name"]), ("none", None, None)
+        )
+
     def test_authenticated_user_sees_their_scores(self):
         user = User.objects.create_user(username="agent", password="pw")
         user.profile.scores = {"greeting": 2}

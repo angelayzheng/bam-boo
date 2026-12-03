@@ -1,17 +1,49 @@
 import json
 from datetime import date, timedelta
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase
 
+from challenges.adapters.browseChallengesDataAccess import (
+    DjangoBrowseChallengesDataAccess,
+)
+from challenges.adapters.repositories import DjangoChallengeRepository
 from challenges.management.commands.seed_challenge_titles import TITLES_PATH
 from challenges.models import Challenge
+from challenges.testSupport import MediaTestCase, challenge_manifest, write_package
 
 
 class SeedChallengeTitlesTests(TestCase):
     def _entries(self):
         return json.loads(TITLES_PATH.read_text(encoding="utf-8"))
+
+    def _entry(self, **overrides):
+        entry = {
+            "name": "Test Challenge",
+            "slug": "test-challenge",
+            "category": "account",
+            "difficulty": 2,
+            "tone": "calm",
+            "required_action": "Do the thing",
+        }
+        entry.update(overrides)
+        return entry
+
+    def _call_with_entries(self, entries):
+        with TemporaryDirectory() as root:
+            path = Path(root) / "challenge_titles.json"
+            path.write_text(json.dumps(entries), encoding="utf-8")
+            with patch(
+                "challenges.management.commands.seed_challenge_titles.TITLES_PATH",
+                path,
+            ):
+                call_command("seed_challenge_titles", stdout=StringIO())
 
     def test_title_backlog_has_thirty_unique_entries(self):
         entries = self._entries()
@@ -82,3 +114,129 @@ class SeedChallengeTitlesTests(TestCase):
         )
         first = Challenge.objects.order_by("challenge_date").first()
         self.assertEqual(first.challenge_date, date(2030, 6, 1))
+
+    def test_missing_required_field_is_rejected(self):
+        entry = self._entry()
+        del entry["tone"]
+        with self.assertRaisesMessage(CommandError, "missing: tone"):
+            self._call_with_entries([entry])
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_unsupported_category_is_rejected(self):
+        with self.assertRaisesMessage(CommandError, "category must be one of"):
+            self._call_with_entries([self._entry(category="invalid")])
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_out_of_range_difficulty_is_rejected(self):
+        with self.assertRaisesMessage(
+            CommandError, "difficulty must be an integer from 1 to 5"
+        ):
+            self._call_with_entries([self._entry(difficulty=6)])
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_duplicate_slugs_are_rejected(self):
+        with self.assertRaisesMessage(CommandError, "duplicate slug"):
+            self._call_with_entries(
+                [
+                    self._entry(name="First Challenge"),
+                    self._entry(name="Second Challenge"),
+                ]
+            )
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_existing_name_aborts_without_writing_any_rows(self):
+        Challenge.objects.create(
+            name="Already Used",
+            slug="already-used",
+            challenge_date=date(2027, 1, 1),
+            difficulty=1,
+            category="account",
+            tone="calm",
+            required_action="Do the thing",
+        )
+        with self.assertRaisesMessage(CommandError, "already used"):
+            self._call_with_entries(
+                [
+                    self._entry(name="First New", slug="first-new"),
+                    self._entry(name="Already Used", slug="second-new"),
+                ]
+            )
+        self.assertEqual(Challenge.objects.count(), 1)
+
+    def test_validation_failure_rolls_back_earlier_creations(self):
+        original_save = Challenge.save
+
+        def save_until_second(challenge, *args, **kwargs):
+            if challenge.slug == "second-new":
+                raise ValidationError("Simulated failure")
+            return original_save(challenge, *args, **kwargs)
+
+        with patch.object(Challenge, "save", save_until_second):
+            with self.assertRaisesMessage(CommandError, "Simulated failure"):
+                self._call_with_entries(
+                    [
+                        self._entry(name="First New", slug="first-new"),
+                        self._entry(name="Second New", slug="second-new"),
+                    ]
+                )
+        self.assertEqual(Challenge.objects.count(), 0)
+
+
+class PlaceholderVisibilityTests(TestCase):
+    def test_seeded_placeholders_are_hidden_from_calendar_and_date_lookup(self):
+        call_command("seed_challenge_titles", stdout=StringIO())
+
+        self.assertEqual(
+            DjangoBrowseChallengesDataAccess().challenges_in_month(2027, 1), []
+        )
+        self.assertIsNone(DjangoChallengeRepository().get_by_date(date(2027, 1, 1)))
+
+
+class SeedThenImportTests(MediaTestCase):
+    def test_seeded_placeholder_can_be_replaced_by_its_package(self):
+        manifest = challenge_manifest(
+            slug="account-locked",
+            name="Account Locked",
+            challenge_date="2027-01-01",
+        )
+        write_package(self.source, manifest)
+        entry = {
+            key: manifest[key]
+            for key in (
+                "name",
+                "slug",
+                "category",
+                "difficulty",
+                "tone",
+                "required_action",
+            )
+        }
+        with TemporaryDirectory() as root:
+            path = Path(root) / "challenge_titles.json"
+            path.write_text(json.dumps([entry]), encoding="utf-8")
+            with patch(
+                "challenges.management.commands.seed_challenge_titles.TITLES_PATH",
+                path,
+            ):
+                call_command(
+                    "seed_challenge_titles",
+                    "--start-date",
+                    "2027-01-01",
+                    stdout=StringIO(),
+                )
+
+        placeholder = Challenge.objects.get(slug="account-locked")
+        self.assertEqual(placeholder.conversation_tree, {})
+
+        call_command(
+            "import_challenges",
+            "account-locked",
+            replace=True,
+            stdout=StringIO(),
+        )
+
+        imported = Challenge.objects.get(slug="account-locked")
+        self.assertEqual(imported.pk, placeholder.pk)
+        self.assertEqual(imported.name, "Account Locked")
+        self.assertEqual(imported.challenge_date, date(2027, 1, 1))
+        self.assertNotEqual(imported.conversation_tree, {})

@@ -7,6 +7,7 @@ from pathlib import Path
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.core.validators import validate_slug
+from django.db import transaction
 
 from challenges.models import Challenge, ChallengeCategory
 
@@ -51,22 +52,37 @@ class Command(BaseCommand):
         entries = self._load_entries()
         dry_run = options["dry_run"]
         cursor = options["start_date"]
-        created = 0
         skipped = 0
+        pending = []
+
+        existing_slugs = set(Challenge.objects.values_list("slug", flat=True))
+        existing_names = dict(Challenge.objects.values_list("name", "slug"))
+        reserved_dates = set(Challenge.objects.values_list("challenge_date", flat=True))
 
         for entry in entries:
             slug = entry["slug"]
-            if Challenge.objects.filter(slug=slug).exists():
+            if slug in existing_slugs:
                 skipped += 1
                 continue
-            while Challenge.objects.filter(challenge_date=cursor).exists():
+            name_owner = existing_names.get(entry["name"])
+            if name_owner is not None and name_owner != slug:
+                raise CommandError(
+                    f"Challenge name {entry['name']!r} is already used by "
+                    f"{name_owner!r}."
+                )
+            while cursor in reserved_dates:
                 cursor += timedelta(days=1)
-            challenge_date = cursor
-            if not dry_run:
-                self._create_challenge(entry, challenge_date)
+            pending.append((entry, cursor))
+            reserved_dates.add(cursor)
+            existing_slugs.add(slug)
             cursor += timedelta(days=1)
-            created += 1
 
+        if pending and not dry_run:
+            with transaction.atomic():
+                for entry, challenge_date in pending:
+                    self._create_challenge(entry, challenge_date)
+
+        created = len(pending)
         verb = "Would create" if dry_run else "Created"
         self.stdout.write(
             self.style.SUCCESS(

@@ -100,7 +100,13 @@ backend/.venv/bin/python backend/manage.py seed_challenge_titles --dry-run
 backend/.venv/bin/python backend/manage.py seed_challenge_titles --start-date 2027-01-01
 ```
 
-Seeded rows have an empty `conversation_tree`, so they are placeholders rather than playable challenges. Author each package under `source_data/challenges/<slug>/` and import it with `import_challenges`; `validate_challenges` reports the remaining empty rows until every package exists.
+Seeded rows have an empty `conversation_tree`, so they are placeholders rather than playable challenges and the calendar hides them. To publish one, author the package under `backend/challenges/source_data/challenges/<slug>/` and keep the seeded `name` and `challenge_date` in its manifest. Import it with `--replace`:
+
+```bash
+backend/.venv/bin/python backend/manage.py import_challenges <slug> --replace
+```
+
+Without `--replace`, the importer skips the existing slug. Replacing with a different `challenge_date` either collides with another reserved day or loses the placeholder's slot, so copy the date from the seeded row. `validate_challenges` reports rows that still have no conversation tree.
 
 ## Update an existing challenge
 
