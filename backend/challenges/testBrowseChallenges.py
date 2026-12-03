@@ -1,7 +1,8 @@
 """Tests for the browse-challenges interactor, using fakes instead of the database."""
 
-from datetime import date
+from datetime import date, datetime, timezone
 from unittest import TestCase
+from unittest.mock import patch
 
 from challenges.useCases.browseChallenges.DataAccessInterface import (
     BrowseChallengesDataAccessInterface,
@@ -176,6 +177,13 @@ class CalendarEndpointTests(DjangoTestCase):
     def day(self, response, iso_date):
         return next(d for d in response.json()["days"] if d["date"] == iso_date)
 
+    def month_response(self, today):
+        with patch("challenges.domain.calendarClock.datetime") as clock:
+            clock.now.return_value = datetime(
+                today.year, today.month, today.day, 12, tzinfo=timezone.utc
+            )
+            return self.client.get(f"{self.url}?year=2026&month=10")
+
     def test_rejects_missing_or_non_numeric_parameters(self):
         for query in [
             "",
@@ -202,7 +210,7 @@ class CalendarEndpointTests(DjangoTestCase):
                 self.assertIn("detail", response.json())
 
     def test_guest_gets_the_month_without_scores(self):
-        response = self.client.get(f"{self.url}?year=2026&month=10")
+        response = self.month_response(date(2026, 10, 6))
         self.assertEqual(response.status_code, 200)
         body = response.json()
         self.assertEqual(
@@ -222,13 +230,18 @@ class CalendarEndpointTests(DjangoTestCase):
             conversation_tree={},
         )
 
-        response = self.client.get(f"{self.url}?year=2026&month=10")
+        response = self.month_response(date(2026, 10, 8))
 
         day = self.day(response, "2026-10-07")
         self.assertEqual(
             (day["status"], day["stars"], day["slug"], day["playable"]),
             ("completed", 2, "placeholder", False),
         )
+
+    def test_challenge_on_the_calendar_today_is_available(self):
+        response = self.month_response(date(2026, 10, 5))
+        day = self.day(response, "2026-10-05")
+        self.assertEqual((day["status"], day["stars"]), ("available", None))
 
     def test_authenticated_user_sees_their_scores(self):
         user = User.objects.create_user(username="agent", password="pw")

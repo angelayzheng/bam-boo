@@ -7,11 +7,18 @@ import {
   toHomeChallengeViewModel,
   dayClickHandler,
 } from '../src/home/viewModels/homeViewModel.ts'
-import { calendarToday } from '../src/entities/calendarEntry.ts'
 import { formatChallengeDate } from '../src/viewModels/challengeDatePresenter.ts'
 
 const OCTOBER = { year: 2026, month: 10 }
 const dayOf = (vm, number) => vm.days.find((d) => d.day === number)
+
+function freezeToday(t) {
+  t.mock.timers.enable({
+    apis: ['Date'],
+    now: new Date('2026-10-14T15:00:00Z'),
+  })
+  t.after(() => t.mock.timers.reset())
+}
 
 const summary = {
   name: 'Forgot Password x3',
@@ -162,24 +169,31 @@ test('a playable status without a challenge is not clickable', () => {
   assert.equal(dayOf(vm, 15).clickable, false)
 })
 
-test("the home challenge card shows today's date, not the challenge's date", () => {
+test("the home challenge card uses today's date, not the challenge's date", (t) => {
+  freezeToday(t)
   const vm = toHomeChallengeViewModel(summary)
-  assert.equal(vm.dateLabel, formatChallengeDate(calendarToday()))
+  assert.equal(vm.dateLabel, 'Wednesday, October 14, 2026')
   assert.notEqual(vm.dateLabel, formatChallengeDate(summary.challenge_date))
   assert.equal(vm.name, 'Forgot Password x3')
   assert.equal(vm.available, true)
 })
 
-test("the home challenge card shows today's date when there is no challenge", () => {
+test("the home challenge card uses today's date when there is no challenge", (t) => {
+  freezeToday(t)
   const vm = toHomeChallengeViewModel(null)
-  assert.equal(vm.dateLabel, formatChallengeDate(calendarToday()))
+  assert.equal(vm.dateLabel, 'Wednesday, October 14, 2026')
   assert.equal(vm.name, null)
   assert.equal(vm.available, false)
 })
 
-test('the home reference date is today regardless of the selected challenge', () => {
-  assert.equal(homeReferenceDate(summary), calendarToday())
-  assert.equal(homeReferenceDate(null), calendarToday())
+test('the home reference date ignores the selected challenge date', (t) => {
+  freezeToday(t)
+  assert.equal(homeReferenceDate(summary), '2026-10-14')
+  assert.equal(
+    homeReferenceDate({ ...summary, challenge_date: '2026-01-01' }),
+    '2026-10-14',
+  )
+  assert.equal(homeReferenceDate(null), '2026-10-14')
 })
 
 test('clicking a playable day selects its challenge', () => {

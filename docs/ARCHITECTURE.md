@@ -11,7 +11,7 @@ The frontend and backend are intentionally separated so that each can be develop
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes, pull requests, and manual dispatches. Independent Ubuntu jobs use Node 24 for the frontend and Python 3.14 for the backend, with npm and pip download caches keyed by their dependency files. The frontend job installs with `npm ci`, runs the existing Node tests, checks formatting and JavaScript/TypeScript lint, and builds the production bundle. The backend job installs pinned requirements, checks Django configuration and Black formatting, checks for missing migrations, and runs Django tests with an isolated test database created and migrated by the test runner. No database service or secrets are required. The workflow validates changes; deployment is not configured.
+`.github/workflows/ci.yml` runs on pushes, pull requests, and manual dispatches. Independent Ubuntu jobs use Node 24 for the frontend and Python 3.14 for the backend, with npm and pip download caches keyed by their dependency files. The frontend job installs with `npm ci`, runs the existing Node tests with built-in coverage, checks formatting and JavaScript/TypeScript lint, and builds the production bundle. The backend job installs pinned requirements, checks Django configuration and Black formatting, checks for missing migrations, and runs Django tests with coverage against an isolated test database created and migrated by the test runner. Coverage is report-only; no threshold fails the build yet. No database service or secrets are required. The workflow validates changes; deployment is not configured. The suite tiers, baseline, risk matrix, and review rules are documented in [TEST_STRATEGY.md](TEST_STRATEGY.md).
 
 ## Local Git hooks
 
@@ -138,6 +138,7 @@ docs/
 	ARCHITECTURE.md   Current system design and ownership boundaries
 	SETUP.md          Local installation and run instructions
 	CONTRIBUTING.md   Contribution and commit guidance
+	TEST_STRATEGY.md  Test tiers, baseline, coverage, risk matrix, and review rules
 	CHALLENGES.md     Local challenge package layout and authoring/import workflow
 ```
 
