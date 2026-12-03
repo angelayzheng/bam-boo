@@ -28,7 +28,9 @@ class ChallengeRunPresenter(ManageChallengeRunOutputBoundary):
         self.status_code = 200
 
     def prepare_success_view(self, output_data: PlaySuccessData) -> None:
-        self.response_body = _snapshot(output_data.run, output_data.challenge)
+        self.response_body = _snapshot(
+            output_data.run, output_data.challenge, output_data.tone_speed_correct
+        )
         self.status_code = output_data.status_code
 
     def prepare_fail_view(self, failure: PlayFailureData) -> None:
@@ -36,7 +38,7 @@ class ChallengeRunPresenter(ManageChallengeRunOutputBoundary):
         self.status_code = self._FAILURE_STATUS_CODES[failure.reason]
 
 
-def _snapshot(run, challenge):
+def _snapshot(run, challenge, tone_speed_correct):
     root = challenge.conversation_tree
     nodes = _node_map(root)
     history = [_present_node(nodes[key]) for key in run.conversation]
@@ -64,9 +66,7 @@ def _snapshot(run, challenge):
         "choices": choices,
         "tone_correct": run.tone_correct,
         "tone_time": run.tone_time,
-        "tone_speed_correct": (
-            run.tone_time <= 10 if run.tone_time is not None else None
-        ),
+        "tone_speed_correct": tone_speed_correct,
     }
     if run.tone_similarity is not None:
         payload["tone_similarity"] = run.tone_similarity

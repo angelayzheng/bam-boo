@@ -10,7 +10,7 @@ Run the commands below from the repository root unless noted otherwise.
 
 ### Install FFmpeg (audio normalization and challenge imports)
 
-FFmpeg is required to run the challenge audio normalizer and to import challenges. Django uses `ffprobe` to validate every MP3 before publishing a package; imports fail if FFmpeg is unavailable or an audio file is not playable MP3 audio. FFmpeg is not needed to run the app or serve already-imported challenges. It is a system package, so install it separately from the Python packages in `backend/requirements.txt`.
+FFmpeg is required to run the challenge audio normalizer and to import challenges. Django uses `ffprobe` to validate every MP3 before publishing a package; imports fail if FFmpeg is unavailable or an audio file is not playable MP3 audio. FFmpeg is also required when serving play requests to measure the opening dialogue duration for the timing star. It is a system package, so install it separately from the Python packages in `backend/requirements.txt`.
 
 On macOS with Homebrew:
 

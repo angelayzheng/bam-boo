@@ -95,7 +95,7 @@ class DomainEntityTests(SimpleTestCase):
         self.assertEqual(run.conversation, ["q1"])
 
     def test_star_rules_apply_each_of_three_independent_stars(self):
-        rules = StarRules()
+        rules = StarRules(10)
 
         self.assertEqual(rules.score(True, 10, False), 2)
         self.assertEqual(rules.score(False, 10.01, True), 1)

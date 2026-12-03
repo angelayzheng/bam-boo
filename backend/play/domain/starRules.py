@@ -4,7 +4,7 @@ from math import isfinite
 
 @dataclass(frozen=True, slots=True)
 class StarRules:
-    timed_star_seconds: float = 10
+    timed_star_seconds: float
 
     def __post_init__(self):
         if (

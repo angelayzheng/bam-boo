@@ -85,7 +85,7 @@ function achievementsFor(
       title: 'Quick instinct',
       detail: outcomes.speed
         ? `First answer in ${toneTime} seconds.`
-        : `First answer in ${toneTime} seconds. Aim for 10.`,
+        : `First answer in ${toneTime} seconds. Submit before the opening dialogue ends.`,
     },
     {
       earned: outcomes.action,

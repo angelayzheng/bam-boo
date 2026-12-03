@@ -5,6 +5,7 @@ from copy import deepcopy
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from unittest import TestCase
+from unittest.mock import Mock
 from uuid import UUID
 
 from challenges.domain.challenge import Challenge
@@ -133,6 +134,8 @@ class ManageChallengeRunInteractorTests(TestCase):
         self.matcher = RecordingToneMatcher()
         self.recorder = RecordingAttemptRecorder()
         self.output = RecordingOutput()
+        self.audio_duration = Mock()
+        self.audio_duration.seconds.return_value = 10
 
     def interactor(self, **overrides):
         ports = dict(
@@ -142,6 +145,7 @@ class ManageChallengeRunInteractorTests(TestCase):
             unit_of_work=self.unit_of_work,
             tone_matcher=self.matcher,
             presenter=self.output,
+            audio_duration=self.audio_duration,
             now=lambda: NOW,
         )
         ports.update(overrides)
@@ -515,3 +519,62 @@ class ManageChallengeRunInteractorTests(TestCase):
         self.assert_failure(PlayFailureReason.INVALID_INPUT, "Run could not be saved.")
         self.assertEqual(self.runs.records[RUN_ID], original)
         self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
+
+    def test_timing_feedback_and_final_score_use_exact_opening_duration(self):
+        for duration, elapsed, earned in (
+            (4.5, 4.5, True),
+            (4.5, 4.500001, False),
+            (18.75, 18.75, True),
+            (18.75, 18.750001, False),
+        ):
+            with self.subTest(duration=duration, elapsed=elapsed):
+                self.setUp()
+                self.audio_duration.seconds.return_value = duration
+                self.store_run(created_at=NOW - timedelta(seconds=elapsed))
+                self.interactor().submit_tone(self.run_input())
+                self.assertIs(self.output.successes[-1].tone_speed_correct, earned)
+                self.audio_duration.seconds.assert_called_with("q1.mp3")
+
+                run = self.runs.records[RUN_ID]
+                run.stage = "action"
+                self.interactor().submit_action(
+                    self.run_input(payload={"answer": "say hello"})
+                )
+                completed = self.output.successes[-1]
+                self.assertIs(completed.tone_speed_correct, earned)
+                self.assertEqual(completed.run.score, 2 + int(earned))
+
+    def test_tone_evaluation_latency_does_not_count_toward_submission_time(self):
+        self.store_run(created_at=NOW - timedelta(seconds=4))
+        self.audio_duration.seconds.return_value = 4.5
+        clock = Mock(return_value=NOW)
+
+        def slow_match(answer, reference):
+            clock.return_value = NOW + timedelta(seconds=30)
+            return 0.9
+
+        self.matcher.similarity = slow_match
+        self.interactor(now=clock).submit_tone(self.run_input())
+
+        output = self.output.successes[-1]
+        self.assertEqual(output.run.tone_time, 4)
+        self.assertTrue(output.tone_speed_correct)
+
+    def test_missing_opening_duration_rejects_start_without_creating_run(self):
+        self.audio_duration.seconds.side_effect = OSError("Missing MP3")
+        self.interactor().start_challenge(StartChallengeRunInputData("greeting", 7, {}))
+        self.assert_failure(
+            PlayFailureReason.CHALLENGE_UNAVAILABLE,
+            "Opening audio duration is unavailable.",
+        )
+
+    def test_missing_opening_duration_does_not_save_a_transition(self):
+        original = self.store_run()
+        self.audio_duration.seconds.side_effect = ValueError("Invalid MP3")
+        self.interactor().submit_tone(self.run_input())
+        self.assert_failure(
+            PlayFailureReason.CHALLENGE_UNAVAILABLE,
+            "Opening audio duration is unavailable.",
+        )
+        self.assertEqual(self.runs.records[RUN_ID], original)
+        self.assertEqual(self.matcher.calls, [])
