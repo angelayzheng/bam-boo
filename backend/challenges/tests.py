@@ -127,13 +127,16 @@ class ChallengeModelTests(TestCase):
         self.assertEqual(payload["name"], "Morning Greeting")
         self.assertEqual(payload["challenge_date"], "2026-10-14")
 
-    def test_challenge_list_hides_metadata_only_placeholders(self):
+    def test_challenge_list_includes_metadata_only_placeholders(self):
         make_challenge(conversation_tree={})
 
         response = self.client.get("/api/challenges/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["challenges"], [])
+        self.assertEqual(
+            [challenge["slug"] for challenge in response.json()["challenges"]],
+            ["morning-greeting"],
+        )
 
     def test_challenge_list_category_filter(self):
         make_challenge()
