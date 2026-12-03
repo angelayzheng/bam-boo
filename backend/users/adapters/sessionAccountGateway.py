@@ -1,3 +1,4 @@
+from users.adapters.profileAvatar import profile_avatar
 from users.useCases.getCurrentUser.OutputData import GetCurrentUserOutputData
 from users.useCases.ports import CurrentAccountGateway
 
@@ -11,5 +12,8 @@ class DjangoSessionAccountGateway(CurrentAccountGateway):
         if not user.is_authenticated:
             return None
         return GetCurrentUserOutputData(
-            user_id=user.pk, username=user.username, email=user.email
+            user_id=user.pk,
+            username=user.username,
+            email=user.email,
+            avatar=profile_avatar(user),
         )

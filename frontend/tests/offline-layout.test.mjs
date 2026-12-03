@@ -22,7 +22,7 @@ const bundle = await build({
       transform(code, id) {
         if (id === fileURLToPath(new URL('../src/app.tsx', import.meta.url))) {
           return {
-            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as ToneStage } from './challenge/components/toneStage';`,
+            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as Header } from './components/header';\nexport { default as AccountDetails } from './profile/components/accountDetails';\nexport { default as AvatarPicker } from './profile/components/avatarPicker';\nexport { default as ToneStage } from './challenge/components/toneStage';`,
             map: null,
           }
         }
@@ -45,6 +45,9 @@ const output = (Array.isArray(bundle) ? bundle : [bundle])
 const {
   default: App,
   ResultsPage,
+  Header,
+  AccountDetails,
+  AvatarPicker,
   ToneStage,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(output.code).toString('base64')}`
@@ -79,6 +82,107 @@ test('home renders its calendar immediately without backend data', (t) => {
   assert.ok(dayCells.every((button) => button.includes('disabled')))
   // Month navigation is always available.
   assert.equal(buttons.filter(isMonthNav).length, 2)
+})
+
+test('signed-in headers render catalog avatars in compact and full layouts', () => {
+  const user = {
+    id: 7,
+    username: 'ada',
+    email: 'ada@example.com',
+    avatar: 'summer',
+  }
+  const avatar = {
+    id: 'summer',
+    label: 'Fox',
+    assetUrl: '/static/users/avatars/summer.svg?v=1',
+  }
+
+  const full = renderToStaticMarkup(
+    createElement(Header, { user, avatar, onHome() {}, onAccount() {} }),
+  )
+  assert.match(full, /src="\/static\/users\/avatars\/summer\.svg\?v=1"/)
+  assert.match(full, /ada/)
+  assert.doesNotMatch(full, />AD</)
+
+  const compact = renderToStaticMarkup(
+    createElement(Header, {
+      compact: true,
+      user,
+      avatar,
+      onHome() {},
+      onAccount() {},
+    }),
+  )
+  assert.match(compact, /aria-label="ada profile"/)
+  assert.match(compact, /src="\/static\/users\/avatars\/summer\.svg\?v=1"/)
+
+  const guest = renderToStaticMarkup(
+    createElement(Header, { compact: true, user: null, onHome() {} }),
+  )
+  assert.doesNotMatch(guest, /<img[^>]+users\/avatars/)
+})
+
+test('account details render the catalog avatar instead of an emoji', () => {
+  const html = renderToStaticMarkup(
+    createElement(AccountDetails, {
+      username: 'ada',
+      email: 'ada@example.com',
+      avatar: {
+        id: 'spring',
+        label: 'Owl',
+        assetUrl: '/static/users/avatars/owl.svg?v=1',
+      },
+    }),
+  )
+  assert.match(html, /src="\/static\/users\/avatars\/owl\.svg\?v=1"/)
+  assert.match(html, /alt="Owl avatar"/)
+  assert.doesNotMatch(html, /bg-green-pale/)
+})
+
+test('the avatar picker renders selectable, selected, and retryable states', () => {
+  const summer = {
+    id: 'summer',
+    label: 'Fox',
+    assetUrl: '/static/users/avatars/summer.svg?v=1',
+  }
+  const owl = {
+    id: 'spring',
+    label: 'Owl',
+    assetUrl: '/static/users/avatars/owl.svg?v=1',
+  }
+
+  const ready = renderToStaticMarkup(
+    createElement(AvatarPicker, {
+      viewModel: {
+        status: 'idle',
+        selectedAvatarId: 'summer',
+        options: [summer, owl],
+        message: '',
+        canRetryCatalog: false,
+      },
+      onSelect() {},
+    }),
+  )
+  assert.match(ready, /aria-pressed="true"/)
+  assert.match(ready, /aria-pressed="false"/)
+  assert.match(ready, />Fox</)
+  assert.match(ready, />Owl</)
+
+  const retry = renderToStaticMarkup(
+    createElement(AvatarPicker, {
+      viewModel: {
+        status: 'error',
+        selectedAvatarId: 'summer',
+        options: [],
+        message: 'Catalog unavailable.',
+        canRetryCatalog: true,
+      },
+      onSelect() {},
+      onRetryCatalog() {},
+    }),
+  )
+  assert.match(retry, /Catalog unavailable/)
+  assert.match(retry, /Retry avatars/)
 })
 
 test('login and signup forms remain visible while the session request is pending', (t) => {

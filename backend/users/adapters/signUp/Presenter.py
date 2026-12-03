@@ -1,5 +1,6 @@
 from collections.abc import Callable
 
+from users.adapters.accountBody import account_body
 from users.useCases.ports import AuthenticatedAccount
 from users.useCases.signUp.OutputData import SignUpOutputData
 
@@ -22,4 +23,9 @@ class SignUpPresenter:
 
 
 def _account_body(account: AuthenticatedAccount) -> dict:
-    return {"id": account.user_id, "username": account.username, "email": account.email}
+    return account_body(
+        user_id=account.user_id,
+        username=account.username,
+        email=account.email,
+        avatar=account.avatar,
+    )

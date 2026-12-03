@@ -2,12 +2,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from users.domain.avatar import DEFAULT_AVATAR, is_avatar_id
+
 
 @dataclass(slots=True)
 class Profile:
     user_id: int
     username: str
-    avatar: str = "fox"
+    avatar: str = DEFAULT_AVATAR
     team: str | None = None
     scores: dict[str, int] = field(default_factory=dict)
     login_days: list[date] = field(default_factory=list)
@@ -22,6 +24,8 @@ class Profile:
             raise ValueError("Profile record ID must be an integer or null.")
         if not isinstance(self.username, str) or not self.username.strip():
             raise ValueError("Profile username must not be empty.")
+        if not is_avatar_id(self.avatar):
+            raise ValueError("Profile avatar must be a supported avatar ID.")
         if not isinstance(self.scores, Mapping):
             raise ValueError("Profile scores must be a mapping.")
         if not isinstance(self.login_days, (list, tuple)):

@@ -41,8 +41,8 @@ test('loadLeaderboard ranks entries and marks the current user', async () => {
     {
       async loadLeaderboard() {
         return [
-          { userId: 1, username: 'high', avatar: 'fox', totalScore: 9 },
-          { userId: 2, username: 'you', avatar: 'owl', totalScore: 5 },
+          { userId: 1, username: 'high', avatar: 'summer', totalScore: 9 },
+          { userId: 2, username: 'you', avatar: 'spring', totalScore: 5 },
         ]
       },
     },

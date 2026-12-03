@@ -13,6 +13,13 @@ import {
   readResponse,
 } from '../../dataAccessInterface/httpClient.ts'
 
+function normalizeAccount(user: AuthUser): AuthUser {
+  return {
+    ...user,
+    avatar: typeof user.avatar === 'string' ? user.avatar : '',
+  }
+}
+
 async function restoreSession(signal: AbortSignal): Promise<AuthUser | null> {
   const response = await fetch(`${authBasePath}me/`, {
     credentials: 'same-origin',
@@ -20,7 +27,9 @@ async function restoreSession(signal: AbortSignal): Promise<AuthUser | null> {
     signal,
   })
   if (response.status === 401) return null
-  return (await readResponse<{ user: AuthUser }>(response)).user
+  return normalizeAccount(
+    (await readResponse<{ user: AuthUser }>(response)).user,
+  )
 }
 
 async function authenticate(
@@ -28,13 +37,15 @@ async function authenticate(
   credentials: AuthCredentials,
   signal?: AbortSignal,
 ): Promise<AuthUser> {
-  return (
-    await postJson<{ user: AuthUser }>(
-      `${authBasePath}${action}/`,
-      credentials,
-      signal,
-    )
-  ).user
+  return normalizeAccount(
+    (
+      await postJson<{ user: AuthUser }>(
+        `${authBasePath}${action}/`,
+        credentials,
+        signal,
+      )
+    ).user,
+  )
 }
 
 async function logout(signal?: AbortSignal): Promise<void> {

@@ -33,6 +33,13 @@ class ProfileDomainTests(TestCase):
         with self.assertRaises(ValueError):
             profile.record_login("2026-10-15")
 
+    def test_profile_rejects_an_unsupported_avatar(self):
+        with self.assertRaises(ValueError):
+            Profile(user_id=1, username="ada", avatar="unicorn")
+        self.assertEqual(
+            Profile(user_id=1, username="ada", avatar="spring").avatar, "spring"
+        )
+
     def test_profile_changes_validate_account_details_and_distinguish_omitted_fields(
         self,
     ):

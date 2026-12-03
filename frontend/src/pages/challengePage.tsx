@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react'
 import Header from '../components/header'
 import { scrollIntoView } from '../challenge/dataAccessInterface/browserServices'
 import { useChallengeFlow } from './useChallengeFlow'
-import type { ResultData } from '../entities/types'
+import type { AuthUser, ResultData } from '../entities/types'
+import type { AvatarCatalogViewModel } from '../viewModels/avatarViewModel'
+import { toAvatarViewModel } from '../viewModels/avatarViewModel'
 import ChallengeHeader from '../challenge/components/challengeHeader'
 import {
   ChallengeLoadError,
@@ -15,16 +17,25 @@ import ActionStage from '../challenge/components/actionStage'
 
 interface ChallengePageProps {
   slug: string
+  user: AuthUser | null
+  avatarCatalog: AvatarCatalogViewModel
+  onAccount: () => void
   onExit: () => void
   onComplete: (result: ResultData) => void
 }
 
 export default function ChallengePage({
   slug,
+  user,
+  avatarCatalog,
+  onAccount,
   onExit,
   onComplete,
 }: ChallengePageProps) {
   const { viewModel, completion, controller, retry } = useChallengeFlow(slug)
+  const headerAvatar = user
+    ? toAvatarViewModel(user.avatar, avatarCatalog)
+    : undefined
   const request = useRef<AbortController | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const lastSeen = useRef({ length: 0, stage: '' })
@@ -68,7 +79,13 @@ export default function ChallengePage({
 
   return (
     <div className="bg-beige min-h-screen text-black">
-      <Header compact onHome={onExit} />
+      <Header
+        compact
+        user={user}
+        avatar={headerAvatar}
+        onHome={onExit}
+        onAccount={onAccount}
+      />
       <main className="mx-auto max-w-3xl px-5 py-6 sm:px-8 sm:py-10">
         {viewModel.status === 'loading' && <ChallengeLoading />}
         {viewModel.status === 'error' && (

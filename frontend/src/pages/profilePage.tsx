@@ -2,13 +2,19 @@ import type { ReactNode } from 'react'
 import Header from '../components/header'
 import type { AuthUser, ChallengeSummary } from '../entities/types'
 import AccountDetails from '../profile/components/accountDetails'
+import AvatarPicker from '../profile/components/avatarPicker'
 import ProfileHeader from '../profile/components/profileHeader'
 import ProfileProgress from '../profile/components/profileProgress'
+import type { AvatarCatalogViewModel } from '../viewModels/avatarViewModel'
 import { useProfileFlow } from './useProfileFlow'
 
 interface ProfilePageProps {
   user: AuthUser
   summaries: ChallengeSummary[]
+  avatarCatalog: AvatarCatalogViewModel
+  onRetryAvatarCatalog: () => void
+  onAvatarUpdated: (avatar: string) => void
+  onUnauthorized: () => void
   onLoggedOut: () => void
   onHome: () => void
   onChallenge?: () => void
@@ -19,22 +25,42 @@ interface ProfilePageProps {
 export default function ProfilePage({
   user,
   summaries,
+  avatarCatalog,
+  onRetryAvatarCatalog,
+  onAvatarUpdated,
+  onUnauthorized,
   onLoggedOut,
   onHome,
   onChallenge,
   notice,
   progressVersion = 0,
 }: ProfilePageProps) {
-  const { viewModel, retry, logout, loggingOut, logoutError } = useProfileFlow({
+  const {
+    viewModel,
+    avatarPicker,
+    selectAvatar,
+    retry,
+    logout,
+    loggingOut,
+    logoutError,
+  } = useProfileFlow({
     user,
     summaries,
     progressVersion,
+    avatarCatalog,
     onLoggedOut,
+    onAvatarUpdated,
+    onUnauthorized,
   })
 
   return (
     <div className="bg-beige min-h-screen text-black">
-      <Header user={user} onHome={onHome} onChallenge={onChallenge} />
+      <Header
+        user={user}
+        avatar={viewModel.avatar}
+        onHome={onHome}
+        onChallenge={onChallenge}
+      />
       <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
         {notice}
         <ProfileHeader
@@ -45,7 +71,12 @@ export default function ProfilePage({
         <AccountDetails
           username={viewModel.username}
           email={viewModel.email}
-          avatarEmoji={viewModel.avatarEmoji}
+          avatar={viewModel.avatar}
+        />
+        <AvatarPicker
+          viewModel={avatarPicker}
+          onSelect={selectAvatar}
+          onRetryCatalog={onRetryAvatarCatalog}
         />
         <ProfileProgress viewModel={viewModel} onRetry={retry} />
         <button

@@ -1,5 +1,6 @@
 from collections.abc import Callable
 
+from users.adapters.accountBody import account_body
 from users.useCases.ports import AuthenticatedAccount
 from users.useCases.logIn.OutputData import LogInOutputData
 
@@ -17,10 +18,11 @@ class LogInPresenter:
             return
         account: AuthenticatedAccount = output.account
         self.response_body = {
-            "user": {
-                "id": account.user_id,
-                "username": account.username,
-                "email": account.email,
-            },
+            "user": account_body(
+                user_id=account.user_id,
+                username=account.username,
+                email=account.email,
+                avatar=account.avatar,
+            ),
             "csrfToken": self._csrf_token(),
         }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Summer leaf">
+  <circle cx="32" cy="32" r="32" fill="#E1F1DD"/>
+  <g transform="rotate(14 32 32)">
+    <path d="M32 59 V52" stroke="#1F5E33" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M32 54 C14 44 13 22 32 8 C51 22 50 44 32 54 Z" fill="#3E9B4F"/>
+    <path d="M32 53 V14 M32 44 L22 36 M32 44 L42 36 M32 34 L23 27 M32 34 L41 27" stroke="#1F5E33" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>
