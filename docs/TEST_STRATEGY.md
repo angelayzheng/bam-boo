@@ -1,10 +1,10 @@
 # Test Strategy and Phase 0 Baseline
 
-**Status:** Phase 0 complete
+**Status:** Phase 0 complete; Phases 1–2 implemented
 **Date:** 2026-12-02
 **Scope:** Backend Django tests and frontend Node tests
 **Baseline commit:** `11acc96` (`fix: dynamic header streak (#46)`)
-**Metrics captured:** after merging `origin/main` and applying the Phase 0 test-only changes described below
+**Metrics captured:** after the Phase 0–2 commits on `refactor_tests`
 
 ## 1. Purpose
 
@@ -26,20 +26,20 @@ deterministic hazards that would make the later refactor unreliable.
 
 | Area | Test files | Tests | Test LOC | Production LOC |
 |---|---:|---:|---:|---:|
-| Backend | 27 (25 test modules, 2 helpers) | 322 | 6,218 | 7,415 |
-| Frontend | 33 | 189 | 4,776 | 8,223 |
-| **Total** | **60** | **511** | **10,994** | **15,638** |
+| Backend | 27 modules + `testsupport/` | 348 | 6,803 | 7,417 |
+| Frontend | 33 + `tests/support/` | 194 | 4,696 | 8,227 |
+| **Total** | **60 + support** | **542** | **11,499** | **15,644** |
 
-Backend test counts by app: challenges 178, play 33, tone 23, users 88.
-Frontend tests are split across entities, use cases, view models, gateways,
-storage adapters, routing, and a reduced offline-render suite.
+Backend test counts by app: challenges 178, play 48, tone 23, users 97,
+architecture 2. Frontend tests are split across entities, use cases, view
+models, gateways, storage adapters, routing, and a reduced offline-render suite.
 
 ### 2.2 Runtime
 
 | Area | Plain tests | With coverage | Notes |
 |---|---:|---:|---|
-| Backend | 48–89s observed | 48.5s | Password hashing, bundled package import, real `ffprobe` |
-| Frontend | ~2.0s | 2.2s | No browser process; Node test runner |
+| Backend | ~16s | 16.3s | Fast test password hasher; real `ffprobe` remains |
+| Frontend | ~2.0s | 2.0s | No browser process; Node test runner |
 
 CI has a 10-minute timeout per job. Current runtimes fit, but backend feedback is
 slower than needed for a suite of this size. Slow tests observed with
@@ -53,10 +53,10 @@ Coverage is report-only in Phase 0. No CI threshold is enforced yet.
 
 | Area | Line | Branch | Combined/function |
 |---|---:|---:|---:|
-| Backend | 92.24% | 80.43% | 89.93% combined |
-| Frontend | 96.93% | 87.37% | 97.81% functions |
+| Backend | 92.79% | 81.62% | 90.60% combined |
+| Frontend | 97.16% | 88.15% | 97.95% functions |
 
-Backend totals: 3,440 statements, 267 missed; 838 branches, 164 partial.
+Backend totals: 3,440 statements, 248 missed; 838 branches, 154 partial.
 Frontend totals: all loaded source files included; `index.css` and generated
 files are outside the measurement.
 
@@ -78,7 +78,8 @@ files are outside the measurement.
 | `play/adapters/views.py` | 81% | View-layer error branches |
 | `challenges/adapters/archives.py` | 82% | Archive attack surfaces |
 | `challenges/management/commands/seed_challenge_titles.py` | 84% | Placeholder seeding and conflict handling |
-| `play/useCases/recordChallengeAttempt/Interactor.py` | 85% | Claim ownership, UUID, profile, rollback branches |
+| `challenges/audio.py` | 88% | FFprobe timeout/format fallbacks |
+| `challenges/package.py` | 87% | Package boundary cases |
 
 Protocol-only files (`InputBoundary.py`) report 0% because they are never
 imported at runtime by the tests. They are noise and should be excluded or
@@ -96,8 +97,8 @@ treated as interface definitions in a later coverage configuration.
 | `attemptGatewayApi.ts` | 92.28% | 84.85% | Attempt transport and status mapping |
 | `avatarPickerViewModel.ts` | 92.78% | 90.91% | Picker state mapping |
 | `loginStreak.ts` | 95.74% | 75.00% | Streak edge cases |
-| `completeChallengeInteractor.ts` | 96.04% | 75.00% | Lost-response recovery branch |
 | `claimChallengeResultInteractor.ts` | 96.59% | 80.00% | Claim idempotency/eligibility branch |
+| `resultsViewModel.ts` | 97.06% | 92.00% | Partial result states |
 
 Frontend line coverage is strong. The gaps are concentrated in branch-heavy
 presenter mapping, gateway failure paths, leaderboard loading, and claim/abort
@@ -169,6 +170,25 @@ feature expansion; P2 is quality or developer-experience work.
 | R19 | Placeholder/demo history shows the wrong calendar state | `testDemoHistory.py` and `testSeedChallengeTitles.py` exist; placeholder endpoint test now freezes the clock | `seed_challenge_titles.py` 84%; no demo-pattern boundary or timezone tests | P2 | `challenges/testDomain.py`, `testCommands.py` |
 | R20 | Leaderboard page or ranking display regresses | Leaderboard route and offline smoke coverage exist | `leaderboardGatewayApi.ts` 86.89%; no dedicated view-model/state suite | P2 | `home-view-model.test.mjs`, `home-gateways.test.mjs` |
 
+### 4.1 Phase 1–2 progress
+
+| Risk | Status | Evidence |
+|---|---|---|
+| R1 run transitions | Mitigated | `play/testManageChallengeRun.py` now covers choose, continue, and action paths |
+| R2 completion persistence | Mitigated | Recorder failure and rollback tests use a snapshot-restoring UoW |
+| R3 claim integrity | Mitigated | `play/testRecordChallengeAttempt.py` covers UUID, owner, mismatch, profile, conflict, and low replay |
+| R4 claim HTTP security | Mitigated | `users/testScoreClaimApi.py` covers auth, CSRF, malformed input, ownership, and slug mismatch |
+| R5 auth privilege/session | Partially mitigated | Signup rejects `is_staff`/`is_superuser` and rotates the anonymous session |
+| R6 profile/avatar integrity | Partially mitigated | Real avatar model validation and leaderboard cap/order coverage |
+| R12 completion recovery | Mitigated | Lost response and failed recovery tests added |
+| R13 claim idempotency/abort | Mitigated | Persistence failure and abort-after-response tests added |
+| R15 route edges | Mitigated | Trailing slash, encoded slug, and malformed encoding tests added |
+| R17 flaky/slow tests | Improved | Fast test password hasher cut backend runtime from ~48s to ~16s |
+| R18 architecture drift | Partially mitigated | `testArchitecture.py` guards domain/use-case imports |
+
+Remaining high-priority risks are R7–R11 (import/validation/tone/calendar) and
+R14/R16 (gateway CSRF/abort and accessibility).
+
 ## 5. Phase 0 changes
 
 ### 5.1 Coverage tooling
@@ -214,6 +234,27 @@ feature expansion; P2 is quality or developer-experience work.
 - No coverage threshold enforcement.
 - No component-testing dependency such as jsdom or Testing Library.
 
+### 5.4 Phase 1–2 changes
+
+- Moved backend fixtures to `backend/testsupport/` and added a fast test password
+  runner there. `testSupport.py`/`testUrls.py` no longer match Django discovery.
+- Added `frontend/tests/support/` fixtures, recording output, session-store, and
+  session-storage helpers; migrated the challenge/results and storage tests.
+- Added run transition coverage: `choose_response`, `continue_conversation`, and
+  `submit_action`, including invalid choices, stale turns, wrong stages,
+  ownership, recorder failures, and rollback.
+- Added claim coverage: invalid UUIDs, forbidden owners, challenge mismatch,
+  missing profile rollback, profile-save rollback, conflict rollback, and lower
+  replay best-score preservation.
+- Added claim API security coverage for authentication, CSRF, malformed input,
+  ownership, and challenge mismatch.
+- Added auth/profile safety coverage: signup privilege rejection, signup session
+  rotation, leaderboard cap/order, and real avatar model validation.
+- Added frontend completion-recovery, claim persistence, abort-after-response,
+  and route edge tests. Route parsing now accepts trailing slashes and encoded
+  slugs.
+- Added a Clean Architecture import guard in `backend/testArchitecture.py`.
+
 ## 6. Decisions
 
 | Decision | Choice | Rationale |
@@ -222,9 +263,9 @@ feature expansion; P2 is quality or developer-experience work.
 | Coverage tooling | `coverage.py` backend, Node built-in frontend | No extra frontend dependency |
 | Test organization | Per-use-case/per-layer modules | Preserves CA boundaries and failure localization |
 | Slice tests | Additive later | Critical wiring only, not a replacement for tier tests |
-| Production testability seams | Deferred to Phase 1 | Phase 0 uses mocks and stays test-only |
+| Production testability seams | Test runner and route parsing only | Fast hasher stays test-only; route fix accepts encoded/trailing slugs |
 | Component testing | Deferred | Needs a dependency decision; keep SSR route smoke for now |
-| Helper modules | Keep for now | Move to non-discovered support packages in Phase 1 |
+| Helper modules | Moved to `testsupport/` and `tests/support/` | Keeps helpers out of discovery |
 | File-count reduction | Not a goal | LOC and duplication reduction matter, not fewer files |
 
 ## 7. Phase 0 exit criteria
@@ -238,20 +279,24 @@ feature expansion; P2 is quality or developer-experience work.
 - [x] No test deletions and no production behavior changes.
 - [x] Deferred hazards recorded for later phases.
 
-## 8. Next phase: shared harness (Phase 1)
+## 8. Remaining work (Phase 3–5)
 
-1. Create `backend/testsupport/` and `frontend/tests/support/`.
-2. Move `testSupport.py` and `testUrls.py` out of Django discovery.
-3. Extract one recording output boundary, one in-memory repository set, one
-   rollback-capable UoW, one CSRF client, and shared archive/audio builders.
-4. Extract frontend fixtures, fetch/storage mocks, recording output, and clock
-   helpers.
-5. Add a fast password hasher for tests and inject the audio probe into unit
-   tests. Keep one real `ffprobe` smoke test and one production-hasher test.
-6. Replace local fakes and fixture literals without changing test intent.
+1. Add import rollback and archive-hardening tests for the real media-store path
+   and the remaining archive attack variants.
+2. Add validation security branches: symlink, path escape, MIME mismatch, and
+   media URL retrieval failures.
+3. Add tone-loader clear rollback, batching, duplicate upsert, and corrupt-file
+   coverage.
+4. Add calendar DST, leap-day, and year-rollover tests with the injected clock.
+5. Add frontend gateway CSRF-failure/abort tests, presenter/flow wiring tests,
+   and component-level accessibility/fallback tests.
+6. Split the remaining legacy `challenges/tests.py` and `users/tests.py` modules
+   by tier where duplication remains.
+7. Move from report-only coverage to critical-module branch thresholds after the
+   remaining P0/P1 risks are closed.
 
-Expected Phase 1 outcome: roughly 1,500–2,000 fewer test LOC, unchanged behavior,
-and a backend suite that is materially faster.
+The suite is already materially faster (backend ~16s) and has substantially
+better run/claim/frontend recovery coverage.
 
 ## 9. Commands
 
@@ -290,14 +335,14 @@ Coverage data files (`.coverage`, `htmlcov/`, `frontend/coverage/`) are ignored.
 
 ## 11. Known deferred issues
 
-- Exact call-order and private-internal assertions in
-  `play/testManageChallengeRun.py`, `challenges/testSearchChallenges.py`,
+- Exact call-order and private-internal assertions remain in
+  `challenges/testSearchChallenges.py`,
   `challenges/testImportChallengePackage.py`, `users/testProfileUseCases.py`,
   and the offline-layout renderer.
-- `challenges/testSupport.py` and `challenges/testUrls.py` are discovered by
-  Django even though they contain no tests.
-- Backend runtime is dominated by password hashing, bundled package imports, and
-  real `ffprobe` calls.
+- Import rollback, archive hardening, validation security branches, and tone
+  loader rollback/batching still need the Phase 3–4 coverage described above.
+- Backend runtime is now dominated by bundled package imports and real `ffprobe`
+  calls, not password hashing.
 - `docs/API_ENDPOINTS.md` promises a JSON `detail` for a missing numeric profile,
   while the endpoint and tests return Django HTML 404.
 - Frontend offline-layout builds and patches `app.tsx` at test time.
