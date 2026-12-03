@@ -42,7 +42,7 @@ class DjangoChallengeRepository(ChallengeRepository):
             filters["difficulty"] = difficulty
         return [
             _to_domain(row)
-            for row in challenge_models.Challenge.objects.published().filter(**filters)
+            for row in challenge_models.Challenge.objects.filter(**filters)
         ]
 
     def get_by_slug(self, slug: str) -> Challenge | None:
