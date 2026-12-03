@@ -77,6 +77,16 @@ test('a tone-stage snapshot exposes the opening and first step', () => {
   assert.equal(viewModel.progressPercent, 33)
 })
 
+test('an incorrect tone snapshot remains on the tone step with feedback data', () => {
+  const viewModel = viewModelFor(
+    snapshot({ toneCorrect: false, toneTime: 3.4, toneSpeedCorrect: true }),
+  )
+  assert.equal(viewModel.stage, 'tone')
+  assert.equal(viewModel.toneCorrect, false)
+  assert.equal(viewModel.stepNumber, 1)
+  assert.equal(viewModel.progressPercent, 33)
+})
+
 test('a conversation snapshot maps server choices and selection state', () => {
   const viewModel = viewModelFor(
     snapshot({

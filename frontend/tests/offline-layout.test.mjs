@@ -22,8 +22,7 @@ const bundle = await build({
       transform(code, id) {
         if (id === fileURLToPath(new URL('../src/app.tsx', import.meta.url))) {
           return {
-            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as Header } from './components/header';\nexport { default as AccountDetails } from './profile/components/accountDetails';
-export { default as AvatarPicker } from './profile/components/avatarPicker';`,
+            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as Header } from './components/header';\nexport { default as AccountDetails } from './profile/components/accountDetails';\nexport { default as AvatarPicker } from './profile/components/avatarPicker';\nexport { default as ToneStage } from './challenge/components/toneStage';`,
             map: null,
           }
         }
@@ -49,6 +48,7 @@ const {
   Header,
   AccountDetails,
   AvatarPicker,
+  ToneStage,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(output.code).toString('base64')}`
 )
@@ -208,6 +208,32 @@ test('a direct profile visit shows the login form while the account is unknown',
 test('a direct slug URL starts the challenge before summaries load', (t) => {
   const html = renderPage(t, '/challenges/charged-twice')
   assert.match(html, /Checking your account before starting the challenge/)
+})
+
+test('the tone stage shows retry feedback only after an incorrect tone', () => {
+  const props = {
+    opening: {
+      key: '/media/c1.txt',
+      type: 'question',
+      text: 'Customer opening',
+      transcriptUrl: '/media/c1.txt',
+      audioUrl: '/media/c1.mp3',
+    },
+    tone: 'calm',
+    tonePending: false,
+    toneError: '',
+    onToneChange() {},
+    onSubmit() {},
+  }
+  const render = (overrides) =>
+    renderToStaticMarkup(createElement(ToneStage, { ...props, ...overrides }))
+  assert.match(render({ toneCorrect: false }), /Not quite/)
+  assert.doesNotMatch(render({ toneCorrect: null }), /Not quite/)
+  assert.doesNotMatch(render({ toneCorrect: true }), /Not quite/)
+  assert.doesNotMatch(
+    render({ toneCorrect: false, toneError: 'Tone scoring is unavailable.' }),
+    /Not quite/,
+  )
 })
 
 test('a direct results URL renders the results shell before storage loads', (t) => {

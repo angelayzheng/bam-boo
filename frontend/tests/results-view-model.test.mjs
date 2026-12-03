@@ -58,7 +58,7 @@ test('a completed result maps to stars, heading, date, and achievements', () => 
     {
       earned: true,
       title: 'Quick instinct',
-      detail: 'Tone identified in 8 seconds.',
+      detail: 'First answer in 8 seconds.',
     },
     {
       earned: true,
@@ -91,7 +91,7 @@ test('partial results expose missed achievements and the lower heading', () => {
     {
       earned: false,
       title: 'Quick instinct',
-      detail: 'Tone identified in 15 seconds. Aim for 10.',
+      detail: 'First answer in 15 seconds. Aim for 10.',
     },
     {
       earned: false,
