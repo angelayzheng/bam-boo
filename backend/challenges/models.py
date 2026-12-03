@@ -93,7 +93,14 @@ def validate_conversation_tree(tree):
     _check_node(tree, NodeKind.QUESTION, 0, set())
 
 
+class ChallengeQuerySet(models.QuerySet):
+    def published(self):
+        return self.exclude(conversation_tree={})
+
+
 class Challenge(models.Model):
+    objects = ChallengeQuerySet.as_manager()
+
     name = models.CharField(max_length=120, unique=True)
     slug = models.SlugField(max_length=120, unique=True)
     challenge_date = models.DateField(unique=True)

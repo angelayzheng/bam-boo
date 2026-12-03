@@ -119,6 +119,37 @@ class BrowseChallengesInteractorTests(TestCase):
         day = self.days_by_date(presenter)[date(2026, 10, 10)]
         self.assertEqual((day.status, day.stars), ("missed", None))
 
+    def placeholder(self, day_number):
+        return ChallengeRecord(
+            id=day_number,
+            name=f"Placeholder {day_number}",
+            challenge_date=date(2026, 10, day_number),
+            slug=f"placeholder-{day_number}",
+            difficulty=1,
+            category="work",
+            playable=False,
+        )
+
+    def test_past_placeholders_follow_the_demo_pattern_for_guests(self):
+        records = [self.placeholder(1), self.placeholder(3), self.placeholder(5)]
+        _, presenter = self.run_interactor(records, user_id=None)
+        days = self.days_by_date(presenter)
+        self.assertEqual(
+            [
+                (days[date(2026, 10, n)].status, days[date(2026, 10, n)].stars)
+                for n in (1, 3, 5)
+            ],
+            [("completed", 3), ("missed", None), ("completed", 1)],
+        )
+        self.assertFalse(any(days[date(2026, 10, n)].playable for n in (1, 3, 5)))
+
+    def test_future_placeholder_is_upcoming(self):
+        _, presenter = self.run_interactor([self.placeholder(20)])
+        day = self.days_by_date(presenter)[date(2026, 10, 20)]
+        self.assertEqual(
+            (day.status, day.stars, day.playable), ("upcoming", None, False)
+        )
+
     def test_guest_does_not_look_up_scores(self):
         records = [record(1, date(2026, 10, 10), "greeting")]
         data_access, presenter = self.run_interactor(records, user_id=None)
@@ -182,6 +213,22 @@ class CalendarEndpointTests(DjangoTestCase):
             (day["status"], day["stars"], day["slug"]), ("missed", None, "greeting")
         )
         self.assertEqual(self.day(response, "2026-10-01")["status"], "none")
+
+    def test_past_placeholder_shows_demo_stars_but_is_not_playable(self):
+        make_challenge(
+            name="Placeholder",
+            slug="placeholder",
+            challenge_date="2026-10-07",
+            conversation_tree={},
+        )
+
+        response = self.client.get(f"{self.url}?year=2026&month=10")
+
+        day = self.day(response, "2026-10-07")
+        self.assertEqual(
+            (day["status"], day["stars"], day["slug"], day["playable"]),
+            ("completed", 2, "placeholder", False),
+        )
 
     def test_authenticated_user_sees_their_scores(self):
         user = User.objects.create_user(username="agent", password="pw")

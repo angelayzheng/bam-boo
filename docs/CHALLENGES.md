@@ -91,6 +91,23 @@ The importer publishes the same structure beneath `backend/media/challenges/<slu
 
 The importer checks that the slug matches its folder name and validates metadata, alternating turn types, unique turn keys, expected paths, nonempty files, UTF-8 transcripts, and playable MP3 audio before installing selected packages. Manifest metadata is normalized to Django field types before publishing, so compatible values such as `"difficulty": "1"` become integer `1` and the source and database metadata stay consistent. Transcript paths and audio paths in the manifest are relative to that challenge's folder; the database stores them with the `challenges/<slug>/` prefix.
 
+## Seed the title backlog
+
+`backend/challenges/source_data/challenge_titles.json` holds the titles and grading metadata for challenges whose packages are not authored yet. `seed_challenge_titles` creates a `Challenge` row for each new slug, using the `challenge_date` fixed in its JSON entry; rerunning the command skips existing slugs without updating them. The command does not accept `--start-date`. Dates must use `YYYY-MM-DD`; edit the JSON before seeding to change the schedule. If a new entry’s name or date belongs to another slug, the command stops without creating any rows. Pass `--dry-run` to preview the dates:
+
+```bash
+backend/.venv/bin/python backend/manage.py seed_challenge_titles --dry-run
+backend/.venv/bin/python backend/manage.py seed_challenge_titles
+```
+
+Seeded rows have an empty `conversation_tree`, so they appear on the calendar as coming soon and cannot be played until their packages are imported. To publish one, author the package under `backend/challenges/source_data/challenges/<slug>/` and keep the seeded `name` and `challenge_date` in its manifest. Import it with `--replace`:
+
+```bash
+backend/.venv/bin/python backend/manage.py import_challenges <slug> --replace
+```
+
+Without `--replace`, the importer skips the existing slug. Replacing with a different `challenge_date` either collides with another reserved day or loses the placeholder's slot, so copy the date from the seeded row. `validate_challenges` reports rows that still have no conversation tree.
+
 ## Update an existing challenge
 
 Edit its source package, then explicitly replace the published copy:

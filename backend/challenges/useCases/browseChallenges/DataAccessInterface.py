@@ -18,6 +18,8 @@ class ChallengeRecord:
     slug: str | None
     difficulty: int | None
     category: str | None
+    category: str | None
+    playable: bool = True
 
 
 class BrowseChallengesDataAccessInterface(ABC):

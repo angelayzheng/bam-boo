@@ -25,6 +25,7 @@ class DjangoBrowseChallengesDataAccess(BrowseChallengesDataAccessInterface):
                 difficulty=row.difficulty,
                 category=row.category,
                 challenge_date=row.challenge_date,
+                playable=bool(row.conversation_tree),
             )
             for row in rows
         ]

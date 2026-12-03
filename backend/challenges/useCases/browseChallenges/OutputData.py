@@ -18,6 +18,7 @@ class CalendarDay:
     name: str | None
     difficulty: int | None
     category: str | None
+    playable: bool = False
 
 
 @dataclass(frozen=True)

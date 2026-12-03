@@ -27,6 +27,7 @@ class BrowseChallengesPresenter(BrowseChallengesOutputBoundary):
                     "name": d.name,
                     "difficulty": d.difficulty,
                     "category": d.category,
+                    "playable": d.playable,
                 }
                 for d in output.days
             ],

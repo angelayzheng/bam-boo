@@ -2,7 +2,7 @@
 import type { ChallengeSummary } from './types'
 
 export type CalendarDayStatus =
-  'completed' | 'missed' | 'available' | 'upcoming' | 'none'
+  'completed' | 'missed' | 'available' | 'upcoming' | 'none' | 'coming_soon'
 
 export interface CalendarEntry {
   date: string // ISO date, e.g. "2026-10-15"

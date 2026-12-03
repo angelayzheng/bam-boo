@@ -42,7 +42,7 @@ class DjangoChallengeRepository(ChallengeRepository):
             filters["difficulty"] = difficulty
         return [
             _to_domain(row)
-            for row in challenge_models.Challenge.objects.filter(**filters)
+            for row in challenge_models.Challenge.objects.published().filter(**filters)
         ]
 
     def get_by_slug(self, slug: str) -> Challenge | None:
@@ -54,9 +54,11 @@ class DjangoChallengeRepository(ChallengeRepository):
         return None if row is None else _to_domain(row)
 
     def get_by_date(self, challenge_date):
-        row = challenge_models.Challenge.objects.filter(
-            challenge_date=challenge_date
-        ).first()
+        row = (
+            challenge_models.Challenge.objects.published()
+            .filter(challenge_date=challenge_date)
+            .first()
+        )
         return None if row is None else _to_domain(row)
 
     def save(self, challenge: Challenge) -> Challenge:

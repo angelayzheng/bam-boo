@@ -77,6 +77,8 @@ function dayLabel(
       return `Replay ${name}, ${stars ?? 0} of 3 stars, ${dateLabel}`
     case 'upcoming':
       return `${name}, available on ${dateLabel}`
+    case 'coming_soon':
+      return `${name}, coming soon`
     default:
       return dateLabel
   }
