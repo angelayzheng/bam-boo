@@ -19,6 +19,7 @@ from .InputData import BrowseChallengesInputData
 from .OutputBoundary import BrowseChallengesOutputBoundary
 from .OutputData import BrowseChallengesOutputData, CalendarDay
 from challenges.domain.calendarClock import calendar_today
+from challenges.domain.demoHistory import demo_stars
 
 MIN_YEAR = 1
 MAX_YEAR = 9999
@@ -41,7 +42,6 @@ class BrowseChallengesInteractor(BrowseChallengesInputBoundary):
                 f"Year must be between {MIN_YEAR} and {MAX_YEAR}."
             )
             return
-
         if not 1 <= input_data.month <= 12:
             self._presenter.prepare_fail_view("Month must be between 1 and 12.")
             return
@@ -55,8 +55,8 @@ class BrowseChallengesInteractor(BrowseChallengesInputBoundary):
             if input_data.user_id is not None
             else {}
         )
-
         today = self._today()
+
         days_in_month = calendar.monthrange(input_data.year, input_data.month)[1]
         days = []
         for number in range(1, days_in_month + 1):
@@ -64,8 +64,12 @@ class BrowseChallengesInteractor(BrowseChallengesInputBoundary):
             record = by_date.get(day)
             if record is None:
                 days.append(self._day(day, "none", None, None))
-            elif not record.playable:
-                days.append(self._day(day, "coming_soon", None, record))
+            elif not record.playable and day < today:
+                stars = demo_stars(day)
+                if stars is None:
+                    days.append(self._day(day, "missed", None, record))
+                else:
+                    days.append(self._day(day, "completed", stars, record))
             elif record.id in scores:
                 days.append(self._day(day, "completed", scores[record.id], record))
             elif day == today:
@@ -94,4 +98,5 @@ class BrowseChallengesInteractor(BrowseChallengesInputBoundary):
             name=record.name if record else None,
             difficulty=record.difficulty if record else None,
             category=record.category if record else None,
+            playable=record.playable if record else False,
         )

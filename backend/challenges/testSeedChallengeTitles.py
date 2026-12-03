@@ -18,7 +18,15 @@ from challenges.management.commands.seed_challenge_titles import TITLES_PATH
 from challenges.models import Challenge
 from challenges.testSupport import MediaTestCase, challenge_manifest, write_package
 
-NOVEMBER = [date(2026, 11, 1) + timedelta(days=index) for index in range(30)]
+BACKLOG_DATES = (
+    [date(2026, 10, d) for d in (21, 22, 23, 26, 27, 28, 29, 30)]
+    + [
+        date(2026, 11, d)
+        for d in (2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 16, 17, 18, 19, 20)
+        + (23, 24, 25, 26, 27, 30)
+    ]
+    + [date(2026, 12, 1)]
+)
 
 
 def call_with_entries(entries, *args):
@@ -57,11 +65,12 @@ class SeedChallengeTitlesTests(TestCase):
         self.assertEqual(len({entry["slug"] for entry in entries}), 30)
         self.assertEqual(len({entry["name"] for entry in entries}), 30)
 
-    def test_title_backlog_covers_every_day_of_november_2026(self):
+    def test_title_backlog_uses_the_expected_weekdays(self):
         dates = [
             date.fromisoformat(entry["challenge_date"]) for entry in self._entries()
         ]
-        self.assertEqual(dates, NOVEMBER)
+        self.assertEqual(dates, BACKLOG_DATES)
+        self.assertTrue(all(day.weekday() < 5 for day in dates))
 
     def test_creates_placeholder_rows_on_their_fixed_dates(self):
         entries = self._entries()
@@ -221,9 +230,9 @@ class PlaceholderVisibilityTests(TestCase):
         call_command("seed_challenge_titles", stdout=StringIO())
 
         records = DjangoBrowseChallengesDataAccess().challenges_in_month(2026, 11)
-        self.assertEqual(len(records), 30)
+        self.assertEqual(len(records), 21)
         self.assertTrue(all(not record.playable for record in records))
-        self.assertIsNone(DjangoChallengeRepository().get_by_date(date(2026, 11, 1)))
+        self.assertIsNone(DjangoChallengeRepository().get_by_date(date(2026, 11, 2)))
 
 
 class SeedThenImportTests(MediaTestCase):

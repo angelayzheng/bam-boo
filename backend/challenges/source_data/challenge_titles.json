@@ -2,7 +2,7 @@
   {
     "name": "Locked Out After Email Change",
     "slug": "locked-out-after-email-change",
-    "challenge_date": "2026-11-01",
+    "challenge_date": "2026-10-21",
     "category": "account",
     "difficulty": 2,
     "tone": "frustrated",
@@ -11,7 +11,7 @@
   {
     "name": "Refund Missing From Statement",
     "slug": "refund-missing-from-statement",
-    "challenge_date": "2026-11-02",
+    "challenge_date": "2026-10-22",
     "category": "account",
     "difficulty": 2,
     "tone": "anxious",
@@ -20,7 +20,7 @@
   {
     "name": "Subscription Renewed by Mistake",
     "slug": "subscription-renewed-by-mistake",
-    "challenge_date": "2026-11-03",
+    "challenge_date": "2026-10-23",
     "category": "account",
     "difficulty": 3,
     "tone": "upset",
@@ -29,7 +29,7 @@
   {
     "name": "Delivery Arrived Damaged",
     "slug": "delivery-arrived-damaged",
-    "challenge_date": "2026-11-04",
+    "challenge_date": "2026-10-26",
     "category": "other",
     "difficulty": 2,
     "tone": "disappointed",
@@ -38,7 +38,7 @@
   {
     "name": "App Crashes During Checkout",
     "slug": "app-crashes-during-checkout",
-    "challenge_date": "2026-11-05",
+    "challenge_date": "2026-10-27",
     "category": "other",
     "difficulty": 3,
     "tone": "frustrated",
@@ -47,7 +47,7 @@
   {
     "name": "Team Member Needs Access Restored",
     "slug": "team-member-needs-access-restored",
-    "challenge_date": "2026-11-06",
+    "challenge_date": "2026-10-28",
     "category": "work",
     "difficulty": 3,
     "tone": "urgent",
@@ -56,7 +56,7 @@
   {
     "name": "Manager Requests Urgent Report",
     "slug": "manager-requests-urgent-report",
-    "challenge_date": "2026-11-07",
+    "challenge_date": "2026-10-29",
     "category": "work",
     "difficulty": 2,
     "tone": "stressed",
@@ -65,7 +65,7 @@
   {
     "name": "Coworker Takes Credit for Work",
     "slug": "coworker-takes-credit-for-work",
-    "challenge_date": "2026-11-08",
+    "challenge_date": "2026-10-30",
     "category": "work",
     "difficulty": 4,
     "tone": "hurt",
@@ -74,7 +74,7 @@
   {
     "name": "Friend Cancels Plans Last Minute",
     "slug": "friend-cancels-plans-last-minute",
-    "challenge_date": "2026-11-09",
+    "challenge_date": "2026-11-02",
     "category": "social",
     "difficulty": 2,
     "tone": "disappointed",
@@ -83,7 +83,7 @@
   {
     "name": "Neighbors' Noise Complaint",
     "slug": "neighbors-noise-complaint",
-    "challenge_date": "2026-11-10",
+    "challenge_date": "2026-11-03",
     "category": "social",
     "difficulty": 3,
     "tone": "annoyed",
@@ -92,7 +92,7 @@
   {
     "name": "Parent Disagrees With Screen-Time Rules",
     "slug": "parent-disagrees-with-screen-time-rules",
-    "challenge_date": "2026-11-11",
+    "challenge_date": "2026-11-04",
     "category": "family",
     "difficulty": 3,
     "tone": "defensive",
@@ -101,7 +101,7 @@
   {
     "name": "Teen Wants to Skip Family Dinner",
     "slug": "teen-wants-to-skip-family-dinner",
-    "challenge_date": "2026-11-12",
+    "challenge_date": "2026-11-05",
     "category": "family",
     "difficulty": 2,
     "tone": "frustrated",
@@ -110,7 +110,7 @@
   {
     "name": "Patient Worried About Test Results",
     "slug": "patient-worried-about-test-results",
-    "challenge_date": "2026-11-13",
+    "challenge_date": "2026-11-06",
     "category": "health",
     "difficulty": 3,
     "tone": "worried",
@@ -119,7 +119,7 @@
   {
     "name": "Caregiver Asks About Medication Schedule",
     "slug": "caregiver-asks-about-medication-schedule",
-    "challenge_date": "2026-11-14",
+    "challenge_date": "2026-11-09",
     "category": "health",
     "difficulty": 2,
     "tone": "concerned",
@@ -128,7 +128,7 @@
   {
     "name": "Customer Reports Possible Data Breach",
     "slug": "customer-reports-possible-data-breach",
-    "challenge_date": "2026-11-15",
+    "challenge_date": "2026-11-10",
     "category": "emergency",
     "difficulty": 5,
     "tone": "alarmed",
@@ -137,7 +137,7 @@
   {
     "name": "Power Outage During Support Call",
     "slug": "power-outage-during-support-call",
-    "challenge_date": "2026-11-16",
+    "challenge_date": "2026-11-11",
     "category": "emergency",
     "difficulty": 4,
     "tone": "panicked",
@@ -146,7 +146,7 @@
   {
     "name": "Password Reset Link Expired",
     "slug": "password-reset-link-expired",
-    "challenge_date": "2026-11-17",
+    "challenge_date": "2026-11-12",
     "category": "account",
     "difficulty": 1,
     "tone": "confused",
@@ -155,7 +155,7 @@
   {
     "name": "Two Accounts Merged Incorrectly",
     "slug": "two-accounts-merged-incorrectly",
-    "challenge_date": "2026-11-18",
+    "challenge_date": "2026-11-13",
     "category": "account",
     "difficulty": 4,
     "tone": "worried",
@@ -164,7 +164,7 @@
   {
     "name": "New Hire Cannot Find Onboarding Docs",
     "slug": "new-hire-cannot-find-onboarding-docs",
-    "challenge_date": "2026-11-19",
+    "challenge_date": "2026-11-16",
     "category": "work",
     "difficulty": 1,
     "tone": "confused",
@@ -173,7 +173,7 @@
   {
     "name": "Venue Changed at the Last Minute",
     "slug": "venue-changed-at-the-last-minute",
-    "challenge_date": "2026-11-20",
+    "challenge_date": "2026-11-17",
     "category": "social",
     "difficulty": 3,
     "tone": "anxious",
@@ -182,7 +182,7 @@
   {
     "name": "Hotel Booking Lost After Payment",
     "slug": "hotel-booking-lost-after-payment",
-    "challenge_date": "2026-11-21",
+    "challenge_date": "2026-11-18",
     "category": "other",
     "difficulty": 3,
     "tone": "anxious",
@@ -191,7 +191,7 @@
   {
     "name": "Bank Transfer Sent to Wrong Account",
     "slug": "bank-transfer-sent-to-wrong-account",
-    "challenge_date": "2026-11-22",
+    "challenge_date": "2026-11-19",
     "category": "account",
     "difficulty": 5,
     "tone": "panicked",
@@ -200,7 +200,7 @@
   {
     "name": "Warranty Claim Denied Without Explanation",
     "slug": "warranty-claim-denied-without-explanation",
-    "challenge_date": "2026-11-23",
+    "challenge_date": "2026-11-20",
     "category": "other",
     "difficulty": 3,
     "tone": "frustrated",
@@ -209,7 +209,7 @@
   {
     "name": "Roommate Keeps Breaking Chores Agreement",
     "slug": "roommate-keeps-breaking-chores-agreement",
-    "challenge_date": "2026-11-24",
+    "challenge_date": "2026-11-23",
     "category": "social",
     "difficulty": 2,
     "tone": "annoyed",
@@ -218,7 +218,7 @@
   {
     "name": "Direct Report Misses Another Deadline",
     "slug": "direct-report-misses-another-deadline",
-    "challenge_date": "2026-11-25",
+    "challenge_date": "2026-11-24",
     "category": "work",
     "difficulty": 3,
     "tone": "concerned",
@@ -227,7 +227,7 @@
   {
     "name": "Customer Threatens to Leave a Bad Review",
     "slug": "customer-threatens-to-leave-a-bad-review",
-    "challenge_date": "2026-11-26",
+    "challenge_date": "2026-11-25",
     "category": "work",
     "difficulty": 4,
     "tone": "upset",
@@ -236,7 +236,7 @@
   {
     "name": "Child Refuses to Do Homework",
     "slug": "child-refuses-to-do-homework",
-    "challenge_date": "2026-11-27",
+    "challenge_date": "2026-11-26",
     "category": "family",
     "difficulty": 2,
     "tone": "frustrated",
@@ -245,7 +245,7 @@
   {
     "name": "Elderly Parent Refuses Home Care",
     "slug": "elderly-parent-refuses-home-care",
-    "challenge_date": "2026-11-28",
+    "challenge_date": "2026-11-27",
     "category": "family",
     "difficulty": 4,
     "tone": "worried",
@@ -254,7 +254,7 @@
   {
     "name": "Pharmacy Gave the Wrong Prescription",
     "slug": "pharmacy-gave-the-wrong-prescription",
-    "challenge_date": "2026-11-29",
+    "challenge_date": "2026-11-30",
     "category": "health",
     "difficulty": 5,
     "tone": "alarmed",
@@ -263,7 +263,7 @@
   {
     "name": "Coworker Repeatedly Interrupts Meetings",
     "slug": "coworker-repeatedly-interrupts-meetings",
-    "challenge_date": "2026-11-30",
+    "challenge_date": "2026-12-01",
     "category": "work",
     "difficulty": 2,
     "tone": "annoyed",
