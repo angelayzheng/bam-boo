@@ -90,11 +90,11 @@ backend/.venv/bin/python backend/manage.py changepassword admin
 
 `seed_kale_demo` imports the bundled demo challenge so the frontend has a challenge to load. Run it again with `--force` after editing the demo package.
 
-`seed_challenge_titles` creates metadata-only challenge rows from `backend/challenges/source_data/challenge_titles.json`. Each new row takes the next free day on or after `--start-date` (default `2027-01-01`), and rerunning skips existing slugs. These rows have no conversation tree and the calendar hides them. When a package is ready, keep the seeded `name` and `challenge_date` in its manifest and import it with `--replace`; a plain import skips the existing slug. Run `validate_challenges` after imports. Use `--dry-run` to preview:
+`seed_challenge_titles` creates metadata-only challenge rows from `backend/challenges/source_data/challenge_titles.json`. Each new row uses the `challenge_date` fixed in its JSON entry; rerunning skips existing slugs without updating them. The command does not accept `--start-date`. These rows have no conversation tree and appear on the calendar as coming soon, without being playable. When a package is ready, keep the seeded `name` and `challenge_date` in its manifest and import it with `--replace`; a plain import skips the existing slug. Run `validate_challenges` after imports. Use `--dry-run` to preview:
 
 ```bash
 backend/.venv/bin/python backend/manage.py seed_challenge_titles --dry-run
-backend/.venv/bin/python backend/manage.py seed_challenge_titles --start-date 2027-01-01
+backend/.venv/bin/python backend/manage.py seed_challenge_titles
 backend/.venv/bin/python backend/manage.py import_challenges <slug> --replace
 ```
 
