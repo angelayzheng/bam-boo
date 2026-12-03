@@ -134,9 +134,11 @@ fields appear only when `stage` is `completed`.
 ```
 
 Before tone grading, the three tone result fields are `null` and
-`tone_similarity` is omitted. After grading, `tone_correct` and
+`tone_similarity` is omitted. After the first graded attempt, `tone_correct` and
 `tone_speed_correct` are booleans and `tone_time`/`tone_similarity` are numbers.
-The four completion fields are omitted until the run is completed.
+`tone_time` is the elapsed time of the first graded attempt and does not change
+on retries; `tone_correct` and `tone_similarity` reflect the most recent graded
+attempt. The four completion fields are omitted until the run is completed.
 
 ### `GET /api/attempts/<uuid>/`
 
@@ -154,11 +156,14 @@ Request:
 }
 ```
 
-Returns the snapshot after tone grading, with `stage` set to `conversation` and
-the current response choices. Answers are limited to 200 characters. Invalid
-JSON, answer shape, or answer length returns status 400; an unknown answer word
-returns 422; a missing attempt returns 404; unavailable tone vectors return 503.
-Errors use `{"detail":"<message>"}`.
+Returns the snapshot after tone grading. A correct tone returns
+`stage: "conversation"` with the current response choices. An incorrect tone is
+a normal graded result: it returns status 200 with `stage: "tone"`,
+`tone_correct: false`, and empty `conversation`/`choices` so the client can
+retry. Answers are limited to 200 characters. Invalid JSON, answer shape, or
+answer length returns status 400; an unknown answer word returns 422; a missing
+attempt returns 404; unavailable tone vectors return 503. Errors use
+`{"detail":"<message>"}`.
 
 ### `POST /api/attempts/<uuid>/choices/`
 
@@ -198,6 +203,38 @@ a user-bound run also records it on that user's profile.
 
 ## Users and profiles
 
+### `GET /api/avatars/`
+
+Returns the backend-owned avatar catalog. The endpoint is public, supports `GET`
+and `HEAD`, and is cacheable for 60 seconds.
+
+```json
+{
+  "version": "1",
+  "default": "summer",
+  "avatars": [
+    {
+      "id": "summer",
+      "label": "Fox",
+      "asset_url": "/static/users/avatars/summer.svg?v=1"
+    }
+  ],
+  "fallback": {
+    "label": "Default",
+    "asset_url": "/static/users/avatars/fallback.svg?v=1"
+  }
+}
+```
+
+The catalog is the source of truth for selectable avatar IDs, labels, defaults,
+and sprite URLs. The frontend must not keep a separate static avatar list. Asset
+URLs include the catalog version for cache busting. Avatar IDs are permanent;
+adding an avatar appends to the catalog and does not require a database
+migration. Account, profile, and leaderboard responses carry only the avatar ID;
+the frontend resolves it through this catalog. Production must serve `/static/`
+through Django's collected static files or a CDN. `GET` and `HEAD` are supported;
+other methods return 405.
+
 ### `GET /api/users/<username>/`
 
 Returns the requested user's profile:
@@ -212,7 +249,7 @@ Returns the requested user's profile:
   "name": "<full name or username>",
   "team": "<team slug or empty string>",
   "login_days": ["<YYYY-MM-DD>"],
-  "avatar": "fox",
+  "avatar": "summer"
   "challenge_days": ["<YYYY-MM-DD>"]
 }
 ```
@@ -221,17 +258,18 @@ completed at least one challenge, sorted oldest first with no duplicates. It
 includes replays and catch-ups on the day they were completed. The home page
 streak is computed from this field, not from `login_days`.
 
-Avatar values are `fox`, `owl`, `bear`, `cat`, `robot`, and `ghost`. Public profile
-responses never include email; the account owner reads it through
+Selectable avatar values come from `GET /api/avatars/`. Public profile responses
+never include email; the account owner reads it through
 `GET /api/users/auth/me/`. A missing user returns Django's HTML 404 response.
 
 ### `POST /api/users/<username>/`
 
 Updates the signed-in user's own account details. The request accepts any subset
-of `name`, `team`, `avatar`, and `email`, all strings. Empty email/team clears the
-field; omitted fields are preserved. `slug`, if supplied, must match the URL.
-`challenge_scores`, `total_score`, `login_days`, and `challenge_days` are read-only: 
-each is rejected with 400, including unchanged values. Scores are written through 
+of `name`, `team`, `avatar`, and `email`, all strings. Avatar IDs must come from
+`GET /api/avatars/`. Empty email/team clears the field; omitted fields are
+preserved. `slug`, if supplied, must match the URL.
+`challenge_scores`, `total_score`, `login_days`, and `challenge_days` are read-only:
+each is rejected with 400, including unchanged values. Scores are written through
 completed-run recording, and login history cannot be supplied by a profile client.
 
 The successful response is the public profile object above and omits email even
@@ -251,7 +289,7 @@ Returns up to ten profiles ordered by score:
     {
       "user_id": 12,
       "username": "<username>",
-      "avatar": "fox",
+      "avatar": "summer",
       "total_score": 2
     }
   ]
@@ -266,7 +304,7 @@ Returns public score and progress data:
 {
   "user_id": 12,
   "username": "<username>",
-  "avatar": "fox",
+  "avatar": "summer",
   "total_score": 2,
   "completed_challenges": 1,
   "scores": {
@@ -293,7 +331,7 @@ Returns the public profile progress object above, with an additional `attempt`:
 {
   "user_id": 12,
   "username": "<username>",
-  "avatar": "fox",
+  "avatar": "summer",
   "total_score": 2,
   "completed_challenges": 1,
   "scores": {
@@ -335,14 +373,16 @@ the new user in and returns:
   "user": {
     "id": 12,
     "username": "<username>",
-    "email": "<email or empty string>"
+    "email": "<email or empty string>",
+    "avatar": "summer"
   },
   "csrfToken": "<token>"
 }
 ```
 
 Invalid signup data returns status 400 with an `errors` object keyed by field,
-or a `detail` string for malformed requests.
+or a `detail` string for malformed requests. Signup, login, and `/me/` all return
+the same user shape, including the avatar ID resolved from the user's profile.
 
 ### `POST /api/users/auth/login/`
 

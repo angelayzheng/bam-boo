@@ -1,12 +1,11 @@
 from dataclasses import dataclass
 from datetime import date
 
+from users.domain.avatar import is_avatar_id
+
 
 class ProfileCollectionError(ValueError):
     """Invalid score-map or login-day collection values."""
-
-
-AVATARS = ("fox", "owl", "bear", "cat", "robot", "ghost")
 
 
 def validate_scores(value):
@@ -61,7 +60,7 @@ class ProfileChanges:
             object.__setattr__(self, "name", self.name.strip())
         if self.team is not None and not isinstance(self.team, str):
             raise ValueError("team must be a string.")
-        if self.avatar is not None and self.avatar not in AVATARS:
+        if self.avatar is not None and not is_avatar_id(self.avatar):
             raise ValueError("avatar must be one of the supported avatar values.")
         if self.email is not None and (
             not isinstance(self.email, str) or len(self.email) > 254

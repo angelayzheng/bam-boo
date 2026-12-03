@@ -18,6 +18,7 @@ import {
   resultsPath,
 } from './routes'
 import type { ChallengeSummary, ResultData } from './entities/types'
+import { useAvatarCatalog } from './pages/useAvatarCatalog'
 import { useResultsFlow } from './pages/useResultsFlow'
 
 function App() {
@@ -42,6 +43,10 @@ function App() {
   const handleUnauthorized = useCallback(() => {
     setUser(null)
   }, [])
+  const handleAvatarUpdated = useCallback((avatar: string) => {
+    setUser((current) => (current ? { ...current, avatar } : current))
+  }, [])
+  const avatarCatalog = useAvatarCatalog()
   const results = useResultsFlow({
     slug: challengeRoute?.results ? challengeRoute.slug : null,
     user,
@@ -170,6 +175,10 @@ function App() {
           progressVersion={progressVersion}
           summaries={summaries}
           user={user}
+          avatarCatalog={avatarCatalog.viewModel}
+          onRetryAvatarCatalog={avatarCatalog.retry}
+          onAvatarUpdated={handleAvatarUpdated}
+          onUnauthorized={handleUnauthorized}
           onHome={() => navigate('/')}
           onChallenge={todayChallenge ? startChallenge : undefined}
           onChallenges={() => navigate('/challenges')}
@@ -227,6 +236,9 @@ function App() {
       <ChallengePage
         key={challengeRoute.slug}
         slug={challengeRoute.slug}
+        user={user}
+        avatarCatalog={avatarCatalog.viewModel}
+        onAccount={openAccount}
         onExit={() => navigate('/')}
         onComplete={completeChallenge}
       />
@@ -238,6 +250,9 @@ function App() {
       <ResultsPage
         viewModel={results.resultsViewModel}
         claimViewModel={results.claimViewModel}
+        user={user}
+        avatarCatalog={avatarCatalog.viewModel}
+        onAccount={openAccount}
         onHome={() => navigate('/')}
         onRetry={() => {
           if (results.result) {
@@ -258,6 +273,7 @@ function App() {
       <ChallengesPage
         user={user}
         accountLoading={authLoading}
+        avatarCatalog={avatarCatalog.viewModel}
         onAccount={openAccount}
         onHome={() => navigate('/')}
         onChallenge={todayChallenge ? startChallenge : undefined}
@@ -280,6 +296,7 @@ function App() {
       onHome={() => navigate('/')}
       user={user}
       accountLoading={authLoading}
+      avatarCatalog={avatarCatalog.viewModel}
       onAccount={openAccount}
     />
   )

@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { authApi } from '../src/auth/dataAccessInterface/authGatewayApi.ts'
 
-const user = { id: 7, username: 'ada', email: 'ada@example.com' }
+const user = {
+  id: 7,
+  username: 'ada',
+  email: 'ada@example.com',
+  avatar: 'summer',
+}
 const credentials = { username: 'ada', password: 'River!Quartz7Maple' }
 const basePath = '/api/users/auth/'
 
@@ -32,6 +37,19 @@ test('restores the current account using the session cookie without caching', as
     return Response.json({ user, csrfToken: 'token' })
   })
   assert.deepEqual(await authApi.restoreSession(signal), user)
+})
+
+test('a missing avatar normalizes to an empty catalog ID', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      user: { id: 7, username: 'ada', email: 'ada@example.com' },
+      csrfToken: 'token',
+    }),
+  )
+  assert.deepEqual(await authApi.restoreSession(new AbortController().signal), {
+    ...user,
+    avatar: '',
+  })
 })
 
 test('an anonymous session is distinct from a failed session check', async (t) => {

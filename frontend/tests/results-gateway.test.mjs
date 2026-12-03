@@ -8,7 +8,7 @@ const attemptId = '627e5d91-c343-44ae-b6ab-532b2ed41b8e'
 const profile = {
   user_id: 7,
   username: 'ada',
-  avatar: 'fox',
+  avatar: 'summer',
   scores: { 'forgot-password-x3': 3 },
   total_score: 3,
   completed_challenges: 1,

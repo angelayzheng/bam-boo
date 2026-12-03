@@ -7,6 +7,7 @@ interface ToneStageProps {
   tone: string
   tonePending: boolean
   toneError: string
+  toneCorrect: boolean | null
   onToneChange: (answer: string) => void
   onSubmit: () => void
 }
@@ -16,6 +17,7 @@ export default function ToneStage({
   tone,
   tonePending,
   toneError,
+  toneCorrect,
   onToneChange,
   onSubmit,
 }: ToneStageProps) {
@@ -32,6 +34,14 @@ export default function ToneStage({
         <p className="mt-2 text-base leading-6 text-black/60">
           Speed is key. Trust your gut!
         </p>
+        {toneCorrect === false && !toneError && (
+          <p
+            role="status"
+            className="bg-orange-light/30 mt-4 rounded-xl px-4 py-3 text-sm text-black/80"
+          >
+            Not quite. Listen again and try another word.
+          </p>
+        )}
         <form
           className="mt-6"
           onSubmit={(event) => {

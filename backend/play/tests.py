@@ -6,6 +6,7 @@ from challenges.domain.challenge import Challenge
 from challenges.domain.conversationNode import ConversationNode
 from play.domain.answerMatching import AnswerMatching
 from play.domain.attempt import Attempt
+from play.domain.run import Run
 from play.domain.starRules import StarRules
 from users.domain.profile import Profile
 
@@ -70,6 +71,28 @@ class DomainEntityTests(SimpleTestCase):
         self.assertTrue(attempt.matches_completion(7, "day-one", 2, completed_at))
         with self.assertRaisesRegex(ValueError, "timezone-aware"):
             Attempt("submission", 7, "day-one", 2, datetime(2026, 11, 19, 12))
+
+    def test_run_keeps_the_tone_stage_until_the_tone_is_correct(self):
+        run = Run(
+            id="run-1",
+            challenge_slug="day-one",
+            current_node="q1",
+            created_at=datetime(2026, 11, 19, 12, tzinfo=timezone.utc),
+        )
+
+        run.record_tone(0.2, False, 4.5, "q1")
+        self.assertEqual(run.stage, "tone")
+        self.assertFalse(run.tone_correct)
+        self.assertEqual(run.tone_similarity, 0.2)
+        self.assertEqual(run.tone_time, 4.5)
+        self.assertEqual(run.conversation, [])
+
+        run.record_tone(0.9, True, 9.5, "q1")
+        self.assertEqual(run.stage, "conversation")
+        self.assertTrue(run.tone_correct)
+        self.assertEqual(run.tone_similarity, 0.9)
+        self.assertEqual(run.tone_time, 4.5)
+        self.assertEqual(run.conversation, ["q1"])
 
     def test_star_rules_apply_each_of_three_independent_stars(self):
         rules = StarRules()

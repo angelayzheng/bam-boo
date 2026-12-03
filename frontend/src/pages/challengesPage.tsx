@@ -2,11 +2,14 @@ import type { ReactNode } from 'react'
 import Header from '../components/header'
 import ChallengeBrowser from '../challengeCatalog/components/challengeBrowser'
 import type { AuthUser } from '../entities/types'
+import type { AvatarCatalogViewModel } from '../viewModels/avatarViewModel'
+import { toAvatarViewModel } from '../viewModels/avatarViewModel'
 import { useChallengeSearchFlow } from './useChallengeSearchFlow'
 
 interface ChallengesPageProps {
   user: AuthUser | null
   accountLoading: boolean
+  avatarCatalog: AvatarCatalogViewModel
   onAccount: () => void
   onHome: () => void
   onChallenge?: () => void
@@ -18,6 +21,7 @@ interface ChallengesPageProps {
 export default function ChallengesPage({
   user,
   accountLoading,
+  avatarCatalog,
   onAccount,
   onHome,
   onChallenge,
@@ -26,11 +30,15 @@ export default function ChallengesPage({
   notice,
 }: ChallengesPageProps) {
   const search = useChallengeSearchFlow()
+  const headerAvatar = user
+    ? toAvatarViewModel(user.avatar, avatarCatalog)
+    : undefined
 
   return (
     <div className="bg-beige min-h-screen text-black">
       <Header
         user={user}
+        avatar={headerAvatar}
         accountLoading={accountLoading}
         onAccount={onAccount}
         onHome={onHome}

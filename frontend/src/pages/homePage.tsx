@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import Header from '../components/header'
 import type { AuthUser, ChallengeSummary } from '../entities/types'
 import HomeDashboard from '../home/components/homeDashboard'
+import type { AvatarCatalogViewModel } from '../viewModels/avatarViewModel'
+import { toAvatarViewModel } from '../viewModels/avatarViewModel'
 import { useHomeFlow } from './useHomeFlow'
 
 interface HomePageProps {
@@ -13,6 +15,7 @@ interface HomePageProps {
   onHome?: () => void
   user: AuthUser | null
   accountLoading: boolean
+  avatarCatalog: AvatarCatalogViewModel
   onAccount: () => void
   onOpenChallenge: (slug: string) => void
   notice?: ReactNode
@@ -27,6 +30,7 @@ export default function HomePage({
   onHome,
   user,
   accountLoading,
+  avatarCatalog,
   onAccount,
   onOpenChallenge,
   notice,
@@ -43,11 +47,15 @@ export default function HomePage({
     user,
     progressVersion,
   })
+  const headerAvatar = user
+    ? toAvatarViewModel(user.avatar, avatarCatalog)
+    : undefined
 
   return (
     <div className="bg-beige min-h-screen text-black">
       <Header
         user={user}
+        avatar={headerAvatar}
         accountLoading={accountLoading}
         onAccount={onAccount}
         onHome={onHome}
