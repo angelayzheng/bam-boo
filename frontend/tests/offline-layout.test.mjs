@@ -22,7 +22,7 @@ const bundle = await build({
       transform(code, id) {
         if (id === fileURLToPath(new URL('../src/app.tsx', import.meta.url))) {
           return {
-            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as Header } from './components/header';\nexport { default as AccountDetails } from './profile/components/accountDetails';\nexport { default as AvatarPicker } from './profile/components/avatarPicker';\nexport { default as ToneStage } from './challenge/components/toneStage';`,
+            code: `${code}\nexport { default as ResultsPage } from './pages/resultsPage';\nexport { default as ChallengeBrowser } from './challengeCatalog/components/challengeBrowser';\nexport { default as ChallengesPage } from './pages/challengesPage';\nexport { default as Header } from './components/header';\nexport { default as AccountDetails } from './profile/components/accountDetails';\nexport { default as AvatarPicker } from './profile/components/avatarPicker';\nexport { default as ToneStage } from './challenge/components/toneStage';`,
             map: null,
           }
         }
@@ -45,6 +45,8 @@ const output = (Array.isArray(bundle) ? bundle : [bundle])
 const {
   default: App,
   ResultsPage,
+  ChallengeBrowser,
+  ChallengesPage,
   Header,
   AccountDetails,
   AvatarPicker,
@@ -82,6 +84,184 @@ test('home renders its calendar immediately without backend data', (t) => {
   assert.ok(dayCells.every((button) => button.includes('disabled')))
   // Month navigation is always available.
   assert.equal(buttons.filter(isMonthNav).length, 2)
+  assert.match(html, /href="\/challenges"/)
+  assert.match(html, /All Challenges/)
+  assert.doesNotMatch(html, /role="search"|Loading challenges/)
+})
+
+test('all challenges renders search on direct visits before account or backend data loads', (t) => {
+  for (const path of ['/challenges', '/challenges/']) {
+    const html = renderPage(t, path)
+    assert.match(html, /<h1[^>]*>All Challenges<\/h1>/)
+    assert.match(html, /href="\/challenges"[^>]*aria-current="page"/)
+    assert.doesNotMatch(html, /Daily recording|Previous month|Next month/)
+    assert.match(html, /role="search"/)
+    assert.match(html, /<input[^>]*type="search"[^>]*name="name"/)
+    assert.match(html, /<select[^>]*name="category"/)
+    assert.match(html, /<select[^>]*name="difficulty"/)
+    assert.match(html, /<input[^>]*type="date"[^>]*name="date"/)
+    assert.match(html, /Loading challenges/)
+  }
+})
+
+test('all challenges navbar navigation uses callbacks and preserves modified clicks', () => {
+  const actions = []
+  const tree = Header({
+    onChallenges: () => actions.push('all-challenges'),
+    activePage: 'challenges',
+  })
+  const nodes = []
+  const visit = (node) => {
+    if (Array.isArray(node)) return node.forEach(visit)
+    if (!node || typeof node !== 'object') return
+    nodes.push(node)
+    visit(node.props?.children)
+  }
+  visit(tree)
+  const link = nodes.find(
+    (node) => node.type === 'a' && node.props.href === '/challenges',
+  )
+  assert.equal(link.props.children, 'All Challenges')
+  assert.equal(link.props['aria-current'], 'page')
+  const click = {
+    button: 0,
+    preventDefault: () => actions.push('prevent-default'),
+  }
+  link.props.onClick(click)
+  assert.deepEqual(actions, ['prevent-default', 'all-challenges'])
+  for (const modifiers of [
+    { ctrlKey: true },
+    { metaKey: true },
+    { shiftKey: true },
+    { altKey: true },
+    { button: 1 },
+  ]) {
+    link.props.onClick({ ...click, ...modifiers })
+  }
+  assert.deepEqual(actions, ['prevent-default', 'all-challenges'])
+})
+
+test('challenge browser renders combined filters, playable results, empty and retry states', () => {
+  const props = {
+    filters: {
+      name: 'password',
+      category: 'account',
+      difficulty: '2',
+      date: '2026-10-15',
+    },
+    viewModel: {
+      status: 'ready',
+      message: '1 challenge found',
+      challenges: [
+        {
+          slug: 'forgot-password-x3',
+          name: 'Forgot Password x3',
+          categoryLabel: 'Account Help',
+          difficultyLabel: 'Difficulty 2 of 5',
+          dateLabel: 'Thursday, October 15, 2026',
+        },
+      ],
+    },
+    onChangeFilter() {},
+    onSubmit() {},
+    onClear() {},
+    onRetry() {},
+    onOpenChallenge() {},
+  }
+  const render = (viewModel = props.viewModel) =>
+    renderToStaticMarkup(
+      createElement(ChallengeBrowser, { ...props, viewModel }),
+    )
+  const ready = render()
+  assert.match(ready, /value="password"/)
+  assert.match(ready, /value="account" selected=""/)
+  assert.match(ready, /value="2" selected=""/)
+  assert.match(ready, /value="2026-10-15"/)
+  assert.match(ready, /1 challenge found/)
+  assert.match(ready, /Difficulty 2 of 5/)
+  assert.match(ready, /aria-label="Play Forgot Password x3"/)
+  assert.match(ready, /Clear filters/)
+  assert.doesNotMatch(ready, /Retry search/)
+  const refreshing = render({
+    ...props.viewModel,
+    status: 'loading',
+    message: 'Updating challenges…',
+  })
+  assert.match(refreshing, /aria-busy="true"/)
+  assert.match(refreshing, /Play Forgot Password x3/)
+  const empty = render({
+    status: 'ready',
+    message: 'No challenges found.',
+    challenges: [],
+  })
+  assert.match(empty, /No challenges found/)
+  assert.doesNotMatch(empty, /Play challenge/)
+  const failed = render({
+    status: 'error',
+    message: 'Backend unavailable',
+    challenges: [],
+  })
+  assert.match(failed, /Backend unavailable/)
+  assert.match(failed, /Retry search/)
+  assert.doesNotMatch(failed, /Play challenge/)
+})
+
+test('challenge browser forwards form actions and opens the selected result slug', () => {
+  const actions = []
+  const tree = ChallengeBrowser({
+    filters: { name: '', category: '', date: '', difficulty: '' },
+    viewModel: {
+      status: 'ready',
+      message: '1 challenge found',
+      challenges: [{ slug: 'selected-challenge', name: 'Selected challenge' }],
+    },
+    onChangeFilter: (key, value) => actions.push([key, value]),
+    onSubmit: () => actions.push('submit'),
+    onClear: () => actions.push('clear'),
+    onOpenChallenge: (slug) => actions.push(['open', slug]),
+    onRetry() {},
+  })
+  const nodes = []
+  const visit = (node) => {
+    if (Array.isArray(node)) return node.forEach(visit)
+    if (!node || typeof node !== 'object') return
+    nodes.push(node)
+    visit(node.props?.children)
+  }
+  visit(tree)
+  for (const [key, value] of Object.entries({
+    name: 'password',
+    category: 'account',
+    difficulty: '2',
+    date: '2026-10-15',
+  })) {
+    nodes
+      .find((node) => node.props?.name === key)
+      .props.onChange({ target: { value } })
+  }
+  nodes
+    .find((node) => node.type === 'form')
+    .props.onSubmit({
+      preventDefault: () => actions.push('prevent-default'),
+    })
+  nodes
+    .find(
+      (node) => node.props?.onClick && node.props.children === 'Clear filters',
+    )
+    .props.onClick()
+  nodes
+    .find((node) => node.props?.['aria-label'] === 'Play Selected challenge')
+    .props.onClick()
+  assert.deepEqual(actions, [
+    ['name', 'password'],
+    ['category', 'account'],
+    ['difficulty', '2'],
+    ['date', '2026-10-15'],
+    'prevent-default',
+    'submit',
+    'clear',
+    ['open', 'selected-challenge'],
+  ])
 })
 
 test('signed-in headers render catalog avatars in compact and full layouts', () => {
@@ -120,6 +300,42 @@ test('signed-in headers render catalog avatars in compact and full layouts', () 
     createElement(Header, { compact: true, user: null, onHome() {} }),
   )
   assert.doesNotMatch(guest, /<img[^>]+users\/avatars/)
+})
+
+test('all challenges shows the signed-in catalog avatar alongside its navigation', () => {
+  const avatar = {
+    id: 'winter',
+    label: 'Winter Leaf',
+    assetUrl: '/static/users/avatars/winter.svg?v=1',
+  }
+  const html = renderToStaticMarkup(
+    createElement(ChallengesPage, {
+      user: {
+        id: 7,
+        username: 'ada',
+        email: 'ada@example.com',
+        avatar: 'winter',
+      },
+      accountLoading: false,
+      avatarCatalog: {
+        status: 'ready',
+        version: '1',
+        defaultAvatarId: 'summer',
+        avatars: [avatar],
+        byId: { winter: avatar },
+        fallback: { id: null, label: 'Default', assetUrl: null },
+        message: '',
+      },
+      onAccount() {},
+      onHome() {},
+      onChallenges() {},
+      onOpenChallenge() {},
+    }),
+  )
+  assert.match(html, /src="\/static\/users\/avatars\/winter\.svg\?v=1"/)
+  assert.match(html, /href="\/challenges"[^>]*aria-current="page"/)
+  assert.match(html, /role="search"/)
+  assert.match(html, /All Challenges/)
 })
 
 test('account details render the catalog avatar instead of an emoji', () => {
