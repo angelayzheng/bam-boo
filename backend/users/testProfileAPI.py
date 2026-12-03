@@ -41,7 +41,7 @@ class UserByUsernameApiTests(TestCase):
                 "name": "Ada Lovelace",
                 "team": "alpha-team",
                 "login_days": ["2026-10-10", "2026-10-12"],
-                "avatar": "fox",
+                "avatar": "summer",
                 "challenge_days": [],
             },
         )
@@ -65,7 +65,7 @@ class UserByUsernameApiTests(TestCase):
                     self.url,
                     data={
                         "name": "Ada Lovelace",
-                        "avatar": "owl",
+                        "avatar": "spring",
                     },
                     content_type="application/json",
                 )
@@ -73,7 +73,7 @@ class UserByUsernameApiTests(TestCase):
         self.user.profile.refresh_from_db()
         self.assertEqual(self.user.first_name, "")
         self.assertEqual(self.user.email, "")
-        self.assertEqual(self.user.profile.avatar, "fox")
+        self.assertEqual(self.user.profile.avatar, "summer")
 
     def test_partial_updates_clear_team_and_email_without_changing_progress(self):
         team = Group.objects.create(name="Alpha team")
@@ -86,7 +86,7 @@ class UserByUsernameApiTests(TestCase):
         self.user.save()
         self.client.force_login(self.user)
         response = self.client.post(
-            self.url, data={"avatar": "owl"}, content_type="application/json"
+            self.url, data={"avatar": "spring"}, content_type="application/json"
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["team"], "alpha-team")
@@ -123,7 +123,7 @@ class UserByUsernameApiTests(TestCase):
     def test_valid_updates_require_authentication_and_ownership(self):
         def post(url):
             return self.client.post(
-                url, data={"avatar": "owl"}, content_type="application/json"
+                url, data={"avatar": "spring"}, content_type="application/json"
             )
 
         self.assertEqual(post("/api/users/missing/").status_code, 401)
@@ -138,7 +138,7 @@ class UserByUsernameApiTests(TestCase):
         token = anonymous.get("/api/users/auth/csrf/").json()["csrfToken"]
         response = anonymous.post(
             self.url,
-            data=json.dumps({"avatar": "owl"}),
+            data=json.dumps({"avatar": "spring"}),
             content_type="application/json",
             HTTP_X_CSRFTOKEN=token,
         )
@@ -149,7 +149,7 @@ class UserByUsernameApiTests(TestCase):
         token = other_client.get("/api/users/auth/csrf/").json()["csrfToken"]
         response = other_client.post(
             self.url,
-            data=json.dumps({"avatar": "owl"}),
+            data=json.dumps({"avatar": "spring"}),
             content_type="application/json",
             HTTP_X_CSRFTOKEN=token,
         )
@@ -159,12 +159,12 @@ class UserByUsernameApiTests(TestCase):
         owner_client.force_login(self.user)
         response = owner_client.post(
             self.url,
-            data=json.dumps({"avatar": "owl"}),
+            data=json.dumps({"avatar": "spring"}),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 403)
         self.user.profile.refresh_from_db()
-        self.assertEqual(self.user.profile.avatar, "fox")
+        self.assertEqual(self.user.profile.avatar, "summer")
 
     def test_owner_can_update_account_details_without_changing_progress(self):
         team = Group.objects.create(name="Alpha team")
@@ -180,7 +180,7 @@ class UserByUsernameApiTests(TestCase):
                 "slug": "ada",
                 "name": " Ada Lovelace ",
                 "team": "alpha-team",
-                "avatar": "owl",
+                "avatar": "spring",
                 "email": "ada@example.com",
             },
             content_type="application/json",
@@ -195,7 +195,7 @@ class UserByUsernameApiTests(TestCase):
                 "name": "Ada Lovelace",
                 "team": "alpha-team",
                 "login_days": ["2026-10-10"],
-                "avatar": "owl",
+                "avatar": "spring",
                 "challenge_days": [],
             },
         )
@@ -209,6 +209,9 @@ class UserByUsernameApiTests(TestCase):
         self.assertEqual(
             self.client.get("/api/users/auth/me/").json()["user"]["email"],
             "ada@example.com",
+        )
+        self.assertEqual(
+            self.client.get("/api/users/auth/me/").json()["user"]["avatar"], "spring"
         )
 
     def test_post_rejects_invalid_payloads_and_methods(self):
@@ -224,7 +227,7 @@ class UserByUsernameApiTests(TestCase):
                 "application/json",
             ),
             ('{"total_score": 100}', "application/json"),
-            ('{"avatar": "owl"}', "text/plain"),
+            ('{"avatar": "spring"}', "text/plain"),
         )
         for body, content_type in cases:
             with self.subTest(body=body, content_type=content_type):

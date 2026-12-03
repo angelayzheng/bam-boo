@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Autumn maple leaf">
+  <circle cx="32" cy="32" r="32" fill="#FCEADB"/>
+  <g transform="rotate(-10 32 32)">
+    <path d="M32 50 V59" stroke="#A6501C" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M32 8 L36 18 L42 14 L41 24 L52 20 L47 30 L54 33 L44 38 L46 44 L35 41 L33 51 L31 51 L29 41 L18 44 L20 38 L10 33 L17 30 L12 20 L23 24 L22 14 L28 18 Z" fill="#E8833A" stroke="#E8833A" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M32 49 V14 M32 38 L48 23 M32 38 L16 23 M32 40 L49 34 M32 40 L15 34" stroke="#A6501C" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

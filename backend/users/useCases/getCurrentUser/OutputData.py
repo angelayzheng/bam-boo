@@ -6,3 +6,4 @@ class GetCurrentUserOutputData:
     user_id: int
     username: str
     email: str
+    avatar: str

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Wilted leaf">
+  <circle cx="32" cy="32" r="32" fill="#F2EAE0"/>
+  <path d="M14 13 C17 14 20 16 22 19" stroke="#7A5A3A" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <path d="M22 19 C43.6 17.8 53.7 37 39 56 C26.3 43 22.4 36.2 22 19 Z" fill="#A88058"/>
+  <path d="M22 19 C33 27 40 40 39 56" stroke="#6E4E30" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  <path d="M29.4 25.9 L35.4 26.4 M29.4 25.9 L28.9 31.9 M35 34.5 L40.7 36.5 M35 34.5 L33 40.2 M38.3 44.6 L43.3 48 M38.3 44.6 L34.9 49.6" stroke="#6E4E30" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+</svg>

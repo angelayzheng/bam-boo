@@ -49,11 +49,18 @@ class CurrentAccountGateway(Protocol):
     def current_account(self) -> GetCurrentUserOutputData | None: ...
 
 
+class AvatarAssetUrlResolver(Protocol):
+    def avatar_url(self, avatar_id: str, *, version: str) -> str: ...
+
+    def fallback_url(self, *, version: str) -> str: ...
+
+
 @dataclass(frozen=True, slots=True)
 class AuthenticatedAccount:
     user_id: int
     username: str
     email: str
+    avatar: str
 
 
 @dataclass(frozen=True, slots=True)

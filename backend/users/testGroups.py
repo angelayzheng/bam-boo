@@ -75,7 +75,9 @@ class SignupGroupTests(TestCase):
     def test_group_stays_out_of_other_response_schemas(self):
         response = self.signup(group_id=self.alpha.pk)
         user = User.objects.get(username="ada")
-        self.assertEqual(set(response.json()["user"]), {"id", "username", "email"})
+        self.assertEqual(
+            set(response.json()["user"]), {"id", "username", "email", "avatar"}
+        )
         self.assertNotIn("group", self.client.get("/api/users/auth/me/").json()["user"])
         profile = self.client.get(f"/api/users/{user.pk}/profile/").json()
         self.assertNotIn("group", profile)

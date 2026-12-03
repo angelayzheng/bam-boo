@@ -45,7 +45,7 @@ test('leaderboard loads ranked entries', async (t) => {
         {
           user_id: 2,
           username: 'kenny',
-          avatar: 'fox',
+          avatar: 'summer',
           total_score: 9,
         },
       ],
@@ -56,7 +56,7 @@ test('leaderboard loads ranked entries', async (t) => {
     new AbortController().signal,
   )
   assert.deepEqual(entries, [
-    { userId: 2, username: 'kenny', avatar: 'fox', totalScore: 9 },
+    { userId: 2, username: 'kenny', avatar: 'summer', totalScore: 9 },
   ])
 })
 

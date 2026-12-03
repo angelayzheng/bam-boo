@@ -39,6 +39,7 @@ urlpatterns = [
     path("api/health/", health_check, name="health-check"),
     path("api/challenges/", include("challenges.urls")),
     path("api/attempts/", include("play.urls")),
+    path("api/avatars/", include("users.avatarUrls")),
     path("api/users/", include("users.urls")),
     path("admin/", admin.site.urls),
     path("api/calendar/", calendar_view, name="calendar"),

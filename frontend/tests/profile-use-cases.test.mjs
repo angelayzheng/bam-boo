@@ -13,7 +13,7 @@ const summary = (slug, name, challengeDate) => ({
 const profile = {
   userId: 7,
   username: 'ada',
-  avatar: 'fox',
+  avatar: 'summer',
   totalScore: 3,
   completedChallenges: 1,
   scores: { demo: 3 },

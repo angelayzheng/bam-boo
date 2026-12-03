@@ -1,11 +1,14 @@
 import type { MouseEvent } from 'react'
 import { FlameIcon } from './icons'
+import Avatar from './avatar'
 import logo from '../assets/bamboo-logo-inline.svg'
 import type { AuthUser } from '../entities/types'
+import type { AvatarViewModel } from '../viewModels/avatarViewModel'
 
 interface HeaderProps {
   compact?: boolean
   user?: AuthUser | null
+  avatar?: AvatarViewModel
   accountLoading?: boolean
   onAccount?: () => void
   onHome?: () => void
@@ -29,6 +32,7 @@ const navLink =
 export default function Header({
   compact = false,
   user,
+  avatar,
   accountLoading = false,
   onAccount,
   onHome,
@@ -62,38 +66,52 @@ export default function Header({
             </nav>
           )}
         </div>
-        {!compact &&
-          (accountLoading ? (
-            <span role="status" className="text-base text-black/60">
-              Checking account…
-            </span>
-          ) : (
-            <div className="flex items-center gap-4 sm:gap-5">
-              {user && (
-                <div className="text-orange flex items-center gap-1 text-lg font-bold">
-                  <FlameIcon className="size-5" />
-                  <span>{streak ?? 0}</span>
-                </div>
+        {compact ? (
+          user &&
+          avatar && (
+            <a
+              href="/profile"
+              onClick={navigate(onAccount)}
+              aria-label={`${user.username} profile`}
+              className="focus-visible:outline-green-dark rounded-full transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              <Avatar
+                avatar={avatar}
+                className="size-9 rounded-full"
+                decorative
+              />
+            </a>
+          )
+        ) : accountLoading ? (
+          <span role="status" className="text-base text-black/60">
+            Checking account…
+          </span>
+        ) : (
+          <div className="flex items-center gap-4 sm:gap-5">
+            {user && (
+              <div className="text-orange flex items-center gap-1 text-lg font-bold">
+                <FlameIcon className="size-5" />
+                <span>{streak ?? 0}</span>
+              </div>
+            )}
+            <a
+              href={user ? '/profile' : '/login'}
+              onClick={navigate(onAccount)}
+              className="focus-visible:outline-green-dark hover:bg-green-pale/50 flex min-w-0 items-center gap-2 rounded-xl px-2 py-1 text-lg font-bold text-black transition focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              {user && avatar && (
+                <Avatar
+                  avatar={avatar}
+                  className="size-8 rounded-full"
+                  decorative
+                />
               )}
-              <a
-                href={user ? '/profile' : '/login'}
-                onClick={navigate(onAccount)}
-                className="focus-visible:outline-green-dark hover:bg-green-pale/50 flex min-w-0 items-center gap-2 rounded-xl px-2 py-1 text-lg font-bold text-black transition focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                {user && (
-                  <span
-                    aria-hidden="true"
-                    className="bg-green-light grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold text-black"
-                  >
-                    {user.username.slice(0, 2).toUpperCase()}
-                  </span>
-                )}
-                <span className="max-w-36 truncate">
-                  {user ? user.username : 'Log in'}
-                </span>
-              </a>
-            </div>
-          ))}
+              <span className="max-w-36 truncate">
+                {user ? user.username : 'Log in'}
+              </span>
+            </a>
+          </div>
+        )}
       </div>
     </header>
   )
