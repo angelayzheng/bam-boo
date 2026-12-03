@@ -18,6 +18,19 @@ from challenges.management.commands.seed_challenge_titles import TITLES_PATH
 from challenges.models import Challenge
 from challenges.testSupport import MediaTestCase, challenge_manifest, write_package
 
+NOVEMBER = [date(2026, 11, 1) + timedelta(days=index) for index in range(30)]
+
+
+def call_with_entries(entries, *args):
+    with TemporaryDirectory() as root:
+        path = Path(root) / "challenge_titles.json"
+        path.write_text(json.dumps(entries), encoding="utf-8")
+        with patch(
+            "challenges.management.commands.seed_challenge_titles.TITLES_PATH",
+            path,
+        ):
+            call_command("seed_challenge_titles", *args, stdout=StringIO())
+
 
 class SeedChallengeTitlesTests(TestCase):
     def _entries(self):
@@ -27,6 +40,7 @@ class SeedChallengeTitlesTests(TestCase):
         entry = {
             "name": "Test Challenge",
             "slug": "test-challenge",
+            "challenge_date": "2026-11-01",
             "category": "account",
             "difficulty": 2,
             "tone": "calm",
@@ -35,35 +49,26 @@ class SeedChallengeTitlesTests(TestCase):
         entry.update(overrides)
         return entry
 
-    def _call_with_entries(self, entries):
-        with TemporaryDirectory() as root:
-            path = Path(root) / "challenge_titles.json"
-            path.write_text(json.dumps(entries), encoding="utf-8")
-            with patch(
-                "challenges.management.commands.seed_challenge_titles.TITLES_PATH",
-                path,
-            ):
-                call_command("seed_challenge_titles", stdout=StringIO())
-
     def test_title_backlog_has_thirty_unique_entries(self):
         entries = self._entries()
         self.assertEqual(len(entries), 30)
         self.assertEqual(len({entry["slug"] for entry in entries}), 30)
         self.assertEqual(len({entry["name"] for entry in entries}), 30)
 
-    def test_creates_placeholder_rows_with_consecutive_dates(self):
+    def test_title_backlog_covers_every_day_of_november_2026(self):
+        dates = [
+            date.fromisoformat(entry["challenge_date"]) for entry in self._entries()
+        ]
+        self.assertEqual(dates, NOVEMBER)
+
+    def test_creates_placeholder_rows_on_their_fixed_dates(self):
         entries = self._entries()
         call_command("seed_challenge_titles", stdout=StringIO())
 
         challenges = list(Challenge.objects.order_by("challenge_date"))
-        self.assertEqual(len(challenges), 30)
         self.assertEqual(
-            [challenge.challenge_date for challenge in challenges],
-            [date(2027, 1, 1) + timedelta(days=index) for index in range(30)],
-        )
-        self.assertEqual(
-            {challenge.slug for challenge in challenges},
-            {entry["slug"] for entry in entries},
+            [(c.challenge_date, c.slug) for c in challenges],
+            [(date.fromisoformat(e["challenge_date"]), e["slug"]) for e in entries],
         )
         self.assertTrue(
             all(challenge.conversation_tree == {} for challenge in challenges)
@@ -75,71 +80,72 @@ class SeedChallengeTitlesTests(TestCase):
 
         self.assertEqual(Challenge.objects.count(), 30)
 
-    def test_skips_dates_used_by_other_challenges(self):
+    def test_date_used_by_another_challenge_aborts_without_writing(self):
         Challenge.objects.create(
             name="Existing Challenge",
             slug="existing-challenge",
-            challenge_date=date(2027, 1, 1),
+            challenge_date=date(2026, 11, 19),
             difficulty=1,
             category="account",
             tone="calm",
             required_action="Do the thing",
         )
 
-        call_command("seed_challenge_titles", stdout=StringIO())
+        with self.assertRaisesMessage(CommandError, "already used by"):
+            call_command("seed_challenge_titles", stdout=StringIO())
+        self.assertEqual(Challenge.objects.count(), 1)
 
-        dates = list(
-            Challenge.objects.order_by("challenge_date").values_list(
-                "challenge_date", flat=True
-            )
-        )
-        self.assertEqual(dates[:2], [date(2027, 1, 1), date(2027, 1, 2)])
-        self.assertEqual(Challenge.objects.count(), 31)
-
-    def test_start_date_is_respected_and_dry_run_writes_nothing(self):
-        call_command(
-            "seed_challenge_titles",
-            "--start-date",
-            "2030-06-01",
-            "--dry-run",
-            stdout=StringIO(),
-        )
+    def test_dry_run_writes_nothing(self):
+        call_command("seed_challenge_titles", "--dry-run", stdout=StringIO())
         self.assertEqual(Challenge.objects.count(), 0)
-
-        call_command(
-            "seed_challenge_titles",
-            "--start-date",
-            "2030-06-01",
-            stdout=StringIO(),
-        )
-        first = Challenge.objects.order_by("challenge_date").first()
-        self.assertEqual(first.challenge_date, date(2030, 6, 1))
 
     def test_missing_required_field_is_rejected(self):
         entry = self._entry()
         del entry["tone"]
         with self.assertRaisesMessage(CommandError, "missing: tone"):
-            self._call_with_entries([entry])
+            call_with_entries([entry])
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_missing_challenge_date_is_rejected(self):
+        entry = self._entry()
+        del entry["challenge_date"]
+        with self.assertRaisesMessage(CommandError, "missing: challenge_date"):
+            call_with_entries([entry])
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_malformed_challenge_date_is_rejected(self):
+        with self.assertRaisesMessage(CommandError, "must be an ISO date"):
+            call_with_entries([self._entry(challenge_date="Nov 1")])
         self.assertEqual(Challenge.objects.count(), 0)
 
     def test_unsupported_category_is_rejected(self):
         with self.assertRaisesMessage(CommandError, "category must be one of"):
-            self._call_with_entries([self._entry(category="invalid")])
+            call_with_entries([self._entry(category="invalid")])
         self.assertEqual(Challenge.objects.count(), 0)
 
     def test_out_of_range_difficulty_is_rejected(self):
         with self.assertRaisesMessage(
             CommandError, "difficulty must be an integer from 1 to 5"
         ):
-            self._call_with_entries([self._entry(difficulty=6)])
+            call_with_entries([self._entry(difficulty=6)])
         self.assertEqual(Challenge.objects.count(), 0)
 
     def test_duplicate_slugs_are_rejected(self):
         with self.assertRaisesMessage(CommandError, "duplicate slug"):
-            self._call_with_entries(
+            call_with_entries(
                 [
                     self._entry(name="First Challenge"),
-                    self._entry(name="Second Challenge"),
+                    self._entry(name="Second Challenge", challenge_date="2026-11-02"),
+                ]
+            )
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_duplicate_dates_are_rejected(self):
+        with self.assertRaisesMessage(CommandError, "duplicate challenge_date"):
+            call_with_entries(
+                [
+                    self._entry(name="First Challenge", slug="first"),
+                    self._entry(name="Second Challenge", slug="second"),
                 ]
             )
         self.assertEqual(Challenge.objects.count(), 0)
@@ -155,10 +161,14 @@ class SeedChallengeTitlesTests(TestCase):
             required_action="Do the thing",
         )
         with self.assertRaisesMessage(CommandError, "already used"):
-            self._call_with_entries(
+            call_with_entries(
                 [
                     self._entry(name="First New", slug="first-new"),
-                    self._entry(name="Already Used", slug="second-new"),
+                    self._entry(
+                        name="Already Used",
+                        slug="second-new",
+                        challenge_date="2026-11-02",
+                    ),
                 ]
             )
         self.assertEqual(Challenge.objects.count(), 1)
@@ -173,23 +183,27 @@ class SeedChallengeTitlesTests(TestCase):
 
         with patch.object(Challenge, "save", save_until_second):
             with self.assertRaisesMessage(CommandError, "Simulated failure"):
-                self._call_with_entries(
+                call_with_entries(
                     [
                         self._entry(name="First New", slug="first-new"),
-                        self._entry(name="Second New", slug="second-new"),
+                        self._entry(
+                            name="Second New",
+                            slug="second-new",
+                            challenge_date="2026-11-02",
+                        ),
                     ]
                 )
         self.assertEqual(Challenge.objects.count(), 0)
 
 
 class PlaceholderVisibilityTests(TestCase):
-    def test_seeded_placeholders_are_hidden_from_calendar_and_date_lookup(self):
+    def test_seeded_titles_show_on_the_calendar_but_not_as_playable(self):
         call_command("seed_challenge_titles", stdout=StringIO())
 
-        self.assertEqual(
-            DjangoBrowseChallengesDataAccess().challenges_in_month(2027, 1), []
-        )
-        self.assertIsNone(DjangoChallengeRepository().get_by_date(date(2027, 1, 1)))
+        records = DjangoBrowseChallengesDataAccess().challenges_in_month(2026, 11)
+        self.assertEqual(len(records), 30)
+        self.assertTrue(all(not record.playable for record in records))
+        self.assertIsNone(DjangoChallengeRepository().get_by_date(date(2026, 11, 1)))
 
 
 class SeedThenImportTests(MediaTestCase):
@@ -205,25 +219,14 @@ class SeedThenImportTests(MediaTestCase):
             for key in (
                 "name",
                 "slug",
+                "challenge_date",
                 "category",
                 "difficulty",
                 "tone",
                 "required_action",
             )
         }
-        with TemporaryDirectory() as root:
-            path = Path(root) / "challenge_titles.json"
-            path.write_text(json.dumps([entry]), encoding="utf-8")
-            with patch(
-                "challenges.management.commands.seed_challenge_titles.TITLES_PATH",
-                path,
-            ):
-                call_command(
-                    "seed_challenge_titles",
-                    "--start-date",
-                    "2027-01-01",
-                    stdout=StringIO(),
-                )
+        call_with_entries([entry])
 
         placeholder = Challenge.objects.get(slug="account-locked")
         self.assertEqual(placeholder.conversation_tree, {})

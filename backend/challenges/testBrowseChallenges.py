@@ -183,7 +183,7 @@ class CalendarEndpointTests(DjangoTestCase):
         )
         self.assertEqual(self.day(response, "2026-10-01")["status"], "none")
 
-    def test_metadata_only_placeholder_is_hidden_from_the_calendar(self):
+    def test_metadata_only_placeholder_shows_as_coming_soon(self):
         make_challenge(
             name="Placeholder",
             slug="placeholder",
@@ -195,7 +195,8 @@ class CalendarEndpointTests(DjangoTestCase):
 
         day = self.day(response, "2026-10-07")
         self.assertEqual(
-            (day["status"], day["slug"], day["name"]), ("none", None, None)
+            (day["status"], day["slug"], day["name"]),
+            ("coming_soon", "placeholder", "Placeholder"),
         )
 
     def test_authenticated_user_sees_their_scores(self):

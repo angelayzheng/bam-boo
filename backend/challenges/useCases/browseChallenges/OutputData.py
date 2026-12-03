@@ -12,7 +12,7 @@ from datetime import date
 @dataclass(frozen=True)
 class CalendarDay:
     date: date
-    status: str  # "completed", "missed", "available", "upcoming", "none"
+    status: str  # "completed", "missed", "available", "upcoming", "none", "coming_soon"
     stars: int | None
     slug: str | None
     name: str | None

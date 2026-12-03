@@ -64,6 +64,8 @@ class BrowseChallengesInteractor(BrowseChallengesInputBoundary):
             record = by_date.get(day)
             if record is None:
                 days.append(self._day(day, "none", None, None))
+            elif not record.playable:
+                days.append(self._day(day, "coming_soon", None, record))
             elif record.id in scores:
                 days.append(self._day(day, "completed", scores[record.id], record))
             elif day == today:

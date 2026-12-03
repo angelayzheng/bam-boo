@@ -16,7 +16,7 @@ class DjangoBrowseChallengesDataAccess(BrowseChallengesDataAccessInterface):
     def challenges_in_month(self, year, month):
         rows = challenge_models.Challenge.objects.filter(
             challenge_date__year=year, challenge_date__month=month
-        ).exclude(conversation_tree={})
+        )
         return [
             ChallengeRecord(
                 id=row.id,
@@ -25,6 +25,7 @@ class DjangoBrowseChallengesDataAccess(BrowseChallengesDataAccessInterface):
                 difficulty=row.difficulty,
                 category=row.category,
                 challenge_date=row.challenge_date,
+                playable=bool(row.conversation_tree),
             )
             for row in rows
         ]

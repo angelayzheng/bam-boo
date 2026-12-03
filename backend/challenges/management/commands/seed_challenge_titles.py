@@ -1,7 +1,7 @@
 """Create metadata-only challenge placeholders from the title backlog."""
 
 import json
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 from django.core.exceptions import ValidationError
@@ -14,10 +14,10 @@ from challenges.models import Challenge, ChallengeCategory
 TITLES_PATH = (
     Path(__file__).resolve().parents[2] / "source_data" / "challenge_titles.json"
 )
-DEFAULT_START_DATE = date(2027, 1, 1)
 REQUIRED_FIELDS = (
     "name",
     "slug",
+    "challenge_date",
     "category",
     "difficulty",
     "tone",
@@ -28,20 +28,11 @@ REQUIRED_FIELDS = (
 class Command(BaseCommand):
     help = (
         "Create metadata-only challenge rows from "
-        "source_data/challenge_titles.json, assigning each new row the next free "
-        "day on or after --start-date."
+        "source_data/challenge_titles.json on the challenge_date fixed in each "
+        "entry. Existing slugs are skipped."
     )
 
     def add_arguments(self, parser):
-        parser.add_argument(
-            "--start-date",
-            type=date.fromisoformat,
-            default=DEFAULT_START_DATE,
-            help=(
-                "First date to consider; each new challenge takes the next free "
-                f"day on or after it (default {DEFAULT_START_DATE.isoformat()})."
-            ),
-        )
         parser.add_argument(
             "--dry-run",
             action="store_true",
@@ -51,13 +42,12 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         entries = self._load_entries()
         dry_run = options["dry_run"]
-        cursor = options["start_date"]
         skipped = 0
         pending = []
 
         existing_slugs = set(Challenge.objects.values_list("slug", flat=True))
         existing_names = dict(Challenge.objects.values_list("name", "slug"))
-        reserved_dates = set(Challenge.objects.values_list("challenge_date", flat=True))
+        existing_dates = dict(Challenge.objects.values_list("challenge_date", "slug"))
 
         for entry in entries:
             slug = entry["slug"]
@@ -70,17 +60,22 @@ class Command(BaseCommand):
                     f"Challenge name {entry['name']!r} is already used by "
                     f"{name_owner!r}."
                 )
-            while cursor in reserved_dates:
-                cursor += timedelta(days=1)
-            pending.append((entry, cursor))
-            reserved_dates.add(cursor)
-            existing_slugs.add(slug)
-            cursor += timedelta(days=1)
+            challenge_date = entry["challenge_date"]
+            date_owner = existing_dates.get(challenge_date)
+            if date_owner is not None and date_owner != slug:
+                raise CommandError(
+                    f"{challenge_date.isoformat()} for {slug!r} is already used "
+                    f"by {date_owner!r}."
+                )
+            pending.append(entry)
 
         if pending and not dry_run:
             with transaction.atomic():
-                for entry, challenge_date in pending:
-                    self._create_challenge(entry, challenge_date)
+                for entry in pending:
+                    self._create_challenge(entry)
+
+        for entry in pending:
+            self.stdout.write(f"{entry['challenge_date'].isoformat()}  {entry['slug']}")
 
         created = len(pending)
         verb = "Would create" if dry_run else "Created"
@@ -92,15 +87,15 @@ class Command(BaseCommand):
         )
         if created and not dry_run:
             self.stdout.write(
-                "These rows have no conversation tree. Author and import their "
-                "packages before running validate_challenges."
+                "These rows have no conversation tree. The calendar shows them as "
+                "coming soon until their packages are imported."
             )
 
-    def _create_challenge(self, entry, challenge_date):
+    def _create_challenge(self, entry):
         challenge = Challenge(
             name=entry["name"],
             slug=entry["slug"],
-            challenge_date=challenge_date,
+            challenge_date=entry["challenge_date"],
             difficulty=entry["difficulty"],
             category=entry["category"],
             tone=entry["tone"],
@@ -125,11 +120,12 @@ class Command(BaseCommand):
 
         seen_names = set()
         seen_slugs = set()
+        seen_dates = set()
         for index, entry in enumerate(entries, start=1):
-            self._validate_entry(entry, index, seen_names, seen_slugs)
+            self._validate_entry(entry, index, seen_names, seen_slugs, seen_dates)
         return entries
 
-    def _validate_entry(self, entry, index, seen_names, seen_slugs):
+    def _validate_entry(self, entry, index, seen_names, seen_slugs, seen_dates):
         label = f"Entry {index}"
         if not isinstance(entry, dict):
             raise CommandError(f"{label} must be an object.")
@@ -144,6 +140,7 @@ class Command(BaseCommand):
 
         name = entry["name"]
         slug = entry["slug"]
+        raw_date = entry["challenge_date"]
         category = entry["category"]
         difficulty = entry["difficulty"]
         tone = entry["tone"]
@@ -161,6 +158,12 @@ class Command(BaseCommand):
             raise CommandError(f"{label}: invalid slug {slug!r}.") from exc
         if len(slug) > Challenge._meta.get_field("slug").max_length:
             raise CommandError(f"{label}: slug is too long.")
+        try:
+            challenge_date = date.fromisoformat(raw_date)
+        except (TypeError, ValueError) as exc:
+            raise CommandError(
+                f"{label}: challenge_date must be an ISO date (YYYY-MM-DD)."
+            ) from exc
         if category not in ChallengeCategory.values:
             choices = ", ".join(ChallengeCategory.values)
             raise CommandError(f"{label}: category must be one of {choices}.")
@@ -180,5 +183,11 @@ class Command(BaseCommand):
             raise CommandError(f"{label}: duplicate name {name!r}.")
         if slug in seen_slugs:
             raise CommandError(f"{label}: duplicate slug {slug!r}.")
+        if challenge_date in seen_dates:
+            raise CommandError(
+                f"{label}: duplicate challenge_date {challenge_date.isoformat()}."
+            )
         seen_names.add(name)
         seen_slugs.add(slug)
+        seen_dates.add(challenge_date)
+        entry["challenge_date"] = challenge_date
