@@ -82,6 +82,12 @@ class Command(BaseCommand):
                 for entry, challenge_date in pending:
                     self._create_challenge(entry, challenge_date)
 
+        if dry_run:
+            for entry, challenge_date in pending:
+                self.stdout.write(
+                    f"Would create {entry['slug']} on {challenge_date.isoformat()}."
+                )
+
         created = len(pending)
         verb = "Would create" if dry_run else "Created"
         self.stdout.write(

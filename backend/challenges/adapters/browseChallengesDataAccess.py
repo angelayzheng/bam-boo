@@ -14,9 +14,9 @@ from users.models import UserProfile
 
 class DjangoBrowseChallengesDataAccess(BrowseChallengesDataAccessInterface):
     def challenges_in_month(self, year, month):
-        rows = challenge_models.Challenge.objects.filter(
+        rows = challenge_models.Challenge.objects.published().filter(
             challenge_date__year=year, challenge_date__month=month
-        ).exclude(conversation_tree={})
+        )
         return [
             ChallengeRecord(
                 id=row.id,

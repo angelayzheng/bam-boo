@@ -35,7 +35,8 @@ class SeedChallengeTitlesTests(TestCase):
         entry.update(overrides)
         return entry
 
-    def _call_with_entries(self, entries):
+    def _call_with_entries(self, entries, *, dry_run=False):
+        stdout = StringIO()
         with TemporaryDirectory() as root:
             path = Path(root) / "challenge_titles.json"
             path.write_text(json.dumps(entries), encoding="utf-8")
@@ -43,7 +44,11 @@ class SeedChallengeTitlesTests(TestCase):
                 "challenges.management.commands.seed_challenge_titles.TITLES_PATH",
                 path,
             ):
-                call_command("seed_challenge_titles", stdout=StringIO())
+                args = ["seed_challenge_titles"]
+                if dry_run:
+                    args.append("--dry-run")
+                call_command(*args, stdout=stdout)
+        return stdout.getvalue()
 
     def test_title_backlog_has_thirty_unique_entries(self):
         entries = self._entries()
@@ -114,6 +119,19 @@ class SeedChallengeTitlesTests(TestCase):
         )
         first = Challenge.objects.order_by("challenge_date").first()
         self.assertEqual(first.challenge_date, date(2030, 6, 1))
+
+    def test_dry_run_reports_each_slug_and_assigned_date(self):
+        output = self._call_with_entries(
+            [
+                self._entry(name="First New", slug="first-new"),
+                self._entry(name="Second New", slug="second-new"),
+            ],
+            dry_run=True,
+        )
+
+        self.assertIn("Would create first-new on 2027-01-01.", output)
+        self.assertIn("Would create second-new on 2027-01-02.", output)
+        self.assertEqual(Challenge.objects.count(), 0)
 
     def test_missing_required_field_is_rejected(self):
         entry = self._entry()

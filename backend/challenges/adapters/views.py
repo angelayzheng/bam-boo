@@ -32,7 +32,7 @@ def _challenge_summary(challenge):
 
 
 def _filter_challenges(request):
-    challenges = Challenge.objects.all()
+    challenges = Challenge.objects.published()
     category = request.GET.get("category")
     if category:
         if category not in ChallengeCategory.values:
