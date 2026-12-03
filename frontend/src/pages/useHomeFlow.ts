@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { AuthUser } from '../entities/types'
 import type { ChallengeSummary } from '../entities/types'
-import { resolveCalendarMonth, shiftMonth } from '../entities/calendarEntry'
+import {
+  calendarToday,
+  resolveCalendarMonth,
+  shiftMonth,
+} from '../entities/calendarEntry'
 import type { CalendarMonth } from '../entities/calendarEntry'
-import { computeStreak, localIsoDate } from '../entities/loginStreak'
+import { computeStreak } from '../entities/loginStreak'
 import { leaderboardApi } from '../home/dataAccessInterface/leaderboardGatewayApi'
 import { profileApi } from '../home/dataAccessInterface/profileGatewayApi'
 import { challengeApi } from '../home/dataAccessInterface/challengeApi'
@@ -130,7 +134,7 @@ export function useHomeFlow({
         if (controller.signal.aborted) return
         setStreakState({
           username,
-          value: computeStreak(progress.loginDays, localIsoDate(new Date())),
+          value: computeStreak(progress.challengeDays, calendarToday()),
         })
       })
       .catch(() => {

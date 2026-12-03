@@ -110,10 +110,14 @@ function App() {
     window.scrollTo(0, 0)
   }
 
+  const openChallenge = (slug: string) => {
+    // Keep the last completion available while its score saves in the background.
+    navigate(challengePath(slug))
+  }
+
   const startChallenge = () => {
     if (!todayChallenge) return
-    // Keep the last completion available while its score saves in the background.
-    navigate(challengePath(todayChallenge.slug))
+    openChallenge(todayChallenge.slug)
   }
 
   const completeChallenge = (nextResult: ResultData) => {
@@ -228,6 +232,7 @@ function App() {
     }
     return (
       <ChallengePage
+        key={challengeRoute.slug}
         slug={challengeRoute.slug}
         user={user}
         avatarCatalog={avatarCatalog.viewModel}
@@ -268,6 +273,7 @@ function App() {
       progressVersion={progressVersion}
       notice={notice}
       onStart={startChallenge}
+      onOpenChallenge={openChallenge}
       onHome={() => navigate('/')}
       user={user}
       accountLoading={authLoading}

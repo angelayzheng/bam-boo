@@ -51,3 +51,15 @@ export function calendarToday(now: Date = new Date()): string {
     day: '2-digit',
   }).format(now) // en-CA formats as YYYY-MM-DD
 }
+
+// Days a learner can open: today's challenge, a missed one to catch up on,
+// or a finished one to replay.
+const PLAYABLE_STATUSES: readonly CalendarDayStatus[] = [
+  'available',
+  'missed',
+  'completed',
+]
+
+export function isPlayableStatus(status: CalendarDayStatus): boolean {
+  return PLAYABLE_STATUSES.includes(status)
+}

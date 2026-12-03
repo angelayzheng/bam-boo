@@ -16,6 +16,7 @@ interface HomePageProps {
   accountLoading: boolean
   avatarCatalog: AvatarCatalogViewModel
   onAccount: () => void
+  onOpenChallenge: (slug: string) => void
   notice?: ReactNode
 }
 
@@ -29,6 +30,7 @@ export default function HomePage({
   accountLoading,
   avatarCatalog,
   onAccount,
+  onOpenChallenge,
   notice,
 }: HomePageProps) {
   const {
@@ -63,6 +65,7 @@ export default function HomePage({
         calendar={calendarViewModel}
         leaderboard={leaderboardViewModel}
         onStart={onStart}
+        onSelectChallenge={onOpenChallenge}
         onPreviousMonth={previousMonth}
         onNextMonth={nextMonth}
       />

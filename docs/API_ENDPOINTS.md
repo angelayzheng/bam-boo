@@ -239,8 +239,13 @@ Returns the requested user's profile:
   "team": "<team slug or empty string>",
   "login_days": ["<YYYY-MM-DD>"],
   "avatar": "summer"
+  "challenge_days": ["<YYYY-MM-DD>"]
 }
 ```
+`challenge_days` lists the calendar days (America/Toronto) on which the user
+completed at least one challenge, sorted oldest first with no duplicates. It
+includes replays and catch-ups on the day they were completed. The home page
+streak is computed from this field, not from `login_days`.
 
 Selectable avatar values come from `GET /api/avatars/`. Public profile responses
 never include email; the account owner reads it through
@@ -252,9 +257,9 @@ Updates the signed-in user's own account details. The request accepts any subset
 of `name`, `team`, `avatar`, and `email`, all strings. Avatar IDs must come from
 `GET /api/avatars/`. Empty email/team clears the field; omitted fields are
 preserved. `slug`, if supplied, must match the URL.
-`challenge_scores`, `total_score`, and `login_days` are read-only: each is rejected
-with 400, including unchanged values. Scores are written through completed-run
-recording, and login history cannot be supplied by a profile client.
+`challenge_scores`, `total_score`, `login_days`, and `challenge_days` are read-only:
+each is rejected with 400, including unchanged values. Scores are written through
+completed-run recording, and login history cannot be supplied by a profile client.
 
 The successful response is the public profile object above and omits email even
 when email was updated. Malformed bodies, unknown fields, and invalid types
