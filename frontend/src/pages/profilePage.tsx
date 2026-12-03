@@ -19,6 +19,7 @@ interface ProfilePageProps {
   onHome: () => void
   onChallenge?: () => void
   onChallenges: () => void
+  onLeaderboard?: () => void
   notice?: ReactNode
   progressVersion?: number
 }
@@ -34,6 +35,7 @@ export default function ProfilePage({
   onHome,
   onChallenge,
   onChallenges,
+  onLeaderboard,
   notice,
   progressVersion = 0,
 }: ProfilePageProps) {
@@ -63,6 +65,7 @@ export default function ProfilePage({
         onHome={onHome}
         onChallenge={onChallenge}
         onChallenges={onChallenges}
+        onLeaderboard={onLeaderboard}
       />
       <main className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
         {notice}

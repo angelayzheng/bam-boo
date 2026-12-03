@@ -14,6 +14,7 @@ interface ChallengesPageProps {
   onHome: () => void
   onChallenge?: () => void
   onChallenges: () => void
+  onLeaderboard?: () => void
   onOpenChallenge: (slug: string) => void
   notice?: ReactNode
 }
@@ -26,6 +27,7 @@ export default function ChallengesPage({
   onHome,
   onChallenge,
   onChallenges,
+  onLeaderboard,
   onOpenChallenge,
   notice,
 }: ChallengesPageProps) {
@@ -44,6 +46,7 @@ export default function ChallengesPage({
         onHome={onHome}
         onChallenge={onChallenge}
         onChallenges={onChallenges}
+        onLeaderboard={onLeaderboard}
         activePage="challenges"
       />
       <main className="mx-auto max-w-7xl min-w-0 px-5 py-8 sm:px-8">

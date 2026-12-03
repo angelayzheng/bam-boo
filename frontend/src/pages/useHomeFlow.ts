@@ -8,7 +8,6 @@ import {
 } from '../entities/calendarEntry'
 import type { CalendarMonth } from '../entities/calendarEntry'
 import { computeStreak } from '../entities/loginStreak'
-import { leaderboardApi } from '../home/dataAccessInterface/leaderboardGatewayApi'
 import { profileApi } from '../home/dataAccessInterface/profileGatewayApi'
 import { challengeApi } from '../home/dataAccessInterface/challengeApi'
 
@@ -20,7 +19,6 @@ import type {
 import {
   homeReferenceDate,
   initialCalendarViewModel,
-  initialLeaderboardViewModel,
   toCalendarViewModelFromEntries,
   toHomeChallengeViewModel,
 } from '../home/viewModels/homeViewModel'
@@ -28,9 +26,7 @@ import type { BrowseChallengesInputBoundary } from '../home/useCases/browseChall
 import { BrowseChallengesInteractor } from '../home/useCases/browseChallenges/browseChallengesInteractor'
 import type { BrowseResult } from '../home/useCases/browseChallenges/browseChallengesPresenter'
 import { BrowseChallengesPresenter } from '../home/useCases/browseChallenges/browseChallengesPresenter'
-import type { LoadLeaderboardInputBoundary } from '../home/useCases/loadLeaderboard/loadLeaderboardBoundaries'
-import { LoadLeaderboardInteractor } from '../home/useCases/loadLeaderboard/loadLeaderboardInteractor'
-import { LoadLeaderboardPresenter } from '../home/useCases/loadLeaderboard/loadLeaderboardPresenter'
+import { useLeaderboardFlow } from './useLeaderboardFlow'
 import type { LoadTodayChallengeInputBoundary } from '../home/useCases/loadTodayChallenge/loadTodayChallengeBoundaries'
 import { LoadTodayChallengeInteractor } from '../home/useCases/loadTodayChallenge/loadTodayChallengeInteractor'
 import { LoadTodayChallengePresenter } from '../home/useCases/loadTodayChallenge/loadTodayChallengePresenter'
@@ -38,7 +34,6 @@ import { LoadTodayChallengePresenter } from '../home/useCases/loadTodayChallenge
 interface HomeUseCasePorts {
   today: LoadTodayChallengeInputBoundary
   browse: BrowseChallengesInputBoundary
-  leaderboard: LoadLeaderboardInputBoundary
 }
 
 interface UseHomeFlowArgs {
@@ -78,8 +73,9 @@ export function useHomeFlow({
 
   // Derived: a streak loaded for someone else, or before logging out, never shows.
   const streak = streakState.username === username ? streakState.value : 0
-  const [leaderboardViewModel, setLeaderboardViewModel] = useState(
-    initialLeaderboardViewModel,
+  const { viewModel: leaderboardViewModel } = useLeaderboardFlow(
+    user?.id ?? null,
+    progressVersion,
   )
 
   const calendarViewModel = useMemo(
@@ -106,12 +102,7 @@ export function useHomeFlow({
         challengeApi,
         new BrowseChallengesPresenter(setBrowseResult),
       )
-    const leaderboard: LoadLeaderboardInputBoundary =
-      new LoadLeaderboardInteractor(
-        leaderboardApi,
-        new LoadLeaderboardPresenter(setLeaderboardViewModel),
-      )
-    return { today, browse, leaderboard }
+    return { today, browse }
   }, [])
 
   useEffect(() => {
@@ -142,15 +133,6 @@ export function useHomeFlow({
       })
     return () => controller.abort()
   }, [username, progressVersion])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    void useCases.leaderboard.execute({
-      currentUserId: user?.id ?? null,
-      signal: controller.signal,
-    })
-    return () => controller.abort()
-  }, [useCases, user?.id, progressVersion])
 
   return {
     challengeViewModel,
