@@ -4,6 +4,7 @@ import {
   calendarToday,
   resolveCalendarMonth,
   shiftMonth,
+  isPlayableStatus,
 } from '../src/entities/calendarEntry.ts'
 import { BrowseChallengesInteractor } from '../src/home/useCases/browseChallenges/browseChallengesInteractor.ts'
 import { BrowseChallengesPresenter } from '../src/home/useCases/browseChallenges/browseChallengesPresenter.ts'
@@ -203,4 +204,13 @@ test('the calendar follows the challenge date until the user navigates', () => {
 test('calendarToday uses the calendar time zone, not the runtime one', () => {
   // 03:30 UTC on Oct 16 is still 23:30 on Oct 15 in Toronto (EDT).
   assert.equal(calendarToday(new Date('2026-10-16T03:30:00Z')), '2026-10-15')
+})
+
+test('only today, missed, and completed days are playable', () => {
+  for (const status of ['available', 'missed', 'completed']) {
+    assert.equal(isPlayableStatus(status), true, status)
+  }
+  for (const status of ['upcoming', 'none']) {
+    assert.equal(isPlayableStatus(status), false, status)
+  }
 })

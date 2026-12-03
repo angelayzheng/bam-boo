@@ -4,7 +4,10 @@ from unittest.mock import patch
 from django.contrib.auth.models import Group, User
 from django.test import Client, TestCase
 
-from users.models import UserProfile
+from users.models import ChallengeAttempt, UserProfile
+from challenges.testSupport import make_challenge
+
+from datetime import datetime, timezone
 
 
 class UserByUsernameApiTests(TestCase):
@@ -39,6 +42,7 @@ class UserByUsernameApiTests(TestCase):
                 "team": "alpha-team",
                 "login_days": ["2026-10-10", "2026-10-12"],
                 "avatar": "fox",
+                "challenge_days": [],
             },
         )
 
@@ -192,6 +196,7 @@ class UserByUsernameApiTests(TestCase):
                 "team": "alpha-team",
                 "login_days": ["2026-10-10"],
                 "avatar": "owl",
+                "challenge_days": [],
             },
         )
         self.user.refresh_from_db()
@@ -277,3 +282,30 @@ class UserByUsernameApiTests(TestCase):
 
     def test_owner_cannot_write_login_history(self):
         self.assert_progress_field_is_read_only("login_days", ["2099-01-01"])
+
+    def test_challenge_days_are_distinct_calendar_days_of_completed_attempts(self):
+        challenge = make_challenge()
+        completions = (
+            # 23:30 on Oct 15 in Toronto, which is already Oct 16 in UTC
+            (self.user, datetime(2026, 10, 16, 3, 30, tzinfo=timezone.utc)),
+            # Another attempt on the same Toronto day, so it appears only once
+            (self.user, datetime(2026, 10, 15, 14, 0, tzinfo=timezone.utc)),
+            (self.user, datetime(2026, 10, 17, 15, 0, tzinfo=timezone.utc)),
+            # Another user's attempt, which must not appear
+            (self.other, datetime(2026, 10, 18, 15, 0, tzinfo=timezone.utc)),
+        )
+        for index, (user, completed_at) in enumerate(completions):
+            ChallengeAttempt.objects.create(
+                submission_id=f"attempt-{index}",
+                profile=user.profile,
+                challenge=challenge,
+                score=1,
+                completed_at=completed_at,
+            )
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["challenge_days"], ["2026-10-15", "2026-10-17"]
+        )
