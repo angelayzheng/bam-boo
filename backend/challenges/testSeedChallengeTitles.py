@@ -22,6 +22,7 @@ NOVEMBER = [date(2026, 11, 1) + timedelta(days=index) for index in range(30)]
 
 
 def call_with_entries(entries, *args):
+    stdout = StringIO()
     with TemporaryDirectory() as root:
         path = Path(root) / "challenge_titles.json"
         path.write_text(json.dumps(entries), encoding="utf-8")
@@ -29,7 +30,8 @@ def call_with_entries(entries, *args):
             "challenges.management.commands.seed_challenge_titles.TITLES_PATH",
             path,
         ):
-            call_command("seed_challenge_titles", *args, stdout=StringIO())
+            call_command("seed_challenge_titles", *args, stdout=stdout)
+    return stdout.getvalue()
 
 
 class SeedChallengeTitlesTests(TestCase):
@@ -97,6 +99,24 @@ class SeedChallengeTitlesTests(TestCase):
 
     def test_dry_run_writes_nothing(self):
         call_command("seed_challenge_titles", "--dry-run", stdout=StringIO())
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_dry_run_reports_each_slug_and_its_date(self):
+        output = call_with_entries(
+            [
+                self._entry(name="First New", slug="first-new"),
+                self._entry(
+                    name="Second New",
+                    slug="second-new",
+                    challenge_date="2026-11-02",
+                ),
+            ],
+            "--dry-run",
+        )
+
+        self.assertIn("2026-11-01  first-new", output)
+        self.assertIn("2026-11-02  second-new", output)
+        self.assertIn("Would create 2 challenge placeholder(s)", output)
         self.assertEqual(Challenge.objects.count(), 0)
 
     def test_missing_required_field_is_rejected(self):

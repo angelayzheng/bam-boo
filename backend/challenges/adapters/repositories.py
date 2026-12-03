@@ -34,8 +34,8 @@ class DjangoChallengeRepository(ChallengeRepository):
 
     def get_by_date(self, challenge_date):
         row = (
-            challenge_models.Challenge.objects.filter(challenge_date=challenge_date)
-            .exclude(conversation_tree={})
+            challenge_models.Challenge.objects.published()
+            .filter(challenge_date=challenge_date)
             .first()
         )
         return None if row is None else _to_domain(row)
