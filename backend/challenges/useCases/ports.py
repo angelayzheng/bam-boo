@@ -10,6 +10,14 @@ from challenges.domain.challenge import Challenge
 class ChallengeRepository(Protocol):
     def list(self) -> Sequence[Challenge]: ...
 
+    def list_filtered(
+        self,
+        *,
+        category: str | None = None,
+        challenge_date: date | None = None,
+        difficulty: int | None = None,
+    ) -> Sequence[Challenge]: ...
+
     def get_by_slug(self, slug: str) -> Challenge | None: ...
 
     def get_by_name(self, name: str) -> Challenge | None: ...

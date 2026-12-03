@@ -12,7 +12,8 @@ test('account pages resolve before any challenge has loaded', () => {
   assert.equal(getRoute('/signup'), 'signup')
   assert.equal(getRoute('/profile'), 'profile')
   assert.equal(getRoute('/'), 'home')
-  assert.equal(getRoute('/challenges/'), 'home')
+  assert.equal(getRoute('/challenges'), 'challenges')
+  assert.equal(getRoute('/challenges/'), 'challenges')
 })
 
 test('challenge and results routes are identified by their slug', () => {
@@ -33,4 +34,5 @@ test('parseChallengePath extracts the slug and completion flag', () => {
     results: true,
   })
   assert.equal(parseChallengePath('/challenges/'), null)
+  assert.equal(parseChallengePath('/challenges'), null)
 })

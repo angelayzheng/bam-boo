@@ -11,6 +11,7 @@ interface HomePageProps {
   summaries: ChallengeSummary[]
   progressVersion: number
   onStart: () => void
+  onChallenges: () => void
   onHome?: () => void
   user: AuthUser | null
   accountLoading: boolean
@@ -25,6 +26,7 @@ export default function HomePage({
   summaries,
   progressVersion,
   onStart,
+  onChallenges,
   onHome,
   user,
   accountLoading,
@@ -58,6 +60,7 @@ export default function HomePage({
         onAccount={onAccount}
         onHome={onHome}
         onChallenge={challenge ? onStart : undefined}
+        onChallenges={onChallenges}
       />
       <HomeDashboard
         notice={notice}

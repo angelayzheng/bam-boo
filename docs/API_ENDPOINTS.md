@@ -19,8 +19,14 @@ Returns public metadata for one challenge. Unknown slugs return
 
 ### `GET /api/challenges/?category=<category>&date=<YYYY-MM-DD>&difficulty=<1-5>&name=<text>`
 
-All filters are optional. Category, date, and difficulty match strictly; name
-uses fuzzy matching. The response is an object containing matching challenge
+All filters are optional. Category, date, and difficulty match strictly. Name
+search is case-insensitive and accepts substrings, keywords in any order, and
+typos: `pass`, `password forgot`, and `passwrd` all match `Forgot Password x3`.
+One- and two-character terms are ignored in multi-keyword queries; short whole
+queries still work. Typo matching requires at least five characters. All remaining
+keywords must match. Exact names rank first, followed by phrase substrings,
+keyword matches, and fuzzy full-name matches. Matching runs on the backend.
+The response is an object containing matching challenge
 summaries (an empty array when none match):
 
 ```json
@@ -39,6 +45,7 @@ summaries (an empty array when none match):
 
 Invalid filter values return status 400 and a `detail` string, for example
 `{"detail":"Invalid category filter."}`.
+Dates must use exactly `YYYY-MM-DD`; compact dates and ISO-week dates return 400.
 
 ### `POST /api/challenges/<slug>/attempts/`
 

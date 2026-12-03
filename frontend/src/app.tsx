@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import HomePage from './pages/homePage'
 import ChallengePage from './pages/challengePage'
+import ChallengesPage from './pages/challengesPage'
 import ResultsPage from './pages/resultsPage'
 import AuthPage from './pages/authPage'
 import ProfilePage from './pages/profilePage'
@@ -180,6 +181,7 @@ function App() {
           onUnauthorized={handleUnauthorized}
           onHome={() => navigate('/')}
           onChallenge={todayChallenge ? startChallenge : undefined}
+          onChallenges={() => navigate('/challenges')}
           onLoggedOut={() => {
             setUser(null)
             results.clearResult()
@@ -266,6 +268,22 @@ function App() {
     )
   }
 
+  if (route === 'challenges') {
+    return (
+      <ChallengesPage
+        user={user}
+        accountLoading={authLoading}
+        avatarCatalog={avatarCatalog.viewModel}
+        onAccount={openAccount}
+        onHome={() => navigate('/')}
+        onChallenge={todayChallenge ? startChallenge : undefined}
+        onChallenges={() => navigate('/challenges')}
+        onOpenChallenge={(slug) => navigate(challengePath(slug))}
+        notice={notice}
+      />
+    )
+  }
+
   return (
     <HomePage
       challenge={todayChallenge}
@@ -273,6 +291,7 @@ function App() {
       progressVersion={progressVersion}
       notice={notice}
       onStart={startChallenge}
+      onChallenges={() => navigate('/challenges')}
       onOpenChallenge={openChallenge}
       onHome={() => navigate('/')}
       user={user}

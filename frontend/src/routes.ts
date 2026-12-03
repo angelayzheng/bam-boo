@@ -16,9 +16,17 @@ export const challengePath = (slug: string) =>
 export const resultsPath = (slug: string) => `${challengePath(slug)}/complete`
 
 export type Route =
-  'home' | 'challenge' | 'results' | 'login' | 'signup' | 'profile'
+  | 'home'
+  | 'challenges'
+  | 'challenge'
+  | 'results'
+  | 'login'
+  | 'signup'
+  | 'profile'
 
 export function getRoute(pathname: string): Route {
+  if (pathname === '/challenges' || pathname === '/challenges/')
+    return 'challenges'
   if (pathname === '/login') return 'login'
   if (pathname === '/signup') return 'signup'
   if (pathname === '/profile') return 'profile'
