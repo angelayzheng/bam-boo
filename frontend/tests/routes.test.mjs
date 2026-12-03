@@ -38,3 +38,18 @@ test('parseChallengePath extracts the slug and completion flag', () => {
   assert.equal(parseChallengePath('/challenges/'), null)
   assert.equal(parseChallengePath('/challenges'), null)
 })
+
+test('challenge routes accept trailing slashes and encoded slugs', () => {
+  assert.equal(getRoute('/challenges/charged-twice/'), 'challenge')
+  assert.equal(getRoute('/challenges/charged-twice/complete/'), 'results')
+  assert.deepEqual(parseChallengePath(challengePath('charged twice')), {
+    slug: 'charged twice',
+    results: false,
+  })
+  assert.deepEqual(parseChallengePath('/challenges/forgot%2Dpassword'), {
+    slug: 'forgot-password',
+    results: false,
+  })
+  assert.equal(getRoute('/challenges/bad%'), 'home')
+  assert.equal(getRoute('/challenges/foo/bar'), 'home')
+})

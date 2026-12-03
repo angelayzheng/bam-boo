@@ -155,6 +155,40 @@ test('a failed claim presents a retryable error', async () => {
   )
 })
 
+test('a persistence failure after a successful claim is retryable', async () => {
+  const { output, storage, interactor } = make({
+    claimAttempt: async () => ({ total_score: 3 }),
+  })
+  storage.save = () => {
+    throw new Error('Session storage is unavailable.')
+  }
+
+  await interactor.execute(input())
+
+  assert.deepEqual(
+    output.outputs.map(({ status }) => status),
+    ['saving', 'error'],
+  )
+  assert.equal(output.outputs.at(-1).message, 'Session storage is unavailable.')
+})
+
+test('aborting after the claim response presents only saving', async () => {
+  const controller = new AbortController()
+  const { output, interactor } = make({
+    claimAttempt: async () => {
+      controller.abort()
+      return { total_score: 3 }
+    },
+  })
+
+  await interactor.execute(input({ signal: controller.signal }))
+
+  assert.deepEqual(
+    output.outputs.map(({ status }) => status),
+    ['saving'],
+  )
+})
+
 test('a cancelled claim presents nothing beyond saving', async () => {
   const controller = new AbortController()
   const { output, interactor } = make({

@@ -112,6 +112,47 @@ test('a submit failure stays on the action stage with a retryable error', async 
   )
 })
 
+test('a lost action response recovers the completed run from the server', async () => {
+  const { output, storage, interactor } = make({
+    submitAction: async () => {
+      throw new Error('Network request failed.')
+    },
+    load: async () => completedSnapshot(),
+  })
+  interactor.setAction({ action: 'Reset the password.' })
+
+  await interactor.execute({ signal: new AbortController().signal })
+
+  const completed = output.outputs.at(-1)
+  assert.equal(completed.status, 'complete')
+  assert.equal(completed.result.attemptId, 'attempt-1')
+  assert.equal(completed.result.score, 3)
+  assert.deepEqual(storage.cleared, ['forgot-password-x3'])
+})
+
+test('a failed recovery keeps the action retryable', async () => {
+  const { output, interactor } = make({
+    submitAction: async () => {
+      throw new Error('Could not submit your action. Please try again.')
+    },
+    load: async () => {
+      throw new Error('Reload failed.')
+    },
+  })
+  interactor.setAction({ action: 'Reset the password.' })
+
+  await interactor.execute({ signal: new AbortController().signal })
+
+  const state = output.outputs.at(-1).session
+  assert.equal(output.outputs.at(-1).status, 'ready')
+  assert.equal(state.stage, 'action')
+  assert.equal(state.actionPending, false)
+  assert.equal(
+    state.actionError,
+    'Could not submit your action. Please try again.',
+  )
+})
+
 test('an empty action is not submitted', async () => {
   let calls = 0
   const { output, interactor } = make({

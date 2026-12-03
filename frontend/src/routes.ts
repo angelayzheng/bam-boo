@@ -1,4 +1,4 @@
-const challengePattern = /^\/challenges\/([A-Za-z0-9_-]+)(\/complete)?$/
+const challengePattern = /^\/challenges\/([^/]+?)(\/complete)?\/?$/
 
 export interface ChallengeRoute {
   slug: string
@@ -8,7 +8,11 @@ export interface ChallengeRoute {
 export function parseChallengePath(pathname: string): ChallengeRoute | null {
   const match = challengePattern.exec(pathname)
   if (!match) return null
-  return { slug: match[1], results: Boolean(match[2]) }
+  try {
+    return { slug: decodeURIComponent(match[1]), results: Boolean(match[2]) }
+  } catch {
+    return null
+  }
 }
 
 export const challengePath = (slug: string) =>
