@@ -17,6 +17,12 @@ The frontend and backend are intentionally separated so that each can be develop
 
 `.githooks/pre-commit` is a shared Bash hook that runs the same validation commands as CI against the entire working tree before each commit. Developers enable it per clone with `git config --local core.hooksPath .githooks` after installing dependencies. It uses local frontend dependencies, loads an installed nvm Node 24 when the shell runtime is unavailable, and selects a native backend environment. WSL development uses a Linux virtual environment at `backend/.venv`; the hook uses its `bin/python` interpreter. `BACKEND_PYTHON` overrides interpreter selection. Checks stop on the first failure and do not modify or stage source files. `.gitattributes` keeps hook scripts on LF line endings for Bash compatibility across platforms. GitHub Actions remains the validation gate for pull requests.
 
+## Tone timing
+
+The timing star uses the opening dialogue MP3 duration instead of a fixed time limit. `ManageChallengeRun` obtains that duration through the `AudioDuration` port; `FfprobeAudioDuration` reads published media with the existing FFprobe helper and caches metadata by path, modification time, and size. FFmpeg is needed only when starting a run or grading its first tone answer. Other transitions and all run reads use the persisted timing outcome without accessing audio. Unavailable opening audio returns 409 before a new run or first tone submission is saved.
+
+Elapsed time runs from server run creation to entry into tone submission, before vector evaluation. The first evaluated answer locks in the time, including incorrect answers; retries do not reset it. An answer at or before the exact audio duration earns the timing star. Late answers remain playable. The first evaluated submission persists `tone_speed_correct` alongside `tone_time` on `ChallengeRun`; both timing feedback and final scoring use that saved boolean, even if the recording is replaced or deleted. Migration `play.0002` backfills completed runs from their saved score minus the tone and action stars, preserving historical results. For unfinished runs with an existing tone time, it preserves the previous 10-second rule; unsubmitted runs keep a null outcome. Apply migrations before serving requests. Measuring and storing clip durations during upload remains a follow-up.
+
 ## System boundary
 
 ```mermaid

@@ -13,6 +13,7 @@ class Run:
     conversation: list[str] = field(default_factory=list)
     tone_correct: bool | None = None
     tone_time: float | None = None
+    tone_speed_correct: bool | None = None
     tone_similarity: float | None = None
     action_correct: bool | None = None
     score: int | None = None
@@ -47,9 +48,11 @@ class Run:
         correct: bool,
         elapsed_seconds: float,
         root_node: str,
+        speed_correct: bool,
     ):
         if self.tone_time is None:
             self.tone_time = elapsed_seconds
+            self.tone_speed_correct = speed_correct
         self.tone_similarity = similarity
         self.tone_correct = correct
         if correct:
