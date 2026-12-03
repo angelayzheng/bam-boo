@@ -262,7 +262,7 @@ class ManageChallengeRunInteractorTests(TestCase):
                 self.setUp()
                 run = self.store_run(stage=stage)
                 if stage != "tone":
-                    run.record_tone(0.8, True, 13.25, "q1")
+                    run.record_tone(0.8, True, 13.25, "q1", False)
                     run.stage = stage
                 if stage == "completed":
                     run.complete(True, 2, NOW)
@@ -578,3 +578,34 @@ class ManageChallengeRunInteractorTests(TestCase):
         )
         self.assertEqual(self.runs.records[RUN_ID], original)
         self.assertEqual(self.matcher.calls, [])
+
+    def test_retry_preserves_timing_star_without_measuring_audio_again(self):
+        self.store_run(created_at=NOW - timedelta(seconds=4))
+        self.audio_duration.seconds.return_value = 4.5
+        self.matcher.value = 0.2
+        self.interactor().submit_tone(self.run_input())
+        self.assertTrue(self.runs.records[RUN_ID].tone_speed_correct)
+
+        self.audio_duration.seconds.reset_mock()
+        self.audio_duration.seconds.side_effect = OSError("Recording deleted")
+        self.matcher.value = 0.9
+        self.interactor(now=lambda: NOW + timedelta(seconds=30)).submit_tone(
+            self.run_input()
+        )
+        run = self.runs.records[RUN_ID]
+        self.assertEqual(run.tone_time, 4)
+        self.assertTrue(run.tone_speed_correct)
+        self.assertEqual(run.stage, "conversation")
+        self.audio_duration.seconds.assert_not_called()
+
+    def test_resume_never_reads_audio_in_any_stage(self):
+        for stage in ("tone", "conversation", "action", "completed"):
+            with self.subTest(stage=stage):
+                self.setUp()
+                earned = None if stage == "tone" else True
+                self.store_run(stage=stage, tone_speed_correct=earned)
+                self.audio_duration.seconds.side_effect = OSError("Recording deleted")
+                self.interactor().get_run(self.run_input(payload={}))
+                self.assertEqual(self.output.failures, [])
+                self.assertIs(self.output.successes[-1].tone_speed_correct, earned)
+                self.audio_duration.seconds.assert_not_called()

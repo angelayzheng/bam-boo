@@ -111,16 +111,20 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
                 )
             if self._tone_matcher is None:
                 raise ToneUnavailable("Tone vectors are unavailable.")
+            elapsed = max(0.0, (submitted_at - run.created_at).total_seconds())
+            speed_correct = run.tone_speed_correct
+            if speed_correct is None:
+                speed_correct = self._rules(challenge).tone_is_in_time(elapsed)
             similarity = self._tone_matcher.similarity(
                 payload["answer"], challenge.tone
             )
-            elapsed = max(0.0, (submitted_at - run.created_at).total_seconds())
             root = challenge.conversation_tree
             run.record_tone(
                 similarity,
                 AnswerMatching.tone_is_correct(similarity),
                 elapsed,
                 root.node_key,
+                speed_correct,
             )
 
         self._transition(
@@ -188,8 +192,8 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
             action_correct = AnswerMatching.action_is_correct(
                 challenge.required_action, payload["answer"]
             )
-            score = self._rules(challenge).score(
-                run.tone_correct, run.tone_time, action_correct
+            score = StarRules.score(
+                run.tone_correct, run.tone_speed_correct, action_correct
             )
             run.complete(action_correct, score, self._now())
 
@@ -207,7 +211,6 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
                         PlayFailureReason.INVALID_STAGE,
                     )
                 challenge = self._get_challenge(run.challenge_slug)
-                self._rules(challenge)
                 transition(run, challenge)
                 self._runs.save(run)
                 if run.stage == "completed" and run.user_id is not None:
@@ -258,17 +261,12 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
             )
 
     def _success(self, run, challenge, *, status_code=200):
-        rules = self._rules(challenge)
         self._presenter.prepare_success_view(
             PlaySuccessData(
                 run=run,
                 challenge=challenge,
                 status_code=status_code,
-                tone_speed_correct=(
-                    run.tone_time <= rules.timed_star_seconds
-                    if run.tone_time is not None
-                    else None
-                ),
+                tone_speed_correct=run.tone_speed_correct,
             )
         )
 

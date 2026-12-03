@@ -143,6 +143,7 @@ class ChallengeRunApiTests(TestCase):
     def test_timing_star_uses_opening_duration_through_completion_and_resume(self):
         for duration, elapsed, earned in ((4.5, 5, False), (18.75, 15, True)):
             with self.subTest(duration=duration):
+                self.audio_duration.side_effect = None
                 self.audio_duration.return_value = duration
                 snapshot = self.start()
                 run_url = f"/api/attempts/{snapshot['attempt_id']}"
@@ -157,6 +158,11 @@ class ChallengeRunApiTests(TestCase):
                     tone = self.post_json(f"{run_url}/tone/", {"answer": "calm"})
                 self.assertEqual(tone.status_code, 200, tone.content)
                 self.assertIs(tone.json()["tone_speed_correct"], earned)
+                stored = ChallengeRun.objects.get(pk=snapshot["attempt_id"])
+                self.assertIs(stored.tone_speed_correct, earned)
+                # Replacing the clip cannot change completion scoring.
+                self.audio_duration.reset_mock()
+                self.audio_duration.return_value = 1 if earned else 100
                 self.post_json(f"{run_url}/choices/", {"choice_id": "0"})
                 self.post_json(f"{run_url}/continue/", {})
                 completed = self.post_json(
@@ -164,10 +170,13 @@ class ChallengeRunApiTests(TestCase):
                 )
                 self.assertEqual(completed.status_code, 200, completed.content)
                 self.assertEqual(completed.json()["score"], 2 + int(earned))
+                # Completed results remain readable when the recording disappears.
+                self.audio_duration.side_effect = OSError("Recording deleted")
                 resumed = self.client.get(f"{run_url}/")
                 self.assertEqual(resumed.status_code, 200, resumed.content)
                 self.assertIs(resumed.json()["tone_speed_correct"], earned)
                 self.assertEqual(resumed.json()["score"], 2 + int(earned))
+                self.audio_duration.assert_not_called()
 
     def test_attempt_owner_is_enforced_and_run_can_be_resumed(self):
         self.client.force_login(self.user)

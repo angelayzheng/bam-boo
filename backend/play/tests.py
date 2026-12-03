@@ -80,25 +80,28 @@ class DomainEntityTests(SimpleTestCase):
             created_at=datetime(2026, 11, 19, 12, tzinfo=timezone.utc),
         )
 
-        run.record_tone(0.2, False, 4.5, "q1")
+        run.record_tone(0.2, False, 4.5, "q1", True)
         self.assertEqual(run.stage, "tone")
         self.assertFalse(run.tone_correct)
         self.assertEqual(run.tone_similarity, 0.2)
         self.assertEqual(run.tone_time, 4.5)
         self.assertEqual(run.conversation, [])
 
-        run.record_tone(0.9, True, 9.5, "q1")
+        run.record_tone(0.9, True, 9.5, "q1", False)
         self.assertEqual(run.stage, "conversation")
         self.assertTrue(run.tone_correct)
         self.assertEqual(run.tone_similarity, 0.9)
         self.assertEqual(run.tone_time, 4.5)
         self.assertEqual(run.conversation, ["q1"])
+        self.assertTrue(run.tone_speed_correct)
 
     def test_star_rules_apply_each_of_three_independent_stars(self):
         rules = StarRules(10)
 
-        self.assertEqual(rules.score(True, 10, False), 2)
-        self.assertEqual(rules.score(False, 10.01, True), 1)
+        self.assertTrue(rules.tone_is_in_time(10))
+        self.assertFalse(rules.tone_is_in_time(10.01))
+        self.assertEqual(rules.score(True, True, False), 2)
+        self.assertEqual(rules.score(False, False, True), 1)
 
     def test_answer_matching_uses_a_similarity_threshold_and_whole_words(self):
         self.assertTrue(AnswerMatching.tone_is_correct(0.65))

@@ -21,6 +21,7 @@ class ChallengeRun(models.Model):
     current_node = models.CharField(max_length=120, blank=True)
     tone_correct = models.BooleanField(null=True)
     tone_time = models.FloatField(null=True)
+    tone_speed_correct = models.BooleanField(null=True)
     tone_similarity = models.FloatField(null=True)
     action_correct = models.BooleanField(null=True)
     score = models.PositiveSmallIntegerField(null=True)

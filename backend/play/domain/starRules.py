@@ -15,9 +15,7 @@ class StarRules:
         ):
             raise ValueError("Star time limit must be a finite, non-negative number.")
 
-    def score(self, tone_correct, tone_time_seconds, action_correct):
-        if not isinstance(tone_correct, bool) or not isinstance(action_correct, bool):
-            raise ValueError("Tone and action results must be booleans.")
+    def tone_is_in_time(self, tone_time_seconds):
         if (
             isinstance(tone_time_seconds, bool)
             or not isinstance(tone_time_seconds, (int, float))
@@ -25,8 +23,11 @@ class StarRules:
             or tone_time_seconds < 0
         ):
             raise ValueError("Tone time must be a finite, non-negative number.")
-        return (
-            int(tone_correct)
-            + int(tone_time_seconds <= self.timed_star_seconds)
-            + int(action_correct)
-        )
+        return tone_time_seconds <= self.timed_star_seconds
+
+    @staticmethod
+    def score(tone_correct, tone_speed_correct, action_correct):
+        outcomes = (tone_correct, tone_speed_correct, action_correct)
+        if any(not isinstance(outcome, bool) for outcome in outcomes):
+            raise ValueError("Star outcomes must be booleans.")
+        return sum(outcomes)
