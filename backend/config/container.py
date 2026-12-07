@@ -1,6 +1,8 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from challenges.adapters.browseChallenges.Controller import BrowseChallengesController
+from challenges.adapters.browseChallenges.Presenter import BrowseChallengesPresenter
 from challenges.adapters.getChallenge.Controller import GetChallengeController
 from challenges.adapters.getChallenge.Presenter import GetChallengePresenter
 from challenges.adapters.searchChallenges.Controller import SearchChallengesController
@@ -19,12 +21,14 @@ from challenges.adapters.validateChallenges.Presenter import (
 )
 from challenges.useCases.ports import (
     AudioValidator,
+    ChallengeCalendarRepository,
     ChallengeRepository,
     ChallengeValidationGateway,
     MediaStore,
     PackageArchiveExtractor,
     PackageSource,
 )
+from challenges.useCases.browseChallenges.Interactor import BrowseChallengesInteractor
 from challenges.useCases.getChallenge.Interactor import GetChallengeInteractor
 from challenges.useCases.searchChallenges.Interactor import SearchChallengesInteractor
 from challenges.useCases.importChallengePackage.Interactor import (
@@ -128,6 +132,12 @@ class LogOutUseCase:
 
 
 @dataclass(frozen=True, slots=True)
+class BrowseChallengesUseCase:
+    controller: BrowseChallengesController
+    presenter: BrowseChallengesPresenter
+
+
+@dataclass(frozen=True, slots=True)
 class SearchChallengesUseCase:
     controller: SearchChallengesController
     presenter: SearchChallengesPresenter
@@ -193,6 +203,7 @@ class ApplicationContainer:
     teams: TeamRepository | None = None
     groups: GroupRepository | None = None
     email_validator: EmailValidator | None = None
+    calendar: ChallengeCalendarRepository | None = None
 
     def build_get_current_user_use_case(
         self, *, accounts: CurrentAccountGateway, csrf_token: Callable[[], str]
@@ -247,6 +258,15 @@ class ApplicationContainer:
         )
         return SearchChallengesUseCase(
             SearchChallengesController(interactor, presenter), presenter
+        )
+
+    def build_browse_challenges_use_case(self) -> BrowseChallengesUseCase:
+        if self.calendar is None:
+            raise RuntimeError("Challenge calendar repository is required.")
+        presenter = BrowseChallengesPresenter()
+        interactor = BrowseChallengesInteractor(self.calendar, presenter)
+        return BrowseChallengesUseCase(
+            BrowseChallengesController(interactor, presenter), presenter
         )
 
     def build_get_challenge_use_case(self) -> GetChallengeUseCase:
@@ -370,6 +390,7 @@ def build_container(
     teams: TeamRepository | None = None,
     groups: GroupRepository | None = None,
     email_validator: EmailValidator | None = None,
+    calendar: ChallengeCalendarRepository | None = None,
 ) -> ApplicationContainer:
     """Collect infrastructure ports at the application composition boundary."""
     return ApplicationContainer(
@@ -389,6 +410,7 @@ def build_container(
         teams=teams,
         groups=groups,
         email_validator=email_validator,
+        calendar=calendar,
     )
 
 
@@ -398,6 +420,9 @@ _container: ApplicationContainer | None = None
 def build_django_container() -> ApplicationContainer:
     from challenges.adapters.archives import ZipPackageArchiveExtractor
     from challenges.adapters.audioValidator import FfprobeAudioValidator
+    from challenges.adapters.calendarRepository import (
+        DjangoChallengeCalendarRepository,
+    )
     from challenges.adapters.challengeValidator import DjangoChallengeValidator
     from challenges.adapters.mediaStore import FileSystemMediaStore
     from challenges.adapters.packageSource import FileSystemPackageSource
@@ -429,6 +454,7 @@ def build_django_container() -> ApplicationContainer:
         teams=DjangoTeamRepository(),
         groups=DjangoGroupRepository(),
         email_validator=DjangoEmailValidator(),
+        calendar=DjangoChallengeCalendarRepository(),
     )
 
 

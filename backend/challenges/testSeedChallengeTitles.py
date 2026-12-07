@@ -10,9 +10,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
-from challenges.adapters.browseChallengesDataAccess import (
-    DjangoBrowseChallengesDataAccess,
-)
+from challenges.adapters.calendarRepository import DjangoChallengeCalendarRepository
 from challenges.adapters.repositories import DjangoChallengeRepository
 from challenges.management.commands.seed_challenge_titles import TITLES_PATH
 from challenges.models import Challenge
@@ -229,7 +227,7 @@ class PlaceholderVisibilityTests(TestCase):
     def test_seeded_titles_show_on_the_calendar_but_not_as_playable(self):
         call_command("seed_challenge_titles", stdout=StringIO())
 
-        records = DjangoBrowseChallengesDataAccess().challenges_in_month(2026, 11)
+        records = DjangoChallengeCalendarRepository().challenges_in_month(2026, 11)
         self.assertEqual(len(records), 21)
         self.assertTrue(all(not record.playable for record in records))
         self.assertIsNone(DjangoChallengeRepository().get_by_date(date(2026, 11, 2)))
