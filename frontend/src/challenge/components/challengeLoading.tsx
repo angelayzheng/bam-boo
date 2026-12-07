@@ -11,7 +11,7 @@ export function ChallengeLoading() {
 
 interface ChallengeLoadErrorProps {
   message: string
-  onRetry: () => void
+  onRetry?: () => void
 }
 
 export function ChallengeLoadError({
@@ -24,13 +24,15 @@ export function ChallengeLoadError({
       className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-600"
     >
       <p>{message}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="text-green-dark mt-2 font-semibold underline underline-offset-4"
-      >
-        Retry loading
-      </button>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="text-green-dark mt-2 font-semibold underline underline-offset-4"
+        >
+          Retry loading
+        </button>
+      )}
     </div>
   )
 }

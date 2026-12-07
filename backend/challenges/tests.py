@@ -16,7 +16,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .importer import import_challenge_archive
+from challenges.adapters.importer import import_challenge_archive
 from .models import Challenge, validate_conversation_tree
 from .adapters.package import CHALLENGES_DIR, ChallengePackageError
 from .testSupport import (
