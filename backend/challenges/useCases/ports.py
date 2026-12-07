@@ -1,5 +1,6 @@
 from collections.abc import Mapping, Sequence
 from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import BinaryIO, Protocol
@@ -65,3 +66,22 @@ class ChallengeValidationGateway(Protocol):
     def environment_errors(self) -> Sequence[str]: ...
 
     def challenge_errors(self) -> Sequence[str]: ...
+
+
+@dataclass(frozen=True)
+class ChallengeRecord:
+    id: int
+    name: str
+    challenge_date: date
+    slug: str | None
+    difficulty: int | None
+    category: str | None
+    playable: bool = True
+
+
+class ChallengeCalendarRepository(Protocol):
+    def challenges_in_month(self, year: int, month: int) -> list[ChallengeRecord]: ...
+
+    def best_scores(self, user_id: int, challenge_ids: list[int]) -> dict[int, int]:
+        """Map of challenge id to the user's best score."""
+        ...

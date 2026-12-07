@@ -6,7 +6,8 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before making structural changes. Keep i
 
 - Folders use camelCase: package folders (`useCases/`, `adapters/`, `domain/`) and use-case folders named for the use case (`manageChallengeRun/`).
 - Modules use camelCase, including modules whose main contents are one class: `conversationNode.py`, `challengeValidator.py`, `unitOfWork.py`.
-- Files inside a use-case folder (`useCases/<useCase>/` or `adapters/<useCase>/`) are named for their role in PascalCase: `Interactor.py`, `InputBoundary.py`, `InputData.py`, `OutputBoundary.py`, `OutputData.py`, `DataAccessInterface.py`, `Errors.py`, `Controller.py`, `Presenter.py`. The folder already names the use case, so don't repeat it in the filename.
+- Files inside a use-case folder (`useCases/<useCase>/` or `adapters/<useCase>/`) are named for their role in PascalCase: `Interactor.py`, `InputBoundary.py`, `InputData.py`, `OutputBoundary.py`, `OutputData.py`, `Errors.py`, `Controller.py`, `Presenter.py`. The folder already names the use case, so don't repeat it in the filename.
+- Repository and gateway ports are shared per feature in `useCases/ports.py` (for example `challenges/useCases/ports.py`) rather than in a per-use-case `DataAccessInterface.py`. Put new ports there, and their Django implementations in a camelCase module under `adapters/`, such as `adapters/calendarRepository.py`.
 - Tests are `test<Subject>.py` (for example `testAudio.py`) or `tests.py`. Django's test runner discovers any `test*.py` module. Shared helpers such as `testSupport.py` and `testUrls.py` match the same pattern and are imported during discovery, so keep test methods out of them.
 - Management commands use snake_case (`import_challenges.py`, `seed_kale_demo.py`), because Django uses the filename as the command name. The `management/commands/` folders they live in also keep Django's required names.
 - Migrations and their `migrations/` folders keep Django's generated names.

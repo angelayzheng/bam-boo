@@ -3,10 +3,7 @@
 from datetime import date
 from unittest import TestCase
 
-from challenges.useCases.browseChallenges.DataAccessInterface import (
-    BrowseChallengesDataAccessInterface,
-    ChallengeRecord,
-)
+from challenges.useCases.ports import ChallengeCalendarRepository, ChallengeRecord
 from challenges.useCases.browseChallenges.InputData import (
     BrowseChallengesInputData,
 )
@@ -36,7 +33,7 @@ def record(record_id, day, slug):
     )
 
 
-class FakeDataAccess(BrowseChallengesDataAccessInterface):
+class FakeDataAccess(ChallengeCalendarRepository):
     def __init__(self, records=(), scores=None):
         self.records = list(records)
         self.scores = scores or {}
