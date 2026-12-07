@@ -10,8 +10,6 @@ import { authApi } from './auth/dataAccessInterface/authGatewayApi'
 import { RestoreSessionInteractor } from './auth/useCases/restoreSession/restoreSessionInteractor'
 import { RestoreSessionPresenter } from './auth/useCases/restoreSession/restoreSessionPresenter'
 import type { AuthUser } from './entities/types'
-import { loadChallengeSummaries } from './challenge/dataAccessInterface/challengeGatewayApi'
-import { selectHomeChallenge } from './entities/dailyChallenge'
 import { claimEligibility } from './entities/challengeResultSummary'
 import {
   challengePath,
@@ -19,19 +17,20 @@ import {
   parseChallengePath,
   resultsPath,
 } from './routes'
-import type { ChallengeSummary, ResultData } from './entities/types'
+import type { ResultData } from './entities/types'
 import { useAvatarCatalog } from './pages/useAvatarCatalog'
+import { useChallengeSummariesFlow } from './pages/useChallengeSummariesFlow'
 import { useResultsFlow } from './pages/useResultsFlow'
 import { useStreak } from './pages/useStreak'
 
 function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname)
-  const [summaries, setSummaries] = useState<ChallengeSummary[]>([])
-  const [todayChallenge, setTodayChallenge] = useState<ChallengeSummary | null>(
-    null,
-  )
-  const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(0)
+  const {
+    summaries,
+    todayChallenge,
+    error,
+    retry: retrySummaries,
+  } = useChallengeSummariesFlow()
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [authError, setAuthError] = useState('')
@@ -84,26 +83,6 @@ function App() {
   }, [restoreSession, authAttempt])
 
   useEffect(() => {
-    const controller = new AbortController()
-    loadChallengeSummaries(controller.signal)
-      .then((loaded) => {
-        if (controller.signal.aborted) return
-        setSummaries(loaded)
-        setTodayChallenge(selectHomeChallenge(loaded))
-      })
-      .catch((cause: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : 'Could not load the recording.',
-          )
-        }
-      })
-    return () => controller.abort()
-  }, [attempt])
-
-  useEffect(() => {
     const updatePathname = () => setPathname(window.location.pathname)
     window.addEventListener('popstate', updatePathname)
     return () => window.removeEventListener('popstate', updatePathname)
@@ -153,8 +132,7 @@ function App() {
             disabled={connecting}
             onClick={() => {
               if (error) {
-                setError('')
-                setAttempt((value) => value + 1)
+                retrySummaries()
               }
               if (authError) {
                 setAuthError('')
