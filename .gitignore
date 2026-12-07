@@ -19,7 +19,7 @@ frontend/dist/
 .env.*
 !.env.example
 
-# Downloaded Numberbatch dataset (see data/README.md)
+# Local Numberbatch download cache (see docs/SETUP.md)
 /data/*.txt.gz
 /data/*.txt.gz.part
 .DS_Store
