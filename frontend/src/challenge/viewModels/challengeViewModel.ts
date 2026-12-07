@@ -122,7 +122,8 @@ export function toChallengeViewModel(
       ...loadingViewModel(),
       ...challengeMetadata(output.challenge),
       status: 'unimplemented',
-      message: 'This challenge is a placeholder and is not yet implemented.',
+      message:
+        'This challenge is metadata-only and is not currently implemented.',
     }
   }
   const { session } = output
