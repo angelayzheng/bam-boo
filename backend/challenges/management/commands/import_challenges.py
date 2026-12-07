@@ -4,7 +4,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from config.container import get_container
 
-from challenges import package
+from challenges.adapters import package
 
 
 class Command(BaseCommand):

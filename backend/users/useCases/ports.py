@@ -3,6 +3,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
 
+from users.useCases.groupData import GroupData
 from users.useCases.profileData import ProfileData
 from users.domain.profile import Profile
 from users.domain.profileChanges import ProfileChanges
@@ -35,6 +36,10 @@ class ProfileDetailsRepository(Protocol):
 
 class TeamRepository(Protocol):
     def find_by_slug(self, slug: str) -> Sequence[int]: ...
+
+
+class GroupRepository(Protocol):
+    def list_groups(self) -> Sequence[GroupData]: ...
 
 
 class EmailValidator(Protocol):

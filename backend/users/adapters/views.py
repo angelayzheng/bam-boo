@@ -1,7 +1,6 @@
 import json
 from uuid import UUID
 
-from django.contrib.auth.models import Group
 from django.http import Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.cache import cache_control, never_cache
@@ -47,8 +46,10 @@ def csrf_token(request):
 @require_GET
 def signup_groups(request):
     """GET /api/users/groups/: return groups available during signup."""
+    use_case = get_container().build_list_groups_use_case()
+    use_case.controller.execute()
     return JsonResponse(
-        {"groups": list(Group.objects.order_by("name", "pk").values("id", "name"))}
+        use_case.presenter.response_body, status=use_case.presenter.status_code
     )
 
 

@@ -9,7 +9,9 @@ from challenges.domain.calendarClock import CALENDAR_TIME_ZONE
 from users.domain.profile import Profile
 from users.domain.profileChanges import ProfileChanges
 from users.models import ChallengeAttempt, UserProfile
+from users.useCases.groupData import GroupData
 from users.useCases.ports import (
+    GroupRepository,
     ProfileDetailsRepository,
     ProfileRepository,
     TeamRepository,
@@ -138,6 +140,14 @@ class DjangoTeamRepository(TeamRepository):
             group.pk
             for group in Group.objects.order_by("pk")
             if slugify(group.name) == slug
+        ]
+
+
+class DjangoGroupRepository(GroupRepository):
+    def list_groups(self) -> Sequence[GroupData]:
+        return [
+            GroupData(id=row["id"], name=row["name"])
+            for row in Group.objects.order_by("name", "pk").values("id", "name")
         ]
 
 

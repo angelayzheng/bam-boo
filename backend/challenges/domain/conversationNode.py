@@ -39,17 +39,16 @@ class ConversationNode:
     def from_dict(cls, data: Mapping, *, _depth=0, _seen_keys=None):
         if not isinstance(data, Mapping):
             raise ValueError("Conversation tree node must be an object.")
-        if _depth > MAX_TREE_DEPTH:
-            raise ValueError(
-                f"Conversation tree exceeds max depth of {MAX_TREE_DEPTH}."
-            )
         expected_kind = "question" if _depth % 2 == 0 else "response"
         kind = data.get("type")
         if kind != expected_kind:
             raise ValueError(f"Expected a '{expected_kind}' node, got {kind!r}.")
-        children = data.get("children", [])
-        if not isinstance(children, list):
-            raise ValueError("Conversation node children must be a list.")
+        if _depth > MAX_TREE_DEPTH:
+            raise ValueError(
+                f"Conversation tree exceeds max depth of {MAX_TREE_DEPTH}."
+            )
+        _validate_media_filename(data.get("text_file"), ".txt")
+        _validate_media_filename(data.get("audio_file"), ".mp3")
 
         seen_keys = _seen_keys if _seen_keys is not None else set()
         node_key = data.get("node_key")
@@ -59,6 +58,10 @@ class ConversationNode:
             if node_key in seen_keys:
                 raise ValueError(f"Duplicate conversation node key: {node_key!r}.")
             seen_keys.add(node_key)
+
+        children = data.get("children", [])
+        if not isinstance(children, list):
+            raise ValueError("Conversation node children must be a list.")
 
         return cls(
             kind=kind,

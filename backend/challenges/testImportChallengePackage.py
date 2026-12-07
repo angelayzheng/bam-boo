@@ -10,7 +10,7 @@ from unittest.mock import patch
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, override_settings
 
-from challenges import package as package_module
+from challenges.adapters import package as package_module
 
 from challenges.adapters.mediaStore import FileSystemMediaStore
 from challenges.adapters.importChallengePackage.Presenter import (
