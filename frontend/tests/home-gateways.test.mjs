@@ -60,6 +60,17 @@ test('leaderboard loads ranked entries', async (t) => {
   ])
 })
 
+test('leaderboard propagates abort errors', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw new DOMException('Aborted', 'AbortError')
+  })
+
+  await assert.rejects(
+    leaderboardApi.loadLeaderboard(new AbortController().signal),
+    { name: 'AbortError' },
+  )
+})
+
 test('leaderboard rejects malformed entries', async (t) => {
   for (const payload of [
     {},

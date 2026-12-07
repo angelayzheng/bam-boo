@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { CompleteChallengeInteractor } from '../src/challenge/useCases/completeChallenge/completeChallengeInteractor.ts'
+import { CompleteChallengePresenter } from '../src/challenge/useCases/completeChallenge/completeChallengePresenter.ts'
 import {
   actionSnapshot as snapshot,
   challenge,
@@ -110,6 +111,27 @@ test('a submit failure stays on the action stage with a retryable error', async 
     state.actionError,
     'Could not submit your action. Please try again.',
   )
+})
+
+test('the presenter hands completed results to the results flow', async () => {
+  const changes = []
+  const results = []
+  const output = new CompleteChallengePresenter(
+    (viewModel) => changes.push(viewModel),
+    (result) => results.push(result),
+  )
+  const interactor = new CompleteChallengeInteractor(
+    sessionStoreFor(snapshot()),
+    { submitAction: async () => completedSnapshot() },
+    output,
+    memoryStorage(),
+  )
+  interactor.setAction({ action: 'Reset the password.' })
+
+  await interactor.execute({ signal: new AbortController().signal })
+
+  assert.equal(changes.at(-1).status, 'complete')
+  assert.equal(results[0].attemptId, 'attempt-1')
 })
 
 test('a lost action response recovers the completed run from the server', async () => {

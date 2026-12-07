@@ -276,6 +276,24 @@ test('tone failures map to retryable user-facing messages', async (t) => {
   }
 })
 
+test('a failed CSRF bootstrap prevents the attempt mutation', async (t) => {
+  mockBrowser(t)
+  let posts = 0
+  mockFetch(t, async (url) => {
+    if (url === '/api/users/auth/csrf/') {
+      return new Response('Unavailable', { status: 503 })
+    }
+    posts += 1
+    return Response.json(rawSnapshot())
+  })
+
+  await assert.rejects(
+    attemptApi.submitTone('attempt-1', 'calm', new AbortController().signal),
+    /The challenge could not be updated/,
+  )
+  assert.equal(posts, 0)
+})
+
 test('missing transcripts reject instead of rendering fake text', async (t) => {
   mockBrowser(t)
   mockFetch(t, async (url) => {

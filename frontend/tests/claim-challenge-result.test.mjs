@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ClaimChallengeResultInteractor } from '../src/results/useCases/claimChallengeResult/claimChallengeResultInteractor.ts'
+import { ClaimChallengeResultPresenter } from '../src/results/useCases/claimChallengeResult/claimChallengeResultPresenter.ts'
 import { ResultClaimError } from '../src/results/boundaries/dataAccessInterfaces.ts'
 import { claimableResult as result, user } from './support/fixtures.mjs'
 import { recordingOutput } from './support/fakes.mjs'
@@ -153,6 +154,39 @@ test('a failed claim presents a retryable error', async () => {
     output.outputs.at(-1).message,
     'Could not save your score. Please try again.',
   )
+})
+
+test('the presenter reports claimed results and unauthorized sessions', async () => {
+  const views = []
+  const claimed = []
+  let unauthorized = 0
+  const output = new ClaimChallengeResultPresenter(
+    (view) => views.push(view),
+    (value) => claimed.push(value),
+    () => {
+      unauthorized += 1
+    },
+  )
+  const storage = memoryStorage()
+
+  await new ClaimChallengeResultInteractor(
+    { claimAttempt: async () => ({ total_score: 3 }) },
+    storage,
+    output,
+  ).execute(input())
+  assert.equal(views.at(-1).status, 'saved')
+  assert.equal(claimed.length, 1)
+
+  await new ClaimChallengeResultInteractor(
+    {
+      claimAttempt: async () => {
+        throw new ResultClaimError('Authentication required.', 'unauthorized')
+      },
+    },
+    storage,
+    output,
+  ).execute(input())
+  assert.equal(unauthorized, 1)
 })
 
 test('a persistence failure after a successful claim is retryable', async () => {

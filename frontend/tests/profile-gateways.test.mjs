@@ -53,6 +53,17 @@ test('profile rejects malformed payloads', async (t) => {
   }
 })
 
+test('profile propagates abort errors', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw new DOMException('Aborted', 'AbortError')
+  })
+
+  await assert.rejects(
+    profileGateway.loadProfile(7, new AbortController().signal),
+    { name: 'AbortError' },
+  )
+})
+
 test('profile reports backend failures', async (t) => {
   t.mock.method(
     globalThis,
