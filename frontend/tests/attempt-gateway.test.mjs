@@ -97,6 +97,30 @@ test('starting a challenge posts an empty object and hydrates the opening', asyn
   assert.deepEqual(snapshot.choices, [])
 })
 
+test('starting a metadata-only challenge loads its public summary', async (t) => {
+  const signal = new AbortController().signal
+  mockFetch(t, async (url, options) => {
+    if (url === '/api/users/auth/csrf/') return csrf()
+    if (url === '/api/challenges/forgot-password-x3/attempts/') {
+      assertPost(options, signal)
+      return Response.json(
+        { detail: 'Challenge is not available to play.' },
+        { status: 409 },
+      )
+    }
+    if (url === '/api/challenges/forgot-password-x3/') {
+      assert.equal(options.signal, signal)
+      return Response.json(challenge)
+    }
+    throw new Error(`Unexpected request: ${url}`)
+  })
+
+  assert.deepEqual(await attemptApi.start(challenge.slug, signal), {
+    stage: 'unimplemented',
+    challenge,
+  })
+})
+
 test('tone submission sends only the answer and maps the conversation snapshot', async (t) => {
   mockBrowser(t)
   const signal = new AbortController().signal

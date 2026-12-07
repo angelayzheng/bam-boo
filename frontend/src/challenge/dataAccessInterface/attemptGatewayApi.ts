@@ -9,7 +9,10 @@ import {
   getJson,
   postJson,
 } from '../../dataAccessInterface/httpClient.ts'
-import type { AttemptGateway } from '../boundaries/dataAccessInterfaces'
+import type {
+  AttemptGateway,
+  StartChallengeResult,
+} from '../boundaries/dataAccessInterfaces'
 
 const loadFallback =
   'Could not load the challenge. Check that the Django backend is running.'
@@ -147,22 +150,31 @@ function fail(
 async function start(
   slug: string,
   signal: AbortSignal,
-): Promise<AttemptSnapshot> {
+): Promise<StartChallengeResult> {
+  const path = `/api/challenges/${encodeURIComponent(slug)}/`
+  let raw: ApiSnapshot
   try {
-    const raw = await postJson<ApiSnapshot>(
-      `/api/challenges/${encodeURIComponent(slug)}/attempts/`,
+    raw = await postJson<ApiSnapshot>(
+      `${path}attempts/`,
       {},
       signal,
       loadFallback,
     )
-    const snapshot = await hydrateSnapshot(raw, signal)
-    return snapshot
   } catch (error) {
+    // A start conflict means the challenge has no playable conversation.
+    if (error instanceof ApiError && error.status === 409) {
+      const challenge = await getJson<ChallengeSummary>(
+        path,
+        signal,
+        loadFallback,
+      )
+      return { stage: 'unimplemented', challenge }
+    }
     fail(error, loadFallback, {
       404: 'This challenge could not be found.',
-      409: 'This challenge is not available to play.',
     })
   }
+  return hydrateSnapshot(raw, signal)
 }
 
 async function load(

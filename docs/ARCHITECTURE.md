@@ -172,7 +172,7 @@ Routing uses browser history. The `/challenges` and `/leaderboard` routes also a
   - `completeChallenge`: sends the action answer and builds the result.
 - **Page:** `challengePage.tsx` only handles browser concerns: cancelling requests, scrolling and navigating on completion.
 - **Turns and audio:** The page loads each turn's text from its transcript URL. Media URLs resolve from the site root, so opening a nested route directly still works. Both speakers get MP3 controls and visible transcripts. A selected agent response plays before the customer's follow-up, if the browser allows autoplay.
-- **Errors:** Attempt failures show inside the page with their own retry button.
+- **Errors:** Retryable attempt failures show inside the page with their own retry button. When starting a metadata-only (placeholder) challenge returns `409`, the attempt gateway reads the public summary from the challenge detail endpoint, and the page shows the title, category and date above a message that the challenge isn't implemented.
 
 ### Results (`results/`)
 
