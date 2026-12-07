@@ -1,4 +1,4 @@
-import type { AttemptTurn } from '../../entities/types'
+import type { AttemptTurn, ChallengeSummary } from '../../entities/types'
 import { challengeDateLabel } from '../../viewModels/challengeDatePresenter.ts'
 import type { ChallengeOutputData } from '../boundaries/challengeOutputBoundary'
 
@@ -19,7 +19,7 @@ export interface ChallengeResponseOptionViewModel {
 }
 
 export interface ChallengeViewModel {
-  status: 'loading' | 'error' | 'ready' | 'complete'
+  status: ChallengeOutputData['status']
   message: string
   dateLabel: string
   name: string | null
@@ -102,6 +102,14 @@ function displayStage(status: string): ChallengeStage {
       : 'action'
 }
 
+function challengeMetadata(challenge: ChallengeSummary) {
+  return {
+    dateLabel: challengeDateLabel(challenge),
+    name: challenge.name,
+    category: challenge.category,
+  }
+}
+
 export function toChallengeViewModel(
   output: ChallengeOutputData | null,
 ): ChallengeViewModel {
@@ -109,15 +117,21 @@ export function toChallengeViewModel(
   if (output.status === 'error') {
     return { ...loadingViewModel(), status: 'error', message: output.message }
   }
+  if (output.status === 'unimplemented') {
+    return {
+      ...loadingViewModel(),
+      ...challengeMetadata(output.challenge),
+      status: 'unimplemented',
+      message: 'This challenge is a placeholder and is not yet implemented.',
+    }
+  }
   const { session } = output
   const stage = displayStage(session.stage)
   const step = stageStep(stage)
   return {
     status: output.status,
     message: '',
-    dateLabel: challengeDateLabel(session.challenge),
-    name: session.challenge.name,
-    category: session.challenge.category,
+    ...challengeMetadata(session.challenge),
     stage,
     tone: session.tone,
     tonePending: session.tonePending,

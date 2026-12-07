@@ -144,6 +144,8 @@ Routing uses browser history. The `/challenges` and `/leaderboard` routes also a
 
 ### App shell
 
+`main.tsx` mounts `App`, loads `index.css` and renders the shared footer.
+
 `app.tsx` does the following on load:
 
 - **Data:** Loads the challenge summaries and restores the session through `/api/users/auth/me/`. It also builds the avatar catalog once through `useAvatarCatalog` and loads the streak once through `useStreak`.
@@ -172,7 +174,7 @@ Routing uses browser history. The `/challenges` and `/leaderboard` routes also a
   - `completeChallenge`: sends the action answer and builds the result.
 - **Page:** `challengePage.tsx` only handles browser concerns: cancelling requests, scrolling and navigating on completion.
 - **Turns and audio:** The page loads each turn's text from its transcript URL. Media URLs resolve from the site root, so opening a nested route directly still works. Both speakers get MP3 controls and visible transcripts. A selected agent response plays before the customer's follow-up, if the browser allows autoplay.
-- **Errors:** Attempt failures show inside the page with their own retry button.
+- **Errors:** Retryable attempt failures show inside the page with a retry button. If starting a run returns HTTP 409 for a placeholder, the attempt gateway fetches the public challenge summary. The page displays the title, category and date with a message that the challenge is not implemented.
 
 ### Results (`results/`)
 
@@ -186,7 +188,7 @@ Routing uses browser history. The `/challenges` and `/leaderboard` routes also a
 
 - **Search:** `/challenges` loads all summaries from `GET /api/challenges/`, then submits the name, category, difficulty and date filters together. Matching and ranking happen on the backend.
 - **Requests:** Each new request cancels the previous one, and existing result cards stay visible while results refresh. Clear filters only sends a new request if the last search had filters. Retry repeats the last search.
-- **Placeholders:** Placeholder challenges from the title backlog appear in the results, but they still show a Play button even though starting one fails.
+- **Placeholders:** Placeholder challenges from the title backlog appear in the results. Their Play button opens the challenge page, which displays the placeholder message.
 
 ### Leaderboard
 
@@ -237,9 +239,9 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
     Placeholder rows (no conversation tree yet) are included, so the calendar is populated for demos and the full calendar flow can be tested. They appear as coming soon and can't be played until their package is imported. Today's date comes from an injected clock. Unlike the other use cases, `calendar_view` creates its interactor, data access and presenter directly instead of going through the container.
 - **`ImportChallengePackage`:** Validates every package in a batch before saving anything. It rejects duplicate names, slugs and dates within a batch, can skip existing slugs, and reports failures as semantic errors. A date already used by another challenge fails at the unique constraint and rolls back the whole batch.
   - **Ports:** `PackageSource`, `PackageArchiveExtractor`, `AudioValidator`, `MediaStore` and `UnitOfWork`.
-  - **Callers:** Both the CLI command and the staff admin upload call its controller. `importer.py` is kept as a compatibility facade.
+  - **Callers:** Both the CLI command and the staff admin upload call its controller. `challenges/adapters/importer.py` provides the archive import wrapper.
 - **`ValidateChallenges`:** Checks production readiness through `ChallengeValidationGateway`, implemented by `DjangoChallengeValidator`. It runs the database and environment checks first, then the per-challenge checks. The `validate_challenges` command writes each error to stderr and exits with a non-zero code on failure.
-- **Supporting modules:** These live in `challenges/adapters/`. `package.py` loads packages, `audio.py` runs FFprobe, `serialization.py` serializes challenges and `validation.py` holds the checks. The old `challenges/package.py`, `audio.py`, `serialization.py` and `validation.py` stay as thin compatibility aliases, so open branches still import and patch the same module objects.
+- **Supporting modules:** These live in `challenges/adapters/`. `package.py` loads packages, `audio.py` runs FFprobe, `serialization.py` serializes challenges and `validation.py` holds the checks.
 - **Commands:** `import_challenges`, `validate_challenges`, `seed_challenge_titles` and `seed_kale_demo` (a shortcut for importing the demo).
 
 **`play/`**
