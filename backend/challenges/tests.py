@@ -18,7 +18,7 @@ from django.urls import reverse
 
 from .importer import import_challenge_archive
 from .models import Challenge, validate_conversation_tree
-from .package import CHALLENGES_DIR, ChallengePackageError
+from .adapters.package import CHALLENGES_DIR, ChallengePackageError
 from .testSupport import (
     VALID_MP3_BYTES,
     VALID_TREE,
@@ -283,7 +283,7 @@ class MissingChallengeSourceTests(TestCase):
 
     def test_import_reports_missing_challenge_source_directory(self):
         with patch(
-            "challenges.package.CHALLENGES_DIR",
+            "challenges.adapters.package.CHALLENGES_DIR",
             self.missing_source,
         ):
             with self.assertRaisesMessage(
@@ -297,7 +297,7 @@ class MissingChallengeSourceTests(TestCase):
             with self.subTest(force=force):
                 options = {"force": True} if force else {}
                 with patch(
-                    "challenges.package.CHALLENGES_DIR",
+                    "challenges.adapters.package.CHALLENGES_DIR",
                     self.missing_source,
                 ):
                     with self.assertRaisesMessage(
@@ -497,7 +497,7 @@ class ChallengeArchiveImportTests(MediaTestCase):
 
     def test_reports_missing_ffprobe(self):
         with patch(
-            "challenges.audio.subprocess.run",
+            "challenges.adapters.audio.subprocess.run",
             side_effect=FileNotFoundError,
         ):
             with self.assertRaisesMessage(ChallengePackageError, "ffprobe is required"):

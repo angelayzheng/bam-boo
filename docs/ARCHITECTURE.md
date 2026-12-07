@@ -223,7 +223,7 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
   - **Ports:** `PackageSource`, `PackageArchiveExtractor`, `AudioValidator`, `MediaStore` and `UnitOfWork`.
   - **Callers:** Both the CLI command and the staff admin upload call its controller. `importer.py` is kept as a compatibility facade.
 - **`ValidateChallenges`:** Checks production readiness through `ChallengeValidationGateway`, implemented by `DjangoChallengeValidator`. It runs the database and environment checks first, then the per-challenge checks. The `validate_challenges` command writes each error to stderr and exits with a non-zero code on failure.
-- **Supporting modules:** `package.py` loads packages, `audio.py` runs FFprobe, `serialization.py` serializes challenges and `validation.py` holds the checks.
+- **Supporting modules:** These live in `challenges/adapters/`. `package.py` loads packages, `audio.py` runs FFprobe, `serialization.py` serializes challenges and `validation.py` holds the checks. The old `challenges/package.py`, `audio.py`, `serialization.py` and `validation.py` stay as thin compatibility aliases, so open branches still import and patch the same module objects.
 - **Commands:** `import_challenges`, `validate_challenges`, `seed_challenge_titles` and `seed_kale_demo` (a shortcut for importing the demo).
 
 **`play/`**
@@ -277,6 +277,23 @@ The full request and response reference is in [API_ENDPOINTS.md](API_ENDPOINTS.m
 | `/media/` | Transcripts and MP3s (only when `DEBUG` is on) |
 | `/static/` | Static files, including avatar sprites (needs `collectstatic` in production) |
 | `/admin/`, `/admin/challenges/challenge/import-package/` | Django admin and staff ZIP import |
+
+### Challenge API
+
+`GET /api/challenges/<slug>/` returns one challenge's summary by its stable slug:
+
+```json
+{
+  "slug": "forgot-password-x3",
+  "name": "Forgot Password x3",
+  "challenge_date": "2026-10-15",
+  "difficulty": 1,
+  "category": "account"
+}
+```
+
+- **Hidden data:** The tone, required action and conversation tree are never included. They stay on the server and only appear in attempt snapshots or completed-run results.
+- **Errors:** Unknown slugs return JSON 404.
 
 ### Calendar API
 

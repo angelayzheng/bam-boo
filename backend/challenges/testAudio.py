@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
-from .audio import AudioValidationError, probe_audio
+from .adapters.audio import AudioValidationError, probe_audio
 from .testSupport import VALID_MP3_PATH
 
 
@@ -16,7 +16,7 @@ class AudioProbeTests(SimpleTestCase):
 
     def test_reports_missing_ffprobe(self):
         with patch(
-            "challenges.audio.subprocess.run",
+            "challenges.adapters.audio.subprocess.run",
             side_effect=FileNotFoundError,
         ):
             with self.assertRaisesMessage(AudioValidationError, "ffprobe is required"):
@@ -29,7 +29,7 @@ class AudioProbeTests(SimpleTestCase):
             stdout="",
             stderr="invalid data",
         )
-        with patch("challenges.audio.subprocess.run", return_value=completed):
+        with patch("challenges.adapters.audio.subprocess.run", return_value=completed):
             with self.assertRaisesMessage(AudioValidationError, "invalid data"):
                 probe_audio(VALID_MP3_PATH)
 
@@ -40,7 +40,7 @@ class AudioProbeTests(SimpleTestCase):
             stdout="not json",
             stderr="",
         )
-        with patch("challenges.audio.subprocess.run", return_value=completed):
+        with patch("challenges.adapters.audio.subprocess.run", return_value=completed):
             with self.assertRaisesMessage(AudioValidationError, "invalid JSON"):
                 probe_audio(VALID_MP3_PATH)
 
@@ -51,7 +51,7 @@ class AudioProbeTests(SimpleTestCase):
             stdout=json.dumps({"streams": []}),
             stderr="",
         )
-        with patch("challenges.audio.subprocess.run", return_value=completed):
+        with patch("challenges.adapters.audio.subprocess.run", return_value=completed):
             with self.assertRaisesMessage(AudioValidationError, "no audio stream"):
                 probe_audio(VALID_MP3_PATH)
 
@@ -68,7 +68,7 @@ class AudioProbeTests(SimpleTestCase):
             ),
             stderr="",
         )
-        with patch("challenges.audio.subprocess.run", return_value=completed):
+        with patch("challenges.adapters.audio.subprocess.run", return_value=completed):
             with self.assertRaisesMessage(AudioValidationError, "Expected MP3"):
                 probe_audio(VALID_MP3_PATH)
 
@@ -86,6 +86,6 @@ class AudioProbeTests(SimpleTestCase):
             ),
             stderr="",
         )
-        with patch("challenges.audio.subprocess.run", return_value=completed):
+        with patch("challenges.adapters.audio.subprocess.run", return_value=completed):
             with self.assertRaisesMessage(AudioValidationError, "duration is missing"):
                 probe_audio(VALID_MP3_PATH)

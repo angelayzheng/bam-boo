@@ -12,6 +12,7 @@ import { RestoreSessionPresenter } from './auth/useCases/restoreSession/restoreS
 import type { AuthUser } from './entities/types'
 import { loadChallengeSummaries } from './challenge/dataAccessInterface/challengeGatewayApi'
 import { selectHomeChallenge } from './entities/dailyChallenge'
+import { claimEligibility } from './entities/challengeResultSummary'
 import {
   challengePath,
   getRoute,
@@ -205,13 +206,10 @@ function App() {
           setUser(account)
           setAuthError('')
           const pendingResult = results.result
-          // A guest can claim their pending result when they sign in.
+          // A guest's pending result becomes claimable once they sign in.
           if (
             pendingResult &&
-            !pendingResult.saved &&
-            (pendingResult.userId === null ||
-              pendingResult.userId === undefined ||
-              pendingResult.userId === account.id)
+            claimEligibility(pendingResult, account, false) === 'claimable'
           ) {
             navigate(resultsPath(pendingResult.challenge.slug))
           } else {

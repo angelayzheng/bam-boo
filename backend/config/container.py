@@ -59,13 +59,17 @@ from users.adapters.getCurrentUser.Controller import GetCurrentUserController
 from users.adapters.getCurrentUser.Presenter import GetCurrentUserPresenter
 from users.adapters.listAvatars.Controller import ListAvatarsController
 from users.adapters.listAvatars.Presenter import ListAvatarsPresenter
+from users.adapters.listGroups.Controller import ListGroupsController
+from users.adapters.listGroups.Presenter import ListGroupsPresenter
 from users.useCases.getCurrentUser.Interactor import GetCurrentUserInteractor
 from users.useCases.listAvatars.Interactor import ListAvatarsInteractor
+from users.useCases.listGroups.Interactor import ListGroupsInteractor
 from users.useCases.ports import CurrentAccountGateway
 from tone.useCases.ports import ToneVectorRepository
 from users.useCases.ports import ProfileRepository
 from users.useCases.ports import (
     EmailValidator,
+    GroupRepository,
     ProfileDetailsRepository,
     TeamRepository,
 )
@@ -97,6 +101,12 @@ class GetCurrentUserUseCase:
 class ListAvatarsUseCase:
     controller: ListAvatarsController
     presenter: ListAvatarsPresenter
+
+
+@dataclass(frozen=True, slots=True)
+class ListGroupsUseCase:
+    controller: ListGroupsController
+    presenter: ListGroupsPresenter
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,6 +191,7 @@ class ApplicationContainer:
     tone_vectors: ToneVectorRepository | None = None
     profile_details: ProfileDetailsRepository | None = None
     teams: TeamRepository | None = None
+    groups: GroupRepository | None = None
     email_validator: EmailValidator | None = None
 
     def build_get_current_user_use_case(
@@ -196,6 +207,13 @@ class ApplicationContainer:
             assets=DjangoAvatarAssetUrlResolver(), presenter=presenter
         )
         return ListAvatarsUseCase(ListAvatarsController(interactor), presenter)
+
+    def build_list_groups_use_case(self) -> ListGroupsUseCase:
+        if self.groups is None:
+            raise RuntimeError("Group repository is required.")
+        presenter = ListGroupsPresenter()
+        interactor = ListGroupsInteractor(groups=self.groups, presenter=presenter)
+        return ListGroupsUseCase(ListGroupsController(interactor), presenter)
 
     def build_sign_up_use_case(
         self, *, authentication: AuthenticationGateway, csrf_token: Callable[[], str]
@@ -350,6 +368,7 @@ def build_container(
     tone_vectors: ToneVectorRepository | None = None,
     profile_details: ProfileDetailsRepository | None = None,
     teams: TeamRepository | None = None,
+    groups: GroupRepository | None = None,
     email_validator: EmailValidator | None = None,
 ) -> ApplicationContainer:
     """Collect infrastructure ports at the application composition boundary."""
@@ -368,6 +387,7 @@ def build_container(
         tone_vectors=tone_vectors,
         profile_details=profile_details,
         teams=teams,
+        groups=groups,
         email_validator=email_validator,
     )
 
@@ -387,6 +407,7 @@ def build_django_container() -> ApplicationContainer:
     from play.adapters.vectorToneMatcher import VectorToneMatcher
     from users.adapters.emailValidator import DjangoEmailValidator
     from users.adapters.repositories import (
+        DjangoGroupRepository,
         DjangoProfileDetailsRepository,
         DjangoProfileRepository,
         DjangoTeamRepository,
@@ -406,6 +427,7 @@ def build_django_container() -> ApplicationContainer:
         tone_matcher=VectorToneMatcher(),
         profile_details=DjangoProfileDetailsRepository(),
         teams=DjangoTeamRepository(),
+        groups=DjangoGroupRepository(),
         email_validator=DjangoEmailValidator(),
     )
 

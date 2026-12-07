@@ -1,4 +1,4 @@
-from challenges.serialization import media_url
+from challenges.adapters.serialization import media_url
 from play.useCases.manageChallengeRun.OutputBoundary import (
     ManageChallengeRunOutputBoundary,
 )
