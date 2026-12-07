@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from .package import load_challenge_package
+from challenges.adapters.package import load_challenge_package
 from challenges.useCases.ports import LoadedChallengePackage, PackageSource
 
 

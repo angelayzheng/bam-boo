@@ -13,8 +13,8 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import RequestFactory
 from django.urls import Resolver404, resolve
 
-from . import package
-from .serialization import media_url
+from challenges.adapters import package
+from challenges.adapters.serialization import media_url
 
 DEFAULT_MIME_TYPES = {
     "audio_file": "audio/mpeg",

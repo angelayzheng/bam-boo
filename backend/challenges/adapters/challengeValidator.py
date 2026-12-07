@@ -1,6 +1,6 @@
 from challenges import models as challenge_models
 from challenges.useCases.ports import ChallengeValidationGateway
-from .validation import ChallengeDatabaseValidator
+from challenges.adapters.validation import ChallengeDatabaseValidator
 
 
 class DjangoChallengeValidator(ChallengeValidationGateway):
