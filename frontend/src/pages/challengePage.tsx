@@ -75,7 +75,7 @@ export default function ChallengePage({
     void action(requestController.signal)
   }
 
-  const ready = viewModel.name !== null && viewModel.opening !== null
+  const ready = viewModel.status === 'ready' || viewModel.status === 'complete'
 
   return (
     <div className="bg-beige grow text-black">
@@ -88,14 +88,11 @@ export default function ChallengePage({
       />
       <main className="mx-auto max-w-3xl px-5 py-6 sm:px-8 sm:py-10">
         {viewModel.status === 'loading' && <ChallengeLoading />}
-        {viewModel.status === 'error' && (
-          <ChallengeLoadError message={viewModel.message} onRetry={retry} />
-        )}
-
-        {ready && (
+        {viewModel.name !== null && (
           <>
             <ChallengeHeader
               dateLabel={viewModel.dateLabel}
+              showProgress={ready}
               stepNumber={viewModel.stepNumber}
               progressPercent={viewModel.progressPercent}
               onExit={onExit}
@@ -109,7 +106,19 @@ export default function ChallengePage({
                 {viewModel.name}
               </h1>
             </div>
+          </>
+        )}
 
+        {(viewModel.status === 'error' ||
+          viewModel.status === 'unimplemented') && (
+          <ChallengeLoadError
+            message={viewModel.message}
+            onRetry={viewModel.status === 'error' ? retry : undefined}
+          />
+        )}
+
+        {ready && (
+          <>
             {viewModel.stage === 'tone' && viewModel.opening && (
               <ToneStage
                 opening={viewModel.opening}

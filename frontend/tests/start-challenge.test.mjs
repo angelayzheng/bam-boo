@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { StartChallengeInteractor } from '../src/challenge/useCases/startChallenge/startChallengeInteractor.ts'
+import { StartChallengePresenter } from '../src/challenge/useCases/startChallenge/startChallengePresenter.ts'
 import { createSessionStore } from '../src/challenge/useCases/sessionStore.ts'
 
 const challenge = {
@@ -96,6 +97,36 @@ test('starting a new challenge stores the attempt and presents the opening', asy
   assert.equal(ready.session.attemptId, 'attempt-1')
   assert.equal(store.get().snapshot().attemptId, 'attempt-1')
   assert.equal(storage.load('forgot-password-x3'), 'attempt-1')
+})
+
+test('a metadata-only challenge presents its title, category, date, and error without storing a run', async () => {
+  const storage = memoryStorage()
+  const store = createSessionStore()
+  const views = []
+  const interactor = new StartChallengeInteractor(
+    { start: async () => ({ stage: 'unimplemented', challenge }) },
+    storage,
+    new StartChallengePresenter((viewModel) => views.push(viewModel)),
+    store,
+  )
+
+  await interactor.execute(input())
+
+  assert.deepEqual(
+    views.map(({ status }) => status),
+    ['loading', 'unimplemented'],
+  )
+  const viewModel = views.at(-1)
+  assert.equal(viewModel.name, challenge.name)
+  assert.equal(viewModel.category, challenge.category)
+  assert.equal(viewModel.dateLabel, 'Thursday, October 15, 2026')
+  assert.equal(
+    viewModel.message,
+    'This challenge is a placeholder and is not yet implemented.',
+  )
+  assert.equal(viewModel.opening, null)
+  assert.equal(storage.load(challenge.slug), null)
+  assert.equal(store.get(), null)
 })
 
 test('an in-progress stored attempt resumes instead of starting a new run', async () => {
