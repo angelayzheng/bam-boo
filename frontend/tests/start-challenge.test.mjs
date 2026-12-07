@@ -122,7 +122,7 @@ test('a metadata-only challenge presents its title, category, date, and error wi
   assert.equal(viewModel.dateLabel, 'Thursday, October 15, 2026')
   assert.equal(
     viewModel.message,
-    'This challenge is metadata-only and is not currently implemented.',
+    'This challenge is a placeholder and is not yet implemented.',
   )
   assert.equal(viewModel.opening, null)
   assert.equal(storage.load(challenge.slug), null)
