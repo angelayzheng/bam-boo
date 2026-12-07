@@ -27,6 +27,10 @@ Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technol
 
 See [SETUP.md](docs/SETUP.md) and [CONTRIBUTING.md](docs/CONTRIBUTING.md) for development guidelines.
 
+## Deployment
+
+See [DEPLOYMENT.md](docs/DEPLOYMENT.md) to set up Fly.io, automatic deploys from `main`, and a Cloudflare custom domain.
+
 ## Architecture
 
 The React and TypeScript frontend uses Vite and Tailwind CSS. It loads challenges from Django's JSON API and guides agents through tone recognition, branching conversations, and results. During development, Vite proxies `/api/` and `/media/` requests to Django.

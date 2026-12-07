@@ -11,7 +11,13 @@ The frontend and backend are intentionally separated so that each can be develop
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes, pull requests, and manual dispatches. Independent Ubuntu jobs use Node 24 for the frontend and Python 3.14 for the backend, with npm and pip download caches keyed by their dependency files. The frontend job installs with `npm ci`, runs the existing Node tests, checks formatting and JavaScript/TypeScript lint, and builds the production bundle. The backend job installs pinned requirements, checks Django configuration and Black formatting, checks for missing migrations, and runs Django tests with an isolated test database created and migrated by the test runner. No database service or secrets are required. The workflow validates changes; deployment is not configured.
+`.github/workflows/ci.yml` runs on pushes, pull requests, and manual dispatches. Independent Ubuntu jobs use Node 24 for the frontend and Python 3.14 for the backend, with npm and pip download caches keyed by their dependency files. The frontend job installs with `npm ci`, runs the existing Node tests, checks formatting and JavaScript/TypeScript lint, and builds the production bundle. The backend job installs pinned requirements, checks Django configuration and Black formatting, checks for missing migrations, and runs Django tests with an isolated test database created and migrated by the test runner. No database service or secrets are required.
+
+## Production deployment
+
+`.github/workflows/deploy.yml` deploys updates to `main` to Fly.io using the `FLY_APP_NAME` repository variable and the app-scoped `FLY_API_TOKEN` repository secret. The root Dockerfile builds Vite assets and collects Django static files into one image. Fly Proxy terminates TLS for the Cloudflare-proxied hostname and routes requests to nginx on port 8080. nginx serves React with a history fallback, Django static assets at `/static/`, and challenge media at `/media/`. It forwards `/api/` and `/admin/` to Gunicorn on loopback. Django uses `config.production` to load the secret key and custom hostnames from Fly and set secure session and CSRF cookies for same-origin requests.
+
+`fly.toml` runs one Machine with a volume mounted at `/data`. The volume keeps SQLite, published media, and installed challenge source packages together. The startup script checks the mount and applies migrations before starting the web servers. Fly checks `/api/health/` during deployment. Bundled packages ship in the image and are published separately from code releases. See [DEPLOYMENT.md](DEPLOYMENT.md) for setup and maintenance.
 
 ## Local Git hooks
 
