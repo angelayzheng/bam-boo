@@ -38,8 +38,6 @@ Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technol
 
 > **Note:** The "today's challenge" box on the home screen is currently permanently wired to the "forgot password" challenge (set for Dec 3). This is intentional: there aren't yet enough challenges to wire it to the real current day. Other challenges are available from the calendar.
 
-<!-- TODO: add screenshots of the calendar, a challenge in progress, and the results screen -->
-
 ## Quick Start
 
 **Prerequisites:** Git, Node.js 24 with npm, Python 3.14+, and [FFmpeg](https://ffmpeg.org/) (needed to import challenges and to time runs). On Windows, use WSL for everything below.
