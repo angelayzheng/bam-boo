@@ -8,7 +8,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-from challenges import package as package_module
+from . import package as package_module
 from challenges.domain.challengePackage import ChallengePackageError
 from challenges.useCases.ports import MediaStore, PreparedChallengePackage
 

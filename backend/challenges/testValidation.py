@@ -8,10 +8,10 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import override_settings
 
-from . import package
+from .adapters import package
 from .importer import import_challenge_archive
 from .models import Challenge
-from .package import CHALLENGES_DIR
+from .adapters.package import CHALLENGES_DIR
 from .testSupport import (
     MediaTestCase,
     challenge_manifest,

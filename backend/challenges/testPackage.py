@@ -4,7 +4,7 @@ from pathlib import Path
 
 from django.test import SimpleTestCase
 
-from .package import (
+from .adapters.package import (
     ChallengePackageError,
     iter_conversation_nodes,
     load_challenge_package,
