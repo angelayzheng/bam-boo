@@ -19,11 +19,11 @@ Contact centre agents are measured on two goals that pull against each other: re
 
 Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technology Leadership](https://www.technologyleadershipinitiative.com/) as part of [CSC207H1](https://artsci.calendar.utoronto.ca/course/csc207h1) Fall 2026.
 
-- 👍 [**K**enny Zheng](https://github.com/PyneKoyne): Built the core challenge system: the slug-based challenge API, validated admin imports, and the frontend challenge flow and results. Also added profile avatars and the tone-before-advancing step, and filled test coverage gaps.
-- 🧋 [**A**ngela Zheng](https://github.com/angelayzheng): Set up the frontend, CI, and pre-commit hooks, then built user authentication, tone scoring with cosine similarity, challenge search and filtering, and the leaderboard on top of database-backed challenges.
-- 🐼 [**A**ngelina Jiang](https://github.com/AngelsandDevsLOL): Added the semantic embeddings behind tone scoring and built the user endpoints. Also set up the backend structure for clean architecture and moved login, logout, and signup onto it.
-- 🦋 [**L**aavanya Sahay](https://github.com/laavanya-sahay): Built the agent-facing experience: the redesigned homepage and challenge runthrough, the monthly calendar, and daily streaks in the header. Also renamed files and modules to camelCase across the codebase.
-- 🎧 [**E**qraa Khan](https://github.com/Eqraa-Khan): Owned challenge content and imports: wrote the charged-twice challenge package, normalized the demo audio, and moved package imports and validation to clean architecture. Also seeded the catalogue with challenge titles.
+- 👍 [**K**enny Zheng](https://github.com/PyneKoyne): Built the core challenge system: the slug-based challenge API, validated admin imports, and the frontend challenge flow and results. Also added profile avatars and the tone-before-advancing step, and aligned the test suite with clean architecture while closing coverage gaps.
+- 🧋 [**A**ngela Zheng](https://github.com/angelayzheng): Set up the frontend, CI, and pre-commit hooks, then built user authentication, tone scoring with cosine similarity, challenge search and filtering, and the leaderboard on top of database-backed challenges. Also deployed the app to Fly.io behind Cloudflare.
+- 🐼 [**A**ngelina Jiang](https://github.com/AngelsandDevsLOL): Added the semantic embeddings behind tone scoring and built the user endpoints. Also set up the backend structure for clean architecture and moved login, logout, signup, and the leaderboard onto it.
+- 🦋 [**L**aavanya Sahay](https://github.com/laavanya-sahay): Built the agent-facing experience: the redesigned homepage and challenge runthrough, the monthly calendar, and daily streaks in the header. Also moved the calendar and today's-challenge selection onto clean architecture, renamed files and modules to camelCase, and rewrote the README and docs.
+- 🎧 [**E**qraa Khan](https://github.com/Eqraa-Khan): Owned challenge content and imports: wrote the charged-twice challenge package, normalized the demo audio, and moved package imports, tree validation, and signup groups to clean architecture. Also seeded the catalogue with challenge titles and made unsubmitted tone attempts restart cleanly.
 
 ## Test the app
 
