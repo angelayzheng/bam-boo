@@ -1,6 +1,6 @@
 # Test Strategy and Phase 0 Baseline
 
-**Status:** Phase 0 complete; Phases 1–3 implemented
+**Status:** P0 and P1 complete; Phases 0–4 implemented
 **Date:** 2026-12-02
 **Scope:** Backend Django tests and frontend Node tests
 **Baseline commit:** `11acc96` (`fix: dynamic header streak (#46)`)
@@ -26,11 +26,11 @@ deterministic hazards that would make the later refactor unreliable.
 
 | Area | Test files | Tests | Test LOC | Production LOC |
 |---|---:|---:|---:|---:|
-| Backend | 28 modules + `testsupport/` | 358 | 6,917 | 7,417 |
-| Frontend | 33 + `tests/support/` | 197 | 4,751 | 8,227 |
-| **Total** | **61 + support** | **555** | **11,668** | **15,644** |
+| Backend | 36 modules + `testsupport/` | 376 | 7,232 | 7,417 |
+| Frontend | 33 + `tests/support/` | 203 | 4,855 | 8,227 |
+| **Total** | **69 + support** | **579** | **12,087** | **15,644** |
 
-Backend test counts by app: challenges 187, play 48, tone 24, users 97,
+Backend test counts by app: challenges 200, play 48, tone 27, users 99,
 architecture 2. Frontend tests are split across entities, use cases, view
 models, gateways, storage adapters, routing, and a reduced offline-render suite.
 
@@ -38,8 +38,8 @@ models, gateways, storage adapters, routing, and a reduced offline-render suite.
 
 | Area | Plain tests | With coverage | Notes |
 |---|---:|---:|---|
-| Backend | ~15s | 15.1s | Fast test password hasher; real `ffprobe` remains |
-| Frontend | ~1.6s | 2.3s | No browser process; Node test runner |
+| Backend | ~8s | 11.3s | Fast test password hasher; real `ffprobe` remains |
+| Frontend | ~1.1s | 2.8s | No browser process; Node test runner |
 
 CI has a 10-minute timeout per job. Current runtimes fit, but backend feedback is
 slower than needed for a suite of this size. Slow tests observed with
@@ -53,10 +53,10 @@ Coverage is report-only in Phase 0. No CI threshold is enforced yet.
 
 | Area | Line | Branch | Combined/function |
 |---|---:|---:|---:|
-| Backend | 92.94% | 81.86% | 90.77% combined |
-| Frontend | 97.16% | 88.15% | 97.95% functions |
+| Backend | 94.42% | 87.23% | 93.01% combined |
+| Frontend | 97.21% | 88.47% | 98.00% functions |
 
-Backend totals: 3,440 statements, 243 missed; 838 branches, 152 partial.
+Backend totals: 3,440 statements, 192 missed; 838 branches, 107 partial.
 Frontend totals: all loaded source files included; `index.css` and generated
 files are outside the measurement.
 
@@ -66,20 +66,16 @@ files are outside the measurement.
 |---|---:|---|
 | `challenges/forms.py` | 0% | Admin form path is not exercised |
 | `challenges/serialization.py` | 40% | Media URL serialization has untested branches |
-| `play/domain/attempt.py` | 66% | Domain validation and retry matching |
-| `challenges/domain/challenge.py` | 68% | Challenge invariants |
-| `challenges/domain/challengePackage.py` | 68% | Package metadata invariants |
-| `play/domain/starRules.py` | 70% | Star boundaries and invalid inputs |
 | `challenges/importer.py` | 73% | Compatibility import facade |
-| `challenges/domain/conversationNode.py` | 75% | Tree shape and path safety |
-| `play/domain/run.py` | 77% | Run state machine invariants |
-| `challenges/validation.py` | 78% | Production-readiness security checks |
-| `users/domain/profile.py` | 80% | Score/streak invariants |
+| `challenges/domain/challengePackage.py` | 80% | Package metadata invariants |
 | `play/adapters/views.py` | 81% | View-layer error branches |
-| `challenges/adapters/archives.py` | 82% | Archive attack surfaces |
-| `challenges/management/commands/seed_challenge_titles.py` | 84% | Placeholder seeding and conflict handling |
-| `challenges/audio.py` | 88% | FFprobe timeout/format fallbacks |
-| `challenges/package.py` | 87% | Package boundary cases |
+| `challenges/validation.py` | 82% | Remaining media path/MIME branches |
+| `users/domain/profileChanges.py` | 84% | Profile-change normalization branches |
+| `challenges/management/commands/seed_challenge_titles.py` | 84% | Placeholder seeding conflicts |
+| `challenges/domain/conversationNode.py` | 84% | Remaining tree-shape branches |
+| `challenges/adapters/archives.py` | 85% | Remaining archive path variants |
+| `challenges/models.py` | 86% | Model validation branches |
+| `challenges/useCases/importChallengePackage/InputData.py` | 86% | Input validation branches |
 
 Protocol-only files (`InputBoundary.py`) report 0% because they are never
 imported at runtime by the tests. They are noise and should be excluded or
@@ -178,18 +174,24 @@ feature expansion; P2 is quality or developer-experience work.
 | R2 completion persistence | Mitigated | Recorder failure and rollback tests use a snapshot-restoring UoW |
 | R3 claim integrity | Mitigated | `play/testRecordChallengeAttempt.py` covers UUID, owner, mismatch, profile, conflict, and low replay |
 | R4 claim HTTP security | Mitigated | `users/testScoreClaimApi.py` covers auth, CSRF, malformed input, ownership, and slug mismatch |
-| R5 auth privilege/session | Partially mitigated | Signup rejects `is_staff`/`is_superuser` and rotates the anonymous session |
-| R6 profile/avatar integrity | Partially mitigated | Real avatar model validation and leaderboard cap/order coverage |
+| R5 auth privilege/session | Mitigated | Signup rejects `is_staff`/`is_superuser` and rotates the anonymous session |
+| R6 profile/avatar integrity | Mitigated | Real avatar model validation and leaderboard cap/order coverage |
+| R7 import rollback | Mitigated | Real SQLite transaction rollback plus filesystem media-store rollback |
+| R8 archive hardening | Mitigated | Encrypted, case-fold duplicate, empty, top-level, and reserved-name cases |
+| R9 validation security | Mitigated for P1 | Blank transcript, MIME mismatch, missing MEDIA_ROOT, symlink, and URL-404 cases |
+| R10 tone loader | Mitigated | Batching, duplicate upsert, corrupt gzip, non-numeric values, and clear rollback |
 | R11 calendar boundaries | Mitigated | DST, leap day, year rollover, and Toronto date tests added |
 | R12 completion recovery | Mitigated | Lost response and failed recovery tests added |
 | R13 claim idempotency/abort | Mitigated | Persistence failure and abort-after-response tests added |
+| R14 gateway CSRF/abort | Mitigated | Attempt, claim, leaderboard, and profile transport failures covered |
 | R15 route edges | Mitigated | Trailing slash, encoded slug, and malformed encoding tests added |
 | R16 accessibility/fallback | Partially mitigated | Avatar fallback and decorative-image semantics covered |
-| R17 flaky/slow tests | Improved | Fast test password hasher cut backend runtime from ~48s to ~15s |
-| R18 architecture drift | Partially mitigated | `testArchitecture.py` guards domain/use-case imports |
+| R17 flaky/slow tests | Mitigated | Fast test password hasher cut backend runtime from ~48s to ~8s |
+| R18 architecture drift | Mitigated for P1 | Legacy suites split; backend import guard in place |
 
-Remaining high-priority risks are R7–R11 (import/validation/tone/calendar) and
-R14/R16 (gateway CSRF/abort and accessibility).
+No P0/P1 risks remain open. The remaining work is P2: deeper validation/archive
+branches, broader frontend flow/accessibility coverage, frontend architecture
+guard, coverage thresholds, and documentation consistency.
 
 ## 5. Phase 0 changes
 
@@ -268,6 +270,22 @@ R14/R16 (gateway CSRF/abort and accessibility).
 - Hardened import rollback, validation symlink/URL failures, tone `--clear`
   rollback, and claim CSRF transport coverage.
 
+### 5.6 P0/P1 closure changes
+
+- Added a real SQLite transaction rollback test for media-install failure.
+- Added archive security cases for encrypted, case-fold duplicate, empty,
+  top-level-file, and reserved-name entries.
+- Added validation blank-transcript, MIME-mismatch, and missing-MEDIA_ROOT
+  branches.
+- Added tone-loader batching/duplicate-upsert, corrupt-gzip, non-numeric, and
+  clear-rollback cases.
+- Added compact domain invariant tables for Run, Attempt, StarRules,
+  AnswerMatching, Challenge, ConversationNode, package metadata, and Profile.
+- Split legacy `challenges/tests.py`, `users/tests.py`, `play/tests.py`, and
+  `tone/tests.py` into focused modules.
+- Added frontend presenter slice tests, attempt/claim CSRF failures, leaderboard
+  and profile abort propagation, and streak edge cases.
+
 ## 6. Decisions
 
 | Decision | Choice | Rationale |
@@ -292,21 +310,23 @@ R14/R16 (gateway CSRF/abort and accessibility).
 - [x] No test deletions and no production behavior changes.
 - [x] Deferred hazards recorded for later phases.
 
-## 8. Remaining work (Phase 3–5)
+## 8. Remaining work (P2)
 
-1. Add the remaining archive attack variants and a real media-store failure test
-   against SQLite.
-2. Add validation path-escape/MIME failure branches and deeper repository tests.
-3. Add tone-loader batching, duplicate upsert, and corrupt-file coverage.
-4. Add frontend presenter/flow wiring tests and broader component-level
-   accessibility coverage.
-5. Split the remaining legacy `challenges/tests.py` and `users/tests.py` modules
-   by tier where duplication remains.
-6. Move from report-only coverage to critical-module branch thresholds after the
-   remaining P1 risks are closed.
+1. Add the remaining archive path-control/trailing-character branches and
+   validation path-escape/database-inspection branches.
+2. Add frontend flow-hook tests and broader component-level accessibility
+   coverage.
+3. Add a frontend architecture import guard.
+4. Move from report-only coverage to critical-module branch thresholds and
+   runtime budgets.
+5. Resolve the API docs mismatch for missing numeric profiles.
+6. Replace the remaining exact call-order/private assertions in
+   `testImportChallengePackage.py`, `testProfileUseCases.py`, and the
+   offline-layout renderer.
+7. Inject the audio probe so unit tests do not spawn real `ffprobe`.
 
-The suite is already materially faster (backend ~16s) and has substantially
-better run/claim/frontend recovery coverage.
+The suite is now materially faster (backend ~8s) and all P0/P1 risks are
+covered.
 
 ## 9. Commands
 
@@ -346,14 +366,15 @@ Coverage data files (`.coverage`, `htmlcov/`, `frontend/coverage/`) are ignored.
 ## 11. Known deferred issues
 
 - Exact call-order and private-internal assertions remain in
-  `challenges/testSearchChallenges.py`,
   `challenges/testImportChallengePackage.py`, `users/testProfileUseCases.py`,
   and the offline-layout renderer.
-- Remaining archive variants, validation path/MIME branches, and tone-loader
-  batching still need the Phase 4 coverage described above.
-- Frontend presenter/flow wiring and broader accessibility coverage remain.
-- The legacy `challenges/tests.py` and `users/tests.py` modules have not been
-  fully split by tier.
+- Remaining archive path-control/trailing-character branches and validation
+  path-escape/database-inspection branches are P2.
+- Frontend flow hooks and broader accessibility coverage remain P2.
+- The frontend architecture import guard is not implemented yet.
+- Coverage thresholds and runtime budgets are report-only.
+- `docs/API_ENDPOINTS.md` still promises JSON for a missing numeric profile while
+  the endpoint returns HTML.
 - Backend runtime is now dominated by bundled package imports and real `ffprobe`
   calls, not password hashing.
 - `docs/API_ENDPOINTS.md` promises a JSON `detail` for a missing numeric profile,
