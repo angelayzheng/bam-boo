@@ -26,11 +26,11 @@ deterministic hazards that would make the later refactor unreliable.
 
 | Area | Test files | Tests | Test LOC | Production LOC |
 |---|---:|---:|---:|---:|
-| Backend | 36 modules + `testsupport/` | 376 | 7,232 | 7,417 |
+| Backend | 36 modules + `testsupport/` | 370 | 7,104 | 7,417 |
 | Frontend | 33 + `tests/support/` | 203 | 4,855 | 8,227 |
-| **Total** | **69 + support** | **579** | **12,087** | **15,644** |
+| **Total** | **69 + support** | **573** | **11,959** | **15,644** |
 
-Backend test counts by app: challenges 200, play 48, tone 27, users 99,
+Backend test counts by app: challenges 194, play 48, tone 27, users 99,
 architecture 2. Frontend tests are split across entities, use cases, view
 models, gateways, storage adapters, routing, and a reduced offline-render suite.
 
@@ -38,7 +38,7 @@ models, gateways, storage adapters, routing, and a reduced offline-render suite.
 
 | Area | Plain tests | With coverage | Notes |
 |---|---:|---:|---|
-| Backend | ~8s | 11.3s | Fast test password hasher; real `ffprobe` remains |
+| Backend | ~8s | 11–14s | Fast test password hasher; real `ffprobe` remains |
 | Frontend | ~1.1s | 2.8s | No browser process; Node test runner |
 
 CI has a 10-minute timeout per job. Current runtimes fit, but backend feedback is

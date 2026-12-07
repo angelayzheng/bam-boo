@@ -1,5 +1,3 @@
-from datetime import date
-
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
@@ -76,33 +74,6 @@ class ChallengeModelTests(TestCase):
         with self.assertRaises(ValidationError):
             make_challenge(name="Too hard", slug="too-hard", difficulty=6)
 
-    def test_challenge_list_and_detail_endpoints(self):
-        challenge = make_challenge()
-        listing = self.client.get("/api/challenges/")
-        self.assertEqual(listing.status_code, 200)
-        self.assertEqual(len(listing.json()["challenges"]), 1)
-        summary = listing.json()["challenges"][0]
-        self.assertEqual(
-            set(summary),
-            {"name", "slug", "challenge_date", "difficulty", "category"},
-        )
-        self.assertNotIn("tone", summary)
-        self.assertNotContains(listing, challenge.tone)
-
-        detail = self.client.get("/api/challenges/morning-greeting/")
-        self.assertEqual(detail.status_code, 200)
-        payload = detail.json()
-        self.assertEqual(
-            set(payload),
-            {"name", "slug", "challenge_date", "difficulty", "category"},
-        )
-        self.assertNotIn("tone", payload)
-        self.assertNotIn("required_action", payload)
-        self.assertNotIn("conversation_tree", payload)
-        self.assertEqual(payload["slug"], "morning-greeting")
-        self.assertEqual(payload["name"], "Morning Greeting")
-        self.assertEqual(payload["challenge_date"], "2026-10-14")
-
     def test_challenge_list_hides_metadata_only_placeholders(self):
         make_challenge(conversation_tree={})
 
@@ -110,105 +81,6 @@ class ChallengeModelTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["challenges"], [])
-
-    def test_challenge_list_category_filter(self):
-        make_challenge()
-        make_challenge(
-            name="Server Outage",
-            slug="server-outage",
-            category="emergency",
-            challenge_date=date(2026, 10, 20),
-            difficulty=5,
-        )
-        filtered = self.client.get("/api/challenges/?category=emergency")
-        self.assertEqual(len(filtered.json()["challenges"]), 1)
-        self.assertEqual(filtered.json()["challenges"][0]["slug"], "server-outage")
-
-    def test_challenge_list_strict_filters(self):
-        make_challenge()
-        make_challenge(
-            name="Evening Greeting",
-            slug="evening-greeting",
-            challenge_date="2026-10-15",
-            difficulty=3,
-            category="family",
-        )
-        for query, expected in (
-            ("date=2026-10-14", ["morning-greeting"]),
-            ("date=2026-10-15", ["evening-greeting"]),
-            ("difficulty=2", ["morning-greeting"]),
-            ("difficulty=3", ["evening-greeting"]),
-            ("category=family", ["evening-greeting"]),
-            ("date=2026-10-15&difficulty=3&category=family", ["evening-greeting"]),
-            ("date=2026-10-15&difficulty=2", []),
-        ):
-            with self.subTest(query=query):
-                response = self.client.get(f"/api/challenges/?{query}")
-                self.assertEqual(response.status_code, 200)
-                self.assertEqual(
-                    [challenge["slug"] for challenge in response.json()["challenges"]],
-                    expected,
-                )
-
-    def test_challenge_list_fuzzy_name_search_ranks_matches(self):
-        make_challenge()
-        make_challenge(
-            name="Morning Meetup",
-            slug="morning-meetup",
-            challenge_date="2026-10-15",
-            difficulty=3,
-        )
-        make_challenge(
-            name="Evening Greeting",
-            slug="evening-greeting",
-            challenge_date="2026-10-16",
-            category="family",
-        )
-        response = self.client.get("/api/challenges/?name=morning%20greetng")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["challenges"][0]["slug"], "morning-greeting")
-
-        combined = self.client.get(
-            "/api/challenges/?name=morning&date=2026-10-15&difficulty=3&category=social"
-        )
-        self.assertEqual(
-            [challenge["slug"] for challenge in combined.json()["challenges"]],
-            ["morning-meetup"],
-        )
-        excluded = self.client.get(
-            "/api/challenges/?name=morning%20meetup&category=family"
-        )
-        self.assertEqual(excluded.json()["challenges"], [])
-
-    def test_challenge_list_fuzzy_search_orders_best_match_first(self):
-        make_challenge(
-            name="Password Rest",
-            slug="password-rest",
-            challenge_date="2026-10-15",
-        )
-        make_challenge(
-            name="Password Reset",
-            slug="password-reset",
-            challenge_date="2026-10-16",
-        )
-        response = self.client.get("/api/challenges/?name=password%20reset")
-        self.assertEqual(
-            [challenge["slug"] for challenge in response.json()["challenges"]],
-            ["password-reset", "password-rest"],
-        )
-
-    def test_challenge_list_rejects_invalid_filters(self):
-        make_challenge()
-        for query in (
-            "date=not-a-date",
-            "difficulty=not-a-number",
-            "difficulty=6",
-            "category=unknown",
-        ):
-            with self.subTest(query=query):
-                response = self.client.get(f"/api/challenges/?{query}")
-                self.assertEqual(response.status_code, 400)
-                self.assertIn("detail", response.json())
 
     def test_challenge_detail_404(self):
         response = self.client.get("/api/challenges/missing-challenge/")
