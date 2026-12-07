@@ -90,7 +90,9 @@ To have these checks run automatically before every commit, run `git config --lo
 
 See [SETUP.md](docs/SETUP.md) for the full setup guide, troubleshooting, and resetting the database. See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for development guidelines.
 
-**Hosting:** bam-_boo_! currently runs locally only. Follow the steps above to run the backend and frontend on your own machine.
+## Deployment
+
+See [DEPLOYMENT.md](docs/DEPLOYMENT.md) to set up Fly.io, automatic deploys from `main`, and a Cloudflare custom domain.
 
 ## System Architecture
 
@@ -133,6 +135,7 @@ docs/
   ARCHITECTURE.md   System design and service boundaries
   CHALLENGES.md     Challenge package format and import workflow
   CONTRIBUTING.md   Development guidelines
+  DEPLOYMENT.md     Fly.io and Cloudflare deployment
   SETUP.md          Local development setup
   CLEAN_ARCHITECTURE_MIGRATION_PLAN_*.md  Backend and frontend migration plans
 frontend/
@@ -150,6 +153,8 @@ frontend/
   package.json      npm scripts and dependencies
 scripts/
   normalize_audio.py  Normalizes bundled demo recordings
+Dockerfile          Production image (frontend build, Django, nginx)
+fly.toml            Fly.io app configuration
 ```
 
 **Conventions:** Files and folders use camelCase throughout, with PascalCase reserved for specific use cases such as class-style names (e.g. `BrowseChallengesInteractor`).

@@ -16,7 +16,7 @@ flowchart LR
     Backend --> Database[(SQLite)]
 ```
 
-Vite proxies `/api/`, `/media/` and `/static/` to Django, so the browser fetches JSON, transcripts, MP3s and avatar sprites from its own origin. Django also allows the Vite origin through `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS`. Sending requests from the frontend straight to port 8000 isn't supported. In production, `/api/` must be routed to Django, `/media/` to the stored recordings, and `/static/` to collected static files or a CDN. Django's built-in media and static serving is for development only.
+Vite proxies `/api/`, `/media/` and `/static/` to Django, so the browser fetches JSON, transcripts, MP3s and avatar sprites from its own origin. Django also allows the Vite origin through `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS`. Sending requests from the frontend straight to port 8000 isn't supported. Django's built-in media and static serving is for development only. In production, nginx serves the frontend, static files and media itself (see [Production deployment](#production-deployment)).
 
 ## Repository structure
 
@@ -24,6 +24,7 @@ Vite proxies `/api/`, `/media/` and `/static/` to Django, so the browser fetches
 .githooks/pre-commit         Runs the CI checks locally before each commit
 .github/
   workflows/ci.yml           GitHub Actions frontend and backend jobs
+  workflows/deploy.yml       Deploys main to Fly.io
   CODEOWNERS                 Review ownership for frontend, backend, docs, and config
   pull_request_template.md   PR description template
 backend/
@@ -38,7 +39,7 @@ backend/
     static/users/avatars/    Versioned SVG avatar sprites
   tone/                      Numberbatch word-vector storage and the load_vectors command
     domain/ useCases/ adapters/
-  config/                    settings.py, urls.py, container.py (dependency wiring), asgi.py, wsgi.py
+  config/                    settings.py, production settings, urls.py, container.py (dependency wiring), asgi.py, wsgi.py
   media/challenges/          Published challenge media (local, not committed)
   db.sqlite3                 Local database (not committed)
   manage.py  requirements.txt  pyproject.toml (Black config)
@@ -48,6 +49,7 @@ docs/
   ARCHITECTURE.md            This document
   CHALLENGES.md              Challenge package format and import workflow
   CONTRIBUTING.md            Naming, commit, and PR guidelines
+  DEPLOYMENT.md              Fly.io setup and maintenance
   SETUP.md                   Local setup and run instructions
   CLEAN_ARCHITECTURE_MIGRATION_PLAN_{BACKEND,FRONTEND}.md
 frontend/
@@ -64,13 +66,15 @@ frontend/
   tests/                     Entity, use case, gateway, view-model, API, and offline-layout tests
   package.json  vite.config.ts  prettier.config.ts  .oxlintrc.json  tsconfig*.json
 scripts/normalize_audio.py   Loudness-normalizes challenge MP3s
+Dockerfile                   Production image: Vite build, collected static files, nginx and Gunicorn
+fly.toml                     Fly.io app config (one Machine, /data volume)
 AGENTS.md  CLAUDE.md         Instructions for AI coding assistants
 LICENSE                      MIT
 ```
 
 ## Tooling and CI
 
-**CI:** `.github/workflows/ci.yml` runs on pushes, pull requests and manual dispatch, using separate Ubuntu jobs. Both jobs must pass before a PR can merge. No deployment is configured.
+**CI:** `.github/workflows/ci.yml` runs on pushes, pull requests and manual dispatch, using separate Ubuntu jobs. Both jobs must pass before a PR can merge. npm and pip downloads are cached by their dependency files.
 
 - **Frontend job (Node 24):** runs `npm ci`, tests, Prettier, Oxlint and the production build.
 - **Backend job (Python 3.14):** installs the pinned requirements, then runs Django checks, Black, the missing-migration check and Django tests on an isolated test database. It needs no database service or secrets.
@@ -87,6 +91,18 @@ LICENSE                      MIT
 - **Frontend:** Prettier with `prettier-plugin-tailwindcss`, plus Oxlint for TypeScript and JavaScript.
 
 **Windows:** Run all development commands and commits from WSL, using its Linux environment.
+
+## Production deployment
+
+`.github/workflows/deploy.yml` deploys every update to `main` to Fly.io. Setup and maintenance steps are in [DEPLOYMENT.md](DEPLOYMENT.md).
+
+- **Credentials:** The workflow uses the `FLY_APP_NAME` repository variable and the app-scoped `FLY_API_TOKEN` repository secret.
+- **Image:** The root `Dockerfile` builds the Vite assets and collects Django's static files into one image.
+- **Request path:** Cloudflare proxies the public hostname. Fly Proxy terminates TLS and routes requests to nginx on port 8080. nginx serves the React app with a history fallback, Django static files at `/static/` and challenge media at `/media/`. It forwards `/api/` and `/admin/` to Gunicorn on loopback.
+- **Settings:** Django runs with `config.production`, which loads the secret key and custom hostnames from Fly and sets secure session and CSRF cookies for same-origin requests.
+- **Storage:** `fly.toml` runs one Machine with a volume mounted at `/data`. The volume keeps SQLite, published media and installed challenge source packages together.
+- **Startup:** The startup script checks that the volume is mounted and applies migrations before starting the web servers. Fly checks `/api/health/` during each deploy.
+- **Challenge packages:** Bundled packages ship in the image but are published separately from code releases.
 
 ## Frontend
 
@@ -274,8 +290,8 @@ The full request and response reference is in [API_ENDPOINTS.md](API_ENDPOINTS.m
 | `/api/users/groups/` | Groups offered at signup |
 | `/api/users/auth/{csrf,signup,login,logout,me}/` | Session authentication |
 | `/api/avatars/` | Avatar catalog |
-| `/media/` | Transcripts and MP3s (only when `DEBUG` is on) |
-| `/static/` | Static files, including avatar sprites (needs `collectstatic` in production) |
+| `/media/` | Transcripts and MP3s (Django serves these only when `DEBUG` is on; nginx serves them in production) |
+| `/static/` | Static files, including avatar sprites (collected into the image and served by nginx in production) |
 | `/admin/`, `/admin/challenges/challenge/import-package/` | Django admin and staff ZIP import |
 
 ### Challenge API
@@ -323,7 +339,8 @@ The full request and response reference is in [API_ENDPOINTS.md](API_ENDPOINTS.m
 
 **Database:**
 - **Location:** Local development uses SQLite at `backend/db.sqlite3`. Don't edit or commit it.
-- **Migrations:** These are the source of truth for the schema. When you change a model, run `makemigrations`, then `migrate`, and commit the migration files.
+- **Production:** SQLite, published media and installed challenge source packages live together on the Fly volume mounted at `/data`.
+- **Migrations:** These are the source of truth for the schema. When you change a model, run `makemigrations`, then `migrate`, and commit the migration files. In production, the startup script applies them before serving requests.
 - **Unique dates:** `challenges/0002` makes challenge dates unique, so resolve any date clashes before migrating.
 
 **Challenge packages** (details in [CHALLENGES.md](CHALLENGES.md)):
