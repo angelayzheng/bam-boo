@@ -40,6 +40,33 @@ class ProfileDomainTests(TestCase):
             Profile(user_id=1, username="ada", avatar="spring").avatar, "spring"
         )
 
+    def test_profile_rejects_invalid_constructor_values(self):
+        base = {"user_id": 1, "username": "ada"}
+        for overrides in (
+            {"user_id": True},
+            {"user_id": "1"},
+            {"username": ""},
+            {"scores": []},
+            {"scores": {"": 1}},
+            {"scores": {"first": 4}},
+            {"login_days": [date(2026, 10, 12), date(2026, 10, 12)]},
+            {"login_days": ["2026-10-12"]},
+            {"record_id": True},
+        ):
+            with self.subTest(overrides=overrides), self.assertRaises(ValueError):
+                Profile(**{**base, **overrides})
+
+    def test_streak_handles_gaps_and_future_days(self):
+        profile = Profile(
+            user_id=1,
+            username="ada",
+            login_days=[date(2026, 10, 10), date(2026, 10, 12)],
+        )
+
+        self.assertEqual(profile.streak(date(2026, 10, 12)), 1)
+        self.assertEqual(profile.streak(date(2026, 10, 13)), 1)
+        self.assertEqual(profile.streak(date(2026, 10, 9)), 0)
+
     def test_profile_changes_validate_account_details_and_distinguish_omitted_fields(
         self,
     ):

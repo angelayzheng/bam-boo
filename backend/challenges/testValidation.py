@@ -1,7 +1,9 @@
 import json
+import mimetypes
 import shutil
 from copy import deepcopy
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from django.core.management import call_command
@@ -131,6 +133,41 @@ class ChallengeValidationTests(MediaTestCase):
         errors = self.validation_errors()
 
         self.assertTrue(any("media URL returned HTTP 404" in error for error in errors))
+
+    def test_blank_published_transcript_fails(self):
+        challenge = self.create_challenge()
+        transcript = self.media / challenge.conversation_tree["text_file"]
+        transcript.write_text("   \n", encoding="utf-8")
+
+        errors = self.validation_errors()
+
+        self.assertTrue(any("transcript is blank" in error for error in errors))
+
+    def test_media_mime_mismatch_fails(self):
+        self.create_challenge()
+        real_guess = mimetypes.guess_type
+
+        def wrong_mp3(path):
+            if str(path).endswith(".mp3"):
+                return ("audio/wav", None)
+            return real_guess(path)
+
+        with patch("challenges.validation.mimetypes.guess_type", side_effect=wrong_mp3):
+            errors = self.validation_errors()
+
+        self.assertTrue(
+            any("expected media type 'audio/mpeg'" in error for error in errors)
+        )
+
+    def test_missing_media_root_fails_environment_validation(self):
+        self.create_challenge()
+
+        with override_settings(MEDIA_ROOT=Path(self.media) / "missing"):
+            errors = self.validation_errors()
+
+        self.assertTrue(
+            any("MEDIA_ROOT is not a directory" in error for error in errors)
+        )
 
     def test_empty_conversation_tree_fails(self):
         Challenge.objects.create(

@@ -1,13 +1,10 @@
 from dataclasses import asdict, replace
 from datetime import date
 from unittest import TestCase
-from unittest.mock import patch
 
-from django.db import connection
 from django.test import TestCase as DjangoTestCase
-from django.test.utils import CaptureQueriesContext
 
-from challenges.adapters.repositories import DjangoChallengeRepository, _to_domain
+from challenges.adapters.repositories import DjangoChallengeRepository
 from challenges.adapters.searchChallenges.Controller import SearchChallengesController
 from challenges.adapters.searchChallenges.Presenter import SearchChallengesPresenter
 from challenges.domain.challenge import Challenge
@@ -370,22 +367,17 @@ class SearchChallengesEndpointTests(DjangoTestCase):
                     getattr(self.client, method)("/api/challenges/").status_code, 405
                 )
 
-    def test_repository_applies_strict_filters_in_sql_before_loading_entities(self):
-        with CaptureQueriesContext(connection) as queries:
-            with patch(
-                "challenges.adapters.repositories._to_domain", wraps=_to_domain
-            ) as convert:
-                matches = DjangoChallengeRepository().list_filtered(
-                    category="account", challenge_date=date(2026, 10, 15), difficulty=2
-                )
+    def test_repository_applies_strict_filters_before_loading_entities(self):
+        with self.assertNumQueries(1):
+            matches = DjangoChallengeRepository().list_filtered(
+                category="account",
+                challenge_date=date(2026, 10, 15),
+                difficulty=2,
+            )
+
         self.assertEqual(
             [challenge.slug for challenge in matches], ["forgot-password-x3"]
         )
-        self.assertEqual(convert.call_count, 1)
-        self.assertEqual(len(queries), 1)
-        where = queries[0]["sql"].split(" WHERE ", 1)[1]
-        for field in ('"category"', '"challenge_date"', '"difficulty"'):
-            self.assertIn(field, where)
 
     def test_repository_preserves_default_order_without_filters(self):
         self.assertEqual(

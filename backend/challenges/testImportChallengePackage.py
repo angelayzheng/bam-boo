@@ -16,7 +16,10 @@ from challenges.adapters.mediaStore import FileSystemMediaStore
 from challenges.adapters.importChallengePackage.Presenter import (
     ImportChallengePackagePresenter,
 )
+from challenges.adapters.packageSource import FileSystemPackageSource
 from challenges.adapters.repositories import DjangoChallengeRepository
+from play.adapters.unitOfWork import DjangoUnitOfWork
+from testsupport.challenges import MediaTestCase, challenge_manifest, write_package
 from challenges.domain.challenge import Challenge
 from challenges.domain.challengePackage import (
     AudioValidationError,
@@ -547,6 +550,35 @@ class FileSystemMediaStoreTests(SimpleTestCase):
             )
             self.assertFalse((media_root / "challenges" / "second").exists())
             self.assertFalse((source_root / "second").exists())
+
+
+class DjangoImportRollbackTests(MediaTestCase):
+    def test_media_failure_rolls_back_database_and_files(self):
+        folder = write_package(self.source, challenge_manifest())
+        presenter = ImportChallengePackagePresenter()
+        repository = DjangoChallengeRepository()
+        interactor = ImportChallengePackageInteractor(
+            challenges=repository,
+            packages=FileSystemPackageSource(),
+            archives=FakeArchiveExtractor(folder),
+            audio=RecordingAudioValidator(),
+            media=FailingMediaStore(),
+            unit_of_work=DjangoUnitOfWork(),
+            presenter=presenter,
+        )
+
+        interactor.execute(
+            ImportChallengePackageInputData(
+                locations=(PackageLocation(folder=folder),),
+                replace=False,
+                skip_existing=False,
+            )
+        )
+
+        self.assertEqual(repository.list(), [])
+        self.assertFalse(presenter.view_model.success)
+        self.assertIn("Could not save challenge files", presenter.view_model.message)
+        self.assertEqual(list(self.media.rglob("*")), [])
 
 
 class ImportChallengePackageControllerTests(SimpleTestCase):

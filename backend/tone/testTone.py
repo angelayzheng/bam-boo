@@ -109,6 +109,43 @@ class LoadVectorsCommandTests(TestCase):
         self.assertEqual(ToneVector.objects.count(), 3)
         self.assertFalse(ToneVector.objects.filter(word="old").exists())
 
+    @patch("tone.management.commands.load_vectors.BATCH_SIZE", 1)
+    def test_loads_across_batches_and_upserts_duplicate_words(self):
+        _write_vectors_gz(
+            self.data_file,
+            vectors=(
+                ("cat", ["0.1", "-0.2"]),
+                ("dog", ["0.3", "0.4"]),
+                ("cat", ["9.0", "9.0"]),
+            ),
+        )
+
+        self._load()
+
+        self.assertEqual(ToneVector.objects.count(), 2)
+        restored = array("f")
+        restored.frombytes(bytes(ToneVector.objects.get(word="cat").vector))
+        if sys.byteorder != "little":
+            restored.byteswap()
+        self.assertEqual(list(restored), [9.0, 9.0])
+
+    def test_corrupt_gzip_raises_and_preserves_existing_rows(self):
+        ToneVector.objects.create(word="old", vector=b"\x00")
+        self.data_file.write_bytes(b"not a gzip file")
+
+        with self.assertRaises(OSError):
+            self._load(clear=True)
+
+        self.assertTrue(ToneVector.objects.filter(word="old").exists())
+
+    def test_non_numeric_vectors_are_rejected(self):
+        with gzip.open(self.data_file, "wt", encoding="utf-8") as fh:
+            fh.write("1 2\n")
+            fh.write("word not-a-number 0.2\n")
+
+        with self.assertRaises(ValueError):
+            self._load()
+
     def test_clear_rolls_back_when_the_replacement_load_fails(self):
         ToneVector.objects.create(word="old", vector=b"\x00")
         with gzip.open(self.data_file, "wt", encoding="utf-8") as fh:

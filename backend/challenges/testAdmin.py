@@ -1,0 +1,128 @@
+import json
+
+from django.contrib.auth.models import Permission, User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+
+from .models import Challenge
+from testsupport.challenges import (
+    MediaTestCase,
+    challenge_manifest,
+    make_challenge,
+    make_corrupt_zip,
+    make_zip,
+)
+
+
+class ChallengeAdminImportTests(MediaTestCase):
+    def setUp(self):
+        super().setUp()
+        self.publisher = User.objects.create_user(
+            "publisher",
+            password="password",
+            is_staff=True,
+        )
+        self.publisher.user_permissions.set(
+            Permission.objects.filter(
+                content_type__app_label="challenges",
+                codename__in=(
+                    "add_challenge",
+                    "change_challenge",
+                    "view_challenge",
+                ),
+            )
+        )
+        self.client.force_login(self.publisher)
+        self.url = reverse("admin:challenges_challenge_import_package")
+
+    def test_import_page_is_available_to_publishers(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Import challenge package")
+
+    def test_challenge_list_links_to_import_for_publishers(self):
+        response = self.client.get(reverse("admin:challenges_challenge_changelist"))
+        self.assertContains(response, self.url)
+
+    def test_import_page_requires_challenge_permissions(self):
+        viewer = User.objects.create_user(
+            "viewer",
+            password="password",
+            is_staff=True,
+        )
+        self.client.force_login(viewer)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 403)
+
+    def test_valid_upload_imports_challenge(self):
+        response = self.client.post(self.url, {"package": make_zip()})
+        self.assertRedirects(
+            response,
+            reverse("admin:challenges_challenge_changelist"),
+        )
+        challenge = Challenge.objects.get(slug="greeting")
+        self.assertEqual(challenge.name, "Greeting")
+        self.assertTrue(
+            (self.media / "challenges" / "greeting" / "greeting.json").is_file()
+        )
+        self.assertTrue((self.source / "greeting" / "greeting.json").is_file())
+
+    def test_invalid_upload_shows_error_and_changes_nothing(self):
+        upload = SimpleUploadedFile(
+            "challenge.zip",
+            b"not a zip",
+            content_type="application/zip",
+        )
+        response = self.client.post(self.url, {"package": upload})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "valid .zip")
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_decompression_failure_shows_error_and_changes_nothing(self):
+        response = self.client.post(self.url, {"package": make_corrupt_zip()})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Could not extract")
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_existing_slug_requires_replace(self):
+        self.client.post(self.url, {"package": make_zip()})
+        response = self.client.post(
+            self.url,
+            {"package": make_zip(challenge_manifest(name="Changed Greeting"))},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "already exists")
+        self.assertEqual(Challenge.objects.get().name, "Greeting")
+
+        response = self.client.post(
+            self.url,
+            {
+                "package": make_zip(challenge_manifest(name="Changed Greeting")),
+                "replace": "on",
+            },
+        )
+        self.assertRedirects(
+            response,
+            reverse("admin:challenges_challenge_changelist"),
+        )
+        self.assertEqual(Challenge.objects.get().name, "Changed Greeting")
+        source_manifest = json.loads(
+            (self.source / "greeting" / "greeting.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(source_manifest["name"], "Changed Greeting")
+
+    def test_change_form_keeps_slug_and_tree_read_only(self):
+        challenge = make_challenge()
+        response = self.client.get(
+            reverse(
+                "admin:challenges_challenge_change",
+                args=[challenge.pk],
+            )
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'name="slug"')
+        self.assertNotContains(response, 'name="conversation_tree"')
+
+    def test_default_add_form_is_disabled(self):
+        response = self.client.get(reverse("admin:challenges_challenge_add"))
+        self.assertEqual(response.status_code, 403)
