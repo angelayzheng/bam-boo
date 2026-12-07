@@ -1,6 +1,6 @@
 # Test Strategy and Phase 0 Baseline
 
-**Status:** P0 and P1 complete; Phases 0–4 implemented
+**Status:** P0 and P1 complete; suite consolidated to ~7.5k LOC
 **Date:** 2026-12-02
 **Scope:** Backend Django tests and frontend Node tests
 **Baseline commit:** `11acc96` (`fix: dynamic header streak (#46)`)
@@ -26,20 +26,20 @@ deterministic hazards that would make the later refactor unreliable.
 
 | Area | Test files | Tests | Test LOC | Production LOC |
 |---|---:|---:|---:|---:|
-| Backend | 36 modules + `testsupport/` | 370 | 7,104 | 7,417 |
-| Frontend | 33 + `tests/support/` | 203 | 4,855 | 8,227 |
-| **Total** | **69 + support** | **573** | **11,959** | **15,644** |
+| Backend | 30 modules + `testsupport/` | 147 | 4,830 | 7,417 |
+| Frontend | 31 + `tests/support/` | 128 | 2,693 | 8,227 |
+| **Total** | **61 + support** | **275** | **7,523** | **15,644** |
 
-Backend test counts by app: challenges 194, play 48, tone 27, users 99,
+Backend test counts by app: challenges 64, play 20, tone 10, users 51,
 architecture 2. Frontend tests are split across entities, use cases, view
-models, gateways, storage adapters, routing, and a reduced offline-render suite.
+models, gateways, storage adapters, routing, and a compact route-shell suite.
 
 ### 2.2 Runtime
 
 | Area | Plain tests | With coverage | Notes |
 |---|---:|---:|---|
-| Backend | ~8s | 11–14s | Fast test password hasher; real `ffprobe` remains |
-| Frontend | ~1.1s | 2.8s | No browser process; Node test runner |
+| Backend | ~9s | ~7–9s | Fast test password hasher; real `ffprobe` remains |
+| Frontend | ~1.5s | ~1.6s | No browser process; Node test runner |
 
 CI has a 10-minute timeout per job. Current runtimes fit, but backend feedback is
 slower than needed for a suite of this size. Slow tests observed with
@@ -53,10 +53,10 @@ Coverage is report-only in Phase 0. No CI threshold is enforced yet.
 
 | Area | Line | Branch | Combined/function |
 |---|---:|---:|---:|
-| Backend | 94.42% | 87.23% | 93.01% combined |
-| Frontend | 97.21% | 88.47% | 98.00% functions |
+| Backend | 93.28% | 85.92% | 91.84% combined |
+| Frontend | 97.01% | 87.73% | 98.05% functions |
 
-Backend totals: 3,440 statements, 192 missed; 838 branches, 107 partial.
+Backend totals: 3,440 statements, 231 missed; 838 branches, 118 partial.
 Frontend totals: all loaded source files included; `index.css` and generated
 files are outside the measurement.
 
@@ -67,15 +67,15 @@ files are outside the measurement.
 | `challenges/forms.py` | 0% | Admin form path is not exercised |
 | `challenges/serialization.py` | 40% | Media URL serialization has untested branches |
 | `challenges/importer.py` | 73% | Compatibility import facade |
+| `challenges/audio.py` | 80% | FFprobe fallback/timeout branches |
 | `challenges/domain/challengePackage.py` | 80% | Package metadata invariants |
+| `challenges/validation.py` | 80% | Remaining media path/MIME branches |
 | `play/adapters/views.py` | 81% | View-layer error branches |
-| `challenges/validation.py` | 82% | Remaining media path/MIME branches |
+| `challenges/management/commands/validate_challenges.py` | 82% | CLI error output |
+| `challenges/management/commands/seed_challenge_titles.py` | 83% | Placeholder seeding conflicts |
+| `challenges/adapters/archives.py` | 83% | Remaining archive path variants |
 | `users/domain/profileChanges.py` | 84% | Profile-change normalization branches |
-| `challenges/management/commands/seed_challenge_titles.py` | 84% | Placeholder seeding conflicts |
-| `challenges/domain/conversationNode.py` | 84% | Remaining tree-shape branches |
-| `challenges/adapters/archives.py` | 85% | Remaining archive path variants |
-| `challenges/models.py` | 86% | Model validation branches |
-| `challenges/useCases/importChallengePackage/InputData.py` | 86% | Input validation branches |
+| `challenges/adapters/repositories.py` | 84% | Repository error branches |
 
 Protocol-only files (`InputBoundary.py`) report 0% because they are never
 imported at runtime by the tests. They are noise and should be excluded or
@@ -85,16 +85,16 @@ treated as interface definitions in a later coverage configuration.
 
 | Module | Line | Branch | Why it matters |
 |---|---:|---:|---|
+| `attemptStorage.ts` | 77.78% | 75.00% | Storage failure/clearing branches |
+| `resultStorageService.ts` | 82.86% | 80.00% | Stored-result corruption branches |
+| `startChallengeInteractor.ts` | 84.62% | 80.00% | Start/resume/restart branches |
+| `claimChallengeResultInteractor.ts` | 85.23% | 72.73% | Claim idempotency/eligibility branch |
 | `leaderboardGatewayApi.ts` | 86.89% | 60.00% | Leaderboard parsing and failure paths |
 | `avatarCatalogApi.ts` | 88.28% | 81.25% | Catalog transport failures |
 | `challengeDatePresenter.ts` | 88.89% | 100.00% | Date formatting branches |
-| `homeViewModel.ts` | 89.91% | 94.59% | Calendar/home display states |
 | `profileGatewayApi.ts` | 90.48% | 85.71% | Profile/avatar transport failures |
-| `attemptGatewayApi.ts` | 92.28% | 84.85% | Attempt transport and status mapping |
-| `avatarPickerViewModel.ts` | 92.78% | 90.91% | Picker state mapping |
-| `loginStreak.ts` | 95.74% | 75.00% | Streak edge cases |
-| `claimChallengeResultInteractor.ts` | 96.59% | 80.00% | Claim idempotency/eligibility branch |
-| `resultsViewModel.ts` | 97.06% | 92.00% | Partial result states |
+| `submitToneInteractor.ts` | 92.42% | 85.71% | Tone orchestration branches |
+| `advanceConversationInteractor.ts` | 92.86% | 88.89% | Conversation orchestration branches |
 
 Frontend line coverage is strong. The gaps are concentrated in branch-heavy
 presenter mapping, gateway failure paths, leaderboard loading, and claim/abort

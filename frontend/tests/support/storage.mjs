@@ -22,3 +22,31 @@ export function mockSessionStorage(t, { fail = false } = {}) {
   })
   return values
 }
+
+export function memoryAttemptStorage(initial = {}) {
+  const values = new Map(Object.entries(initial))
+  const cleared = []
+  return {
+    cleared,
+    load: (slug) => values.get(slug) ?? null,
+    save: (slug, attemptId) => values.set(slug, attemptId),
+    clear: (slug) => {
+      cleared.push(slug)
+      values.delete(slug)
+    },
+  }
+}
+
+export function memoryResultStorage(initial = null) {
+  const storage = { value: initial, saves: [], clears: 0 }
+  storage.load = () => storage.value
+  storage.save = (next) => {
+    storage.value = next
+    storage.saves.push(next)
+  }
+  storage.clear = () => {
+    storage.value = null
+    storage.clears += 1
+  }
+  return storage
+}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { LoadLeaderboardInteractor } from '../src/home/useCases/loadLeaderboard/loadLeaderboardInteractor.ts'
+import { LoadLeaderboardPresenter } from '../src/home/useCases/loadLeaderboard/loadLeaderboardPresenter.ts'
 import { LoadTodayChallengeInteractor } from '../src/home/useCases/loadTodayChallenge/loadTodayChallengeInteractor.ts'
 
 const summary = (slug, challengeDate) => ({
@@ -11,72 +12,23 @@ const summary = (slug, challengeDate) => ({
   category: 'demo',
 })
 
-const recorder = () => {
-  const outputs = []
-  return {
-    outputs,
-    boundary: {
-      present(output) {
-        outputs.push(output)
-      },
-    },
-  }
-}
-
+// prettier-ignore
 test('loadTodayChallenge presents the selected summary', () => {
-  const { outputs, boundary } = recorder()
-  const interactor = new LoadTodayChallengeInteractor(boundary)
+  const outputs = []
   const first = summary('first', '2026-11-16')
   const demo = summary('forgot-password-x3', '2026-11-17')
-
-  interactor.execute({ summaries: [first, demo] })
-
-  assert.equal(outputs.length, 1)
-  assert.equal(outputs[0].challenge, demo)
+  new LoadTodayChallengeInteractor({ present: (output) => outputs.push(output) }).execute({ summaries: [first, demo] })
+  assert.deepEqual(outputs, [{ challenge: demo }])
 })
 
-test('loadLeaderboard ranks entries and marks the current user', async () => {
-  const { outputs, boundary } = recorder()
-  const interactor = new LoadLeaderboardInteractor(
-    {
-      async loadLeaderboard() {
-        return [
-          { userId: 1, username: 'high', avatar: 'summer', totalScore: 9 },
-          { userId: 2, username: 'you', avatar: 'spring', totalScore: 5 },
-        ]
-      },
-    },
-    boundary,
-  )
-
-  await interactor.execute({
-    currentUserId: 2,
-    signal: new AbortController().signal,
-  })
-
-  assert.equal(outputs.length, 1)
-  assert.equal(outputs[0].status, 'ready')
-  assert.equal(outputs[0].currentUserId, 2)
-  assert.equal(outputs[0].entries.length, 2)
-})
-
-test('loadLeaderboard reports failures', async () => {
-  const { outputs, boundary } = recorder()
-  const interactor = new LoadLeaderboardInteractor(
-    {
-      async loadLeaderboard() {
-        throw new Error('leaderboard unavailable')
-      },
-    },
-    boundary,
-  )
-
-  await interactor.execute({
-    currentUserId: null,
-    signal: new AbortController().signal,
-  })
-
-  assert.equal(outputs.length, 1)
-  assert.equal(outputs[0].status, 'error')
-  assert.equal(outputs[0].message, 'leaderboard unavailable')
+// prettier-ignore
+test('loadLeaderboard presents ranked entries with the current user and errors', async () => {
+  const views = []
+  await new LoadLeaderboardInteractor({ async loadLeaderboard() { return [{ userId: 1, username: 'high', avatar: 'summer', totalScore: 9 }, { userId: 2, username: 'you', avatar: 'spring', totalScore: 5 }] } }, new LoadLeaderboardPresenter((view) => views.push(view))).execute({ currentUserId: 2, signal: new AbortController().signal })
+  assert.deepEqual(views, [{ status: 'ready', entries: [{ rank: 1, name: 'high', points: 9, isYou: false }, { rank: 2, name: 'you', points: 5, isYou: true }], message: '' }])
+  const failed = []
+  await new LoadLeaderboardInteractor({ async loadLeaderboard() { throw new Error('leaderboard unavailable') } }, new LoadLeaderboardPresenter((view) => failed.push(view))).execute({ currentUserId: null, signal: new AbortController().signal })
+  assert.deepEqual(failed, [{ status: 'error', entries: [], message: 'leaderboard unavailable' }])
+  const aborted = new AbortController(); aborted.abort()
+  await new LoadLeaderboardInteractor({ async loadLeaderboard() { assert.fail('should not load an aborted leaderboard') } }, { present: () => assert.fail('presenter should not run') }).execute({ currentUserId: null, signal: aborted.signal })
 })

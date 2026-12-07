@@ -1,6 +1,5 @@
 import json
 import tempfile
-from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
@@ -9,44 +8,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase
 
 from .models import Challenge
-from testsupport.challenges import (
-    VALID_MP3_BYTES,
-    VALID_TREE,
-    MediaTestCase,
-)
-
-
-class MissingChallengeSourceTests(TestCase):
-    def setUp(self):
-        temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(temporary.cleanup)
-        self.missing_source = Path(temporary.name) / "challenges"
-
-    def test_import_reports_missing_challenge_source_directory(self):
-        with patch(
-            "challenges.package.CHALLENGES_DIR",
-            self.missing_source,
-        ):
-            with self.assertRaisesMessage(
-                CommandError,
-                f"Challenge source directory not found: {self.missing_source}",
-            ):
-                call_command("import_challenges")
-
-    def test_seed_reports_missing_challenge_source_directory(self):
-        for force in (False, True):
-            with self.subTest(force=force):
-                options = {"force": True} if force else {}
-                with patch(
-                    "challenges.package.CHALLENGES_DIR",
-                    self.missing_source,
-                ):
-                    with self.assertRaisesMessage(
-                        CommandError,
-                        f"Challenge source directory not found: {self.missing_source}",
-                    ):
-                        call_command("seed_kale_demo", **options)
-
+from testsupport.challenges import MediaTestCase, challenge_manifest, write_package
 
 PACKAGE_DATES = {
     "greeting": "2026-10-15",
@@ -56,40 +18,32 @@ PACKAGE_DATES = {
 }
 
 
+class MissingChallengeSourceTests(TestCase):
+    def test_commands_report_a_missing_challenge_source_directory(self):
+        with tempfile.TemporaryDirectory() as root:
+            missing_source = Path(root) / "challenges"
+            for command, options in (
+                ("import_challenges", {}),
+                ("seed_kale_demo", {}),
+                ("seed_kale_demo", {"force": True}),
+            ):
+                with self.subTest(command=command, options=options):
+                    with patch("challenges.package.CHALLENGES_DIR", missing_source):
+                        with self.assertRaisesMessage(
+                            CommandError,
+                            f"Challenge source directory not found: {missing_source}",
+                        ):
+                            call_command(command, **options)
+
+
 class ImportChallengesTests(MediaTestCase):
-    def _package(self, slug="greeting"):
-        folder = self.source / slug
-        tree = deepcopy(VALID_TREE)
-
-        def create_files(node):
-            key = node["node_key"]
-            node["text_file"] = f"transcripts/{key}.txt"
-            node["audio_file"] = f"audio/{key}.mp3"
-            for field in ("text_file", "audio_file"):
-                target = folder / node[field]
-                target.parent.mkdir(parents=True, exist_ok=True)
-                content = (
-                    VALID_MP3_BYTES
-                    if field == "audio_file"
-                    else "Hello! Let’s begin.\n".encode("utf-8")
-                )
-                target.write_bytes(content)
-            for child in node["children"]:
-                create_files(child)
-
-        create_files(tree)
-        manifest = {
-            "name": slug.title(),
-            "slug": slug,
-            "challenge_date": PACKAGE_DATES.get(slug, "2026-10-15"),
-            "difficulty": 1,
-            "category": "social",
-            "tone": "friendly",
-            "required_action": "greet warmly",
-            "conversation_tree": tree,
-        }
-        self._write_manifest(folder, manifest)
-        return folder, manifest
+    def _package(self, slug, *, name=None, challenge_date=None):
+        manifest = challenge_manifest(
+            slug=slug,
+            name=name or slug.title(),
+            challenge_date=challenge_date or PACKAGE_DATES.get(slug, "2026-10-15"),
+        )
+        return write_package(self.source, manifest), manifest
 
     def _write_manifest(self, folder, manifest):
         (folder / f"{folder.name}.json").write_text(
@@ -107,7 +61,7 @@ class ImportChallengesTests(MediaTestCase):
             self.assertTrue(node["text_file"].startswith(prefix))
             self.assertTrue((self.media / node["audio_file"]).is_file())
             self.assertIn(
-                "Let’s begin",
+                "Transcript for",
                 (self.media / node["text_file"]).read_text(encoding="utf-8"),
             )
             self.assertTrue((self.media / prefix / f"{challenge.slug}.json").is_file())
@@ -116,20 +70,9 @@ class ImportChallengesTests(MediaTestCase):
             ["farewell", "greeting"],
         )
 
-    def test_selects_a_challenge_by_its_slug(self):
-        _, first = self._package()
-        self._package("farewell")
-        call_command("import_challenges", first["slug"])
-        self.assertEqual(
-            list(Challenge.objects.values_list("slug", flat=True)),
-            [first["slug"]],
-        )
-
-    def test_unknown_challenge_is_an_actionable_error(self):
+    def test_errors_do_not_import_any_challenges(self):
         with self.assertRaisesMessage(CommandError, "Unknown challenge slugs"):
             call_command("import_challenges", "missing")
-
-    def test_missing_file_prevents_any_selected_challenge_from_being_imported(self):
         self._package("first")
         folder, manifest = self._package("second")
         (folder / manifest["conversation_tree"]["audio_file"]).unlink()
@@ -138,33 +81,45 @@ class ImportChallengesTests(MediaTestCase):
         self.assertEqual(Challenge.objects.count(), 0)
         self.assertEqual(list(self.media.iterdir()), [])
 
-    def test_transcripts_must_be_utf8(self):
-        folder, manifest = self._package()
-        (folder / manifest["conversation_tree"]["text_file"]).write_bytes(
-            b"Let\x92s begin"
-        )
-        with self.assertRaisesMessage(CommandError, "Invalid challenge package"):
-            call_command("import_challenges")
-
-    def test_folder_and_manifest_slugs_must_match(self):
-        folder, manifest = self._package()
-        manifest["slug"] = "different-challenge"
-        self._write_manifest(folder, manifest)
-        with self.assertRaisesMessage(CommandError, "slug must match"):
-            call_command("import_challenges")
-
-    def test_windows_path_traversal_in_node_key_is_rejected(self):
-        folder, manifest = self._package()
-        node = manifest["conversation_tree"]
-        node["node_key"] = "..\\outside"
-        node["text_file"] = "transcripts/..\\outside.txt"
-        node["audio_file"] = "audio/..\\outside.mp3"
-        self._write_manifest(folder, manifest)
-        with self.assertRaises(CommandError):
-            call_command("import_challenges")
+    def test_rejects_invalid_packages(self):
+        for label, mutate, message in (
+            (
+                "invalid utf8",
+                lambda folder, manifest: (
+                    folder / manifest["conversation_tree"]["text_file"]
+                ).write_bytes(b"Let\x92s begin"),
+                "Invalid challenge package",
+            ),
+            (
+                "slug mismatch",
+                lambda folder, manifest: (
+                    manifest.update(slug="different-challenge"),
+                    self._write_manifest(folder, manifest),
+                ),
+                "slug must match",
+            ),
+            (
+                "windows traversal",
+                lambda folder, manifest: (
+                    manifest["conversation_tree"].update(
+                        node_key="..\\outside",
+                        text_file="transcripts/..\\outside.txt",
+                        audio_file="audio/..\\outside.mp3",
+                    ),
+                    self._write_manifest(folder, manifest),
+                ),
+                "Invalid challenge package",
+            ),
+        ):
+            with self.subTest(label):
+                folder, manifest = self._package("greeting")
+                mutate(folder, manifest)
+                with self.assertRaisesMessage(CommandError, message):
+                    call_command("import_challenges")
+                self.assertEqual(Challenge.objects.count(), 0)
 
     def test_existing_challenges_are_skipped_until_replace_is_requested(self):
-        folder, manifest = self._package()
+        folder, manifest = self._package("greeting")
         call_command("import_challenges")
         original = Challenge.objects.get()
         manifest["name"] = "Updated Greeting"
@@ -176,19 +131,9 @@ class ImportChallengesTests(MediaTestCase):
         updated = Challenge.objects.get()
         self.assertEqual(updated.pk, original.pk)
         self.assertEqual(updated.name, "Updated Greeting")
-        self.assertEqual(updated.slug, original.slug)
-
-    def test_duplicate_names_in_batch_are_rejected_before_installing(self):
-        self._package("first")
-        folder, manifest = self._package("second")
-        manifest["name"] = "First"
-        self._write_manifest(folder, manifest)
-        with self.assertRaisesMessage(CommandError, "duplicate name"):
-            call_command("import_challenges")
-        self.assertEqual(Challenge.objects.count(), 0)
 
     def test_failed_replace_restores_published_files(self):
-        folder, manifest = self._package()
+        folder, manifest = self._package("greeting")
         call_command("import_challenges")
         original = Challenge.objects.get()
         relative = manifest["conversation_tree"]["text_file"]

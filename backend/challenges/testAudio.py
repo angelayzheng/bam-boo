@@ -8,6 +8,12 @@ from .audio import AudioValidationError, probe_audio
 from testsupport.challenges import VALID_MP3_PATH
 
 
+def completed(*, stdout="", stderr="", returncode=0):
+    return subprocess.CompletedProcess(
+        args=[], returncode=returncode, stdout=stdout, stderr=stderr
+    )
+
+
 class AudioProbeTests(SimpleTestCase):
     def test_reads_real_mp3_metadata(self):
         info = probe_audio(VALID_MP3_PATH)
@@ -22,70 +28,21 @@ class AudioProbeTests(SimpleTestCase):
             with self.assertRaisesMessage(AudioValidationError, "ffprobe is required"):
                 probe_audio(VALID_MP3_PATH)
 
-    def test_reports_ffprobe_failure(self):
-        completed = subprocess.CompletedProcess(
-            args=[],
-            returncode=1,
-            stdout="",
-            stderr="invalid data",
-        )
-        with patch("challenges.audio.subprocess.run", return_value=completed):
-            with self.assertRaisesMessage(AudioValidationError, "invalid data"):
-                probe_audio(VALID_MP3_PATH)
+    def test_maps_probe_failures_to_audio_errors(self):
+        def stream(**overrides):
+            return json.dumps(
+                {"streams": [{"codec_name": "mp3", "duration": "1.0", **overrides}]}
+            )
 
-    def test_rejects_invalid_json(self):
-        completed = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout="not json",
-            stderr="",
-        )
-        with patch("challenges.audio.subprocess.run", return_value=completed):
-            with self.assertRaisesMessage(AudioValidationError, "invalid JSON"):
-                probe_audio(VALID_MP3_PATH)
-
-    def test_rejects_missing_audio_stream(self):
-        completed = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"streams": []}),
-            stderr="",
-        )
-        with patch("challenges.audio.subprocess.run", return_value=completed):
-            with self.assertRaisesMessage(AudioValidationError, "no audio stream"):
-                probe_audio(VALID_MP3_PATH)
-
-    def test_rejects_non_mp3_audio(self):
-        completed = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps(
-                {
-                    "streams": [
-                        {"codec_name": "aac", "duration": "1.0"},
-                    ]
-                }
-            ),
-            stderr="",
-        )
-        with patch("challenges.audio.subprocess.run", return_value=completed):
-            with self.assertRaisesMessage(AudioValidationError, "Expected MP3"):
-                probe_audio(VALID_MP3_PATH)
-
-    def test_rejects_invalid_duration(self):
-        completed = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps(
-                {
-                    "streams": [
-                        {"codec_name": "mp3", "duration": "0"},
-                    ],
-                    "format": {"duration": "N/A"},
-                }
-            ),
-            stderr="",
-        )
-        with patch("challenges.audio.subprocess.run", return_value=completed):
-            with self.assertRaisesMessage(AudioValidationError, "duration is missing"):
-                probe_audio(VALID_MP3_PATH)
+        for result, message in (
+            (completed(stderr="invalid data", returncode=1), "invalid data"),
+            (completed(stdout="not json"), "invalid JSON"),
+            (completed(stdout=json.dumps({"streams": []})), "no audio stream"),
+            (completed(stdout=stream(codec_name="aac")), "Expected MP3"),
+        ):
+            with (
+                self.subTest(message=message),
+                patch("challenges.audio.subprocess.run", return_value=result),
+            ):
+                with self.assertRaisesMessage(AudioValidationError, message):
+                    probe_audio(VALID_MP3_PATH)

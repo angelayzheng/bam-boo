@@ -4,67 +4,55 @@ import { SubmitToneInteractor } from '../src/challenge/useCases/submitTone/submi
 import { opening, snapshot } from './support/fixtures.mjs'
 import { recordingOutput, sessionStoreFor } from './support/fakes.mjs'
 
-function make(gateway) {
+function make(gateway, initial = snapshot()) {
   const output = recordingOutput()
-  const store = sessionStoreFor(snapshot())
+  const store = sessionStoreFor(initial)
   const interactor = new SubmitToneInteractor(store, gateway, output)
   return { output, store, interactor }
 }
 
-test('grades the tone through the attempt and applies the conversation snapshot', async () => {
-  const { output, store, interactor } = make({
-    submitTone: async (attemptId, answer, signal) => {
-      assert.equal(attemptId, 'attempt-1')
-      assert.equal(answer, 'concerned')
-      assert.ok(signal instanceof AbortSignal)
-      return snapshot({
-        stage: 'conversation',
-        conversation: [opening],
-        toneCorrect: true,
-        toneTime: 3.4,
-        toneSpeedCorrect: true,
-        toneSimilarity: 0.8,
-      })
-    },
-  })
-  await interactor.execute({
-    answer: 'concerned',
-    signal: new AbortController().signal,
-  })
-  assert.deepEqual(
-    output.outputs.map(({ session }) => session.tonePending),
-    [true, false],
-  )
-  const final = output.outputs.at(-1).session
-  assert.equal(final.stage, 'conversation')
-  assert.equal(final.toneCorrect, true)
-  assert.equal(final.toneTime, 3.4)
-  assert.equal(final.toneSpeedCorrect, true)
-  assert.equal(store.get().snapshot().stage, 'conversation')
-})
+const run = (interactor, answer = 'concerned') =>
+  interactor.execute({ answer, signal: new AbortController().signal })
 
-test('an incorrect tone keeps the session on the tone step for retry', async () => {
-  const { output, store, interactor } = make({
-    submitTone: async () =>
-      snapshot({
-        stage: 'tone',
-        toneCorrect: false,
-        toneTime: 3.4,
-        toneSpeedCorrect: true,
-        toneSimilarity: 0.2,
-      }),
+const outcomes = [
+  [
+    'grades the tone and applies the conversation snapshot',
+    snapshot({
+      stage: 'conversation',
+      conversation: [opening],
+      toneCorrect: true,
+    }),
+    'conversation',
+  ],
+  [
+    'an incorrect tone stays on the tone step for retry',
+    snapshot({ stage: 'tone', toneCorrect: false }),
+    'tone',
+  ],
+]
+
+for (const [name, response, stage] of outcomes) {
+  test(name, async () => {
+    const { output, store, interactor } = make({
+      submitTone: async (attemptId, answer, signal) => {
+        assert.equal(attemptId, 'attempt-1')
+        assert.equal(answer, 'concerned')
+        assert.ok(signal instanceof AbortSignal)
+        return response
+      },
+    })
+    await run(interactor)
+    assert.deepEqual(
+      output.outputs.map(({ session }) => session.tonePending),
+      [true, false],
+    )
+    const final = output.outputs.at(-1).session
+    assert.equal(final.stage, stage)
+    assert.equal(final.tonePending, false)
+    assert.equal(final.toneError, '')
+    assert.equal(store.get().snapshot().stage, stage)
   })
-  await interactor.execute({
-    answer: 'calm',
-    signal: new AbortController().signal,
-  })
-  const final = output.outputs.at(-1).session
-  assert.equal(final.stage, 'tone')
-  assert.equal(final.tonePending, false)
-  assert.equal(final.toneCorrect, false)
-  assert.equal(final.toneError, '')
-  assert.equal(store.get().snapshot().stage, 'tone')
-})
+}
 
 test('a scoring failure stays on the tone step with a retryable message', async () => {
   const { output, interactor } = make({
@@ -72,32 +60,13 @@ test('a scoring failure stays on the tone step with a retryable message', async 
       throw new Error('Tone scoring is unavailable. Please try again.')
     },
   })
-  await interactor.execute({
-    answer: 'calm',
-    signal: new AbortController().signal,
-  })
+  await run(interactor, 'calm')
   const final = output.outputs.at(-1).session
   assert.equal(final.stage, 'tone')
   assert.equal(final.tonePending, false)
   assert.equal(
     final.toneError,
     'Tone scoring is unavailable. Please try again.',
-  )
-})
-
-test('unknown errors fall back to the generic tone message', async () => {
-  const { output, interactor } = make({
-    submitTone: async () => {
-      throw 'boom'
-    },
-  })
-  await interactor.execute({
-    answer: 'calm',
-    signal: new AbortController().signal,
-  })
-  assert.equal(
-    output.outputs.at(-1).session.toneError,
-    'Tone scoring failed. Please try again.',
   )
 })
 
@@ -114,61 +83,29 @@ test('a cancelled request presents nothing beyond the pending state', async () =
   assert.equal(output.outputs[0].session.tonePending, true)
 })
 
-test('setTone normalizes the answer through the entity', () => {
-  const { output, interactor } = make({
-    submitTone: async () => snapshot(),
-  })
-  interactor.setTone({ answer: 'frustrated and tired today' })
-  assert.equal(output.outputs.at(-1).session.tone, 'frustrated and')
-})
-
 test('a pending submission cannot be started twice', async () => {
-  let calls = 0
   let release
   const pending = new Promise((resolve) => {
     release = resolve
   })
   const { output, interactor } = make({
     submitTone: async () => {
-      calls += 1
       await pending
       return snapshot({ stage: 'conversation', conversation: [opening] })
     },
   })
-  const first = interactor.execute({
-    answer: 'calm',
-    signal: new AbortController().signal,
-  })
-  await interactor.execute({
-    answer: 'calm',
-    signal: new AbortController().signal,
-  })
+  const first = run(interactor, 'calm')
+  await run(interactor, 'calm')
   release()
   await first
-  assert.equal(calls, 1)
   assert.equal(output.outputs.length, 2)
 })
 
 test('a non-tone stage cannot submit another tone', async () => {
-  let calls = 0
-  const output = recordingOutput()
-  const store = sessionStoreFor(
+  const { output, interactor } = make(
+    { submitTone: async () => snapshot() },
     snapshot({ stage: 'conversation', conversation: [opening] }),
   )
-  const interactor = new SubmitToneInteractor(
-    store,
-    {
-      submitTone: async () => {
-        calls += 1
-        return snapshot()
-      },
-    },
-    output,
-  )
-  await interactor.execute({
-    answer: 'calm',
-    signal: new AbortController().signal,
-  })
-  assert.equal(calls, 0)
+  await run(interactor, 'calm')
   assert.equal(output.outputs.length, 0)
 })

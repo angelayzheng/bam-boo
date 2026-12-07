@@ -14,8 +14,8 @@ export const turn = (id, type, text = id) => ({
   text,
 })
 
-export const choice = (id, choiceId) => ({
-  ...turn(id, 'response'),
+export const choice = (id, choiceId, text = id) => ({
+  ...turn(id, 'response', text),
   choiceId,
 })
 
@@ -36,6 +36,8 @@ export const snapshot = (overrides = {}) => ({
   score: null,
   requiredAction: null,
   completedAt: null,
+  userId: null,
+  saved: false,
   ...overrides,
 })
 
@@ -44,10 +46,6 @@ export const conversationSnapshot = (overrides = {}) =>
     stage: 'conversation',
     conversation: [turn('c1', 'question')],
     choices: [choice('a1', '0')],
-    toneCorrect: true,
-    toneTime: 4,
-    toneSpeedCorrect: true,
-    toneSimilarity: 0.8,
     ...overrides,
   })
 
@@ -92,9 +90,4 @@ export const result = (overrides = {}) => ({
 export const claimableResult = (overrides = {}) =>
   result({ userId: null, saved: false, ...overrides })
 
-export const user = {
-  id: 7,
-  username: 'ada',
-  email: 'ada@example.com',
-  avatar: 'summer',
-}
+export const user = { id: 7 }
