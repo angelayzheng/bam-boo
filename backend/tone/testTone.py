@@ -11,7 +11,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase
 
 from tone.adapters.errors import ToneAnswerUnknown, ToneUnavailable
-from tone.management.commands.load_vectors import _vector_bytes
+from tone.management.commands.load_vectors import Command, _vector_bytes
 from tone.models import ToneVector
 
 SAMPLE_VECTORS = (
@@ -117,6 +117,39 @@ class LoadVectorsCommandTests(TestCase):
         self.assertTrue(missing.is_file())
         self.assertIn("Download complete", out)
         self.assertEqual(ToneVector.objects.count(), 3)
+
+    def test_failed_download_removes_partial_file(self):
+        missing = Path(self.tmpdir.name) / "missing.gz"
+        partial = missing.with_name(missing.name + ".part")
+
+        def failed_download(url, destination):
+            Path(destination).write_bytes(b"incomplete download")
+            raise OSError("download failed")
+
+        with patch(
+            "tone.management.commands.load_vectors.urlretrieve",
+            side_effect=failed_download,
+        ):
+            with self.assertRaisesMessage(OSError, "download failed"):
+                self._load(file=str(missing))
+
+        self.assertFalse(missing.exists())
+        self.assertFalse(partial.exists())
+        self.assertEqual(ToneVector.objects.count(), 0)
+
+    def test_missing_file_raises_command_error(self):
+        with self.assertRaisesMessage(
+            CommandError, f"Numberbatch file does not exist: {self.data_file}"
+        ):
+            Command()._load_vectors(self.data_file, clear=False)
+
+    def test_header_count_mismatch_warns(self):
+        _write_vectors_gz(self.data_file, header_count=999)
+
+        _, err = self._load()
+
+        self.assertIn("Header declares 999", err)
+        self.assertIn("read 3", err)
 
     def test_skips_loading_when_vectors_already_exist(self):
         _write_vectors_gz(self.data_file)

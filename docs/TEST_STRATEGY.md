@@ -1,6 +1,6 @@
 # Test Strategy and Phase 0 Baseline
 
-**Status:** P0 and P1 complete; suite consolidated to ~7.8k LOC
+**Status:** P0 and P1 complete; suite consolidated to ~7.9k LOC
 **Date:** 2026-12-02
 **Scope:** Backend Django tests and frontend Node tests
 **Baseline commit:** `11acc96` (`fix: dynamic header streak (#46)`)
@@ -26,11 +26,11 @@ deterministic hazards that would make the later refactor unreliable.
 
 | Area | Test files | Tests | Test LOC | Production LOC |
 |---|---:|---:|---:|---:|
-| Backend | 32 modules + `testsupport/` | 158 | 5,124 | 7,482 |
-| Frontend | 31 + `tests/support/` | 128 | 2,709 | 8,381 |
-| **Total** | **63 + support** | **286** | **7,833** | **15,863** |
+| Backend | 32 modules + `testsupport/` | 161 | 5,172 | 7,482 |
+| Frontend | 31 + `tests/support/` | 130 | 2,758 | 8,381 |
+| **Total** | **63 + support** | **291** | **7,930** | **15,863** |
 
-Backend test counts by app: challenges 64, play 30, tone 10, users 52,
+Backend test counts by app: challenges 64, play 30, tone 13, users 52,
 architecture 2. Frontend tests are split across entities, use cases, view
 models, gateways, storage adapters, routing, and a compact route-shell suite.
 
@@ -38,8 +38,8 @@ models, gateways, storage adapters, routing, and a compact route-shell suite.
 
 | Area | Plain tests | With coverage | Notes |
 |---|---:|---:|---|
-| Backend | ~9–11s | ~10.6s | Fast test password hasher; real `ffprobe` remains |
-| Frontend | ~1.4s | ~2.1s | No browser process; Node test runner |
+| Backend | ~10s | ~10.4s | Fast test password hasher; real `ffprobe` remains |
+| Frontend | ~1.5s | ~2.3s | No browser process; Node test runner |
 
 CI has a 10-minute timeout per job. Current runtimes fit, but backend feedback is
 slower than needed for a suite of this size. Slow tests observed with
@@ -53,10 +53,10 @@ Coverage is report-only in Phase 0. No CI threshold is enforced yet.
 
 | Area | Line | Branch | Combined/function |
 |---|---:|---:|---:|
-| Backend | 93.30% | 85.87% | 91.85% combined |
-| Frontend | 97.01% | 87.73% | 98.05% functions |
+| Backend | 93.44% | 86.10% | 92.01% combined |
+| Frontend | 97.00% | 87.71% | 98.05% functions |
 
-Backend totals: 3,478 statements, 233 missed; 842 branches, 119 partial.
+Backend totals: 3,478 statements, 228 missed; 842 branches, 117 partial.
 Frontend totals: all loaded source files included; `index.css` and generated
 files are outside the measurement.
 

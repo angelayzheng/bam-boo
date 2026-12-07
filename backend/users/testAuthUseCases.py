@@ -78,18 +78,24 @@ class AuthUseCaseTests(SimpleTestCase):
         self.assertIn("could not be completed", str(presenter.response_body))
 
     def test_log_in_matrix(self):
-        for gateway, status, sessions in (
-            (FakeGateway(), 401, []),
-            (FakeGateway(account=self.account, session_started=False), 401, [7]),
+        for case, gateway, status, sessions in (
+            ("missing account", FakeGateway(), 401, []),
+            (
+                "session start failure",
+                FakeGateway(account=self.account, session_started=False),
+                401,
+                [7],
+            ),
         ):
-            presenter = LogInPresenter(lambda: "unused")
-            LogInInteractor(authentication=gateway, presenter=presenter).execute(
-                LogInInputData("ada", "secret")
-            )
-            self.assertEqual(
-                (presenter.status_code, gateway.sessions), (status, sessions)
-            )
-            self.assertNotIn("user", presenter.response_body)
+            with self.subTest(case=case):
+                presenter = LogInPresenter(lambda: "unused")
+                LogInInteractor(authentication=gateway, presenter=presenter).execute(
+                    LogInInputData("ada", "secret")
+                )
+                self.assertEqual(
+                    (presenter.status_code, gateway.sessions), (status, sessions)
+                )
+                self.assertNotIn("user", presenter.response_body)
 
         accepted = FakeGateway(account=self.account)
         presenter = LogInPresenter(lambda: "csrf")
