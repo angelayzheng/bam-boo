@@ -23,7 +23,7 @@ export default function AuthPage({
   const flow = useAuthFlow({ mode, sessionLoading, onAuthenticated })
 
   return (
-    <div className="bg-beige min-h-screen text-black">
+    <div className="bg-beige grow text-black">
       <Header compact onHome={() => onNavigate('/')} />
       <main className="mx-auto max-w-md px-5 py-12 sm:py-16">
         {notice}
