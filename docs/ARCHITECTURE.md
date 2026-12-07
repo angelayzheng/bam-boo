@@ -236,7 +236,12 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
   - `missed`: the challenge is in the past with no score.
   - `none`: there's no challenge that day.
 
-    Placeholder rows (no conversation tree yet) are included, so the calendar is populated for demos and the full calendar flow can be tested. They appear as coming soon and can't be played until their package is imported. Today's date comes from an injected clock. Unlike the other use cases, `calendar_view` creates its interactor, data access and presenter directly instead of going through the container.
+  Other details:
+  - **Placeholders:** Rows with an empty conversation tree are included. The repository returns them with `playable=False`, so the calendar is populated for demos and the full calendar flow can be tested. They appear as coming soon and can't be played until their package is imported.
+  - **Clock:** Today's date comes from an injected clock. Years outside 1–9999 and months outside 1–12 fail through the output boundary.
+  - **Port and adapter:** The `ChallengeCalendarRepository` port and the `ChallengeRecord` it returns live in the shared `challenges/useCases/ports.py`. `DjangoChallengeCalendarRepository` in `challenges/adapters/calendarRepository.py` implements it, reading the month's challenges and the signed-in user's best scores.
+  - **HTTP layer:** The controller in `challenges/adapters/browseChallenges/` parses the `year` and `month` query parameters. The presenter owns the JSON body and status, including the 400 responses for missing, non-numeric and out-of-range values.
+  - **Wiring:** Like the other challenge views, `calendar_view` builds the use case through `config/container.py` (`build_browse_challenges_use_case()`, which requires the calendar repository) and only dispatches the request and returns the presenter response.
 - **`ImportChallengePackage`:** Validates every package in a batch before saving anything. It rejects duplicate names, slugs and dates within a batch, can skip existing slugs, and reports failures as semantic errors. A date already used by another challenge fails at the unique constraint and rolls back the whole batch.
   - **Ports:** `PackageSource`, `PackageArchiveExtractor`, `AudioValidator`, `MediaStore` and `UnitOfWork`.
   - **Callers:** Both the CLI command and the staff admin upload call its controller. `challenges/adapters/importer.py` provides the archive import wrapper.
