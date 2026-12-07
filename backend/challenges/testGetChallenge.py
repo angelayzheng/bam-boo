@@ -85,7 +85,13 @@ class GetChallengeEndpointTests(DjangoTestCase):
     def test_detail_contract_and_placeholder_listing(self):
         challenge = make_challenge(conversation_tree={})
 
-        self.assertEqual(self.client.get("/api/challenges/").json(), {"challenges": []})
+        self.assertEqual(
+            [
+                item["slug"]
+                for item in self.client.get("/api/challenges/").json()["challenges"]
+            ],
+            [challenge.slug],
+        )
         response = self.client.get(f"/api/challenges/{challenge.slug}/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(

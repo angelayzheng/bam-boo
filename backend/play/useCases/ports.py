@@ -38,5 +38,9 @@ class RunRepository(Protocol):
     def save(self, run: Run) -> Run: ...
 
 
+class AudioDuration(Protocol):
+    def seconds(self, audio_file: str) -> float: ...
+
+
 class ToneMatcher(Protocol):
     def similarity(self, answer: str, reference_tone: str) -> float: ...

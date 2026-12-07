@@ -10,7 +10,7 @@ Run the commands below from the repository root unless noted otherwise.
 
 ### Install FFmpeg (audio normalization and challenge imports)
 
-FFmpeg is required to run the challenge audio normalizer and to import challenges. Django uses `ffprobe` to validate every MP3 before publishing a package; imports fail if FFmpeg is unavailable or an audio file is not playable MP3 audio. FFmpeg is not needed to run the app or serve already-imported challenges. It is a system package, so install it separately from the Python packages in `backend/requirements.txt`.
+FFmpeg is required to run the challenge audio normalizer and to import challenges. Django uses `ffprobe` to validate every MP3 before publishing a package; imports fail if FFmpeg is unavailable or an audio file is not playable MP3 audio. FFmpeg is also required when starting a run or grading its first tone answer to measure the opening dialogue duration for the timing star. Viewing saved runs and completing later stages do not access audio files. It is a system package, so install it separately from the Python packages in `backend/requirements.txt`.
 
 On macOS with Homebrew:
 
@@ -112,7 +112,7 @@ The hook runs the frontend and backend CI checks before each commit. A failed ch
 
 ## Updating an existing clone
 
-After pulling model changes, apply migrations before restarting Django:
+After pulling model changes, apply migrations before restarting Django. The timing-star migration adds a saved outcome to each run and backfills existing results without reading audio or changing saved scores:
 
 ```bash
 backend/.venv/bin/python backend/manage.py migrate

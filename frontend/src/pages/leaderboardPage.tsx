@@ -8,6 +8,7 @@ import { useLeaderboardFlow } from './useLeaderboardFlow'
 
 interface LeaderboardPageProps {
   user: AuthUser | null
+  streak: number
   accountLoading: boolean
   progressVersion: number
   avatarCatalog: AvatarCatalogViewModel
@@ -21,6 +22,7 @@ interface LeaderboardPageProps {
 
 export default function LeaderboardPage({
   user,
+  streak,
   accountLoading,
   progressVersion,
   avatarCatalog,
@@ -40,6 +42,7 @@ export default function LeaderboardPage({
     <div className="bg-beige min-h-screen text-black">
       <Header
         user={user}
+        streak={streak}
         avatar={headerAvatar}
         accountLoading={accountLoading}
         onAccount={onAccount}

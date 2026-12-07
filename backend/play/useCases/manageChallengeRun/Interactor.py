@@ -9,6 +9,7 @@ from play.domain.answerMatching import AnswerMatching
 from play.domain.run import Run
 from play.domain.starRules import StarRules
 from play.useCases.ports import (
+    AudioDuration,
     AttemptRecordingError,
     CompletedRunRecorder,
     RunRepository,
@@ -42,7 +43,7 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
         unit_of_work: UnitOfWork,
         tone_matcher: ToneMatcher | None,
         presenter: ManageChallengeRunOutputBoundary,
-        star_rules: StarRules | None = None,
+        audio_duration: AudioDuration,
         now=None,
     ):
         self._challenges = challenges
@@ -51,7 +52,7 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
         self._unit_of_work = unit_of_work
         self._tone_matcher = tone_matcher
         self._presenter = presenter
-        self._star_rules = star_rules or StarRules()
+        self._audio_duration = audio_duration
         self._now = now or (lambda: datetime.now(timezone.utc))
 
     def reject_input(self, message: str) -> None:
@@ -73,6 +74,7 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
                         "Challenge is not available to play.",
                         PlayFailureReason.CHALLENGE_UNAVAILABLE,
                     )
+                self._rules(challenge)
                 run = self._runs.create(
                     Run(
                         id=str(uuid4()),
@@ -98,6 +100,7 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
 
     def submit_tone(self, input_data: ChallengeRunInputData) -> None:
         payload = input_data.payload
+        submitted_at = self._now()
 
         def transition(run, challenge):
             if set(payload) != {"answer"} or not isinstance(payload["answer"], str):
@@ -108,16 +111,20 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
                 )
             if self._tone_matcher is None:
                 raise ToneUnavailable("Tone vectors are unavailable.")
+            elapsed = max(0.0, (submitted_at - run.created_at).total_seconds())
+            speed_correct = run.tone_speed_correct
+            if speed_correct is None:
+                speed_correct = self._rules(challenge).tone_is_in_time(elapsed)
             similarity = self._tone_matcher.similarity(
                 payload["answer"], challenge.tone
             )
-            elapsed = max(0.0, (self._now() - run.created_at).total_seconds())
             root = challenge.conversation_tree
             run.record_tone(
                 similarity,
                 AnswerMatching.tone_is_correct(similarity),
                 elapsed,
                 root.node_key,
+                speed_correct,
             )
 
         self._transition(
@@ -185,8 +192,8 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
             action_correct = AnswerMatching.action_is_correct(
                 challenge.required_action, payload["answer"]
             )
-            score = self._star_rules.score(
-                run.tone_correct, run.tone_time, action_correct
+            score = StarRules.score(
+                run.tone_correct, run.tone_speed_correct, action_correct
             )
             run.complete(action_correct, score, self._now())
 
@@ -242,9 +249,25 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
             self._reject("Challenge not found.", PlayFailureReason.CHALLENGE_NOT_FOUND)
         return challenge
 
+    def _rules(self, challenge):
+        try:
+            return StarRules(
+                self._audio_duration.seconds(challenge.conversation_tree.audio_file)
+            )
+        except OSError, ValueError:
+            self._reject(
+                "Opening audio duration is unavailable.",
+                PlayFailureReason.CHALLENGE_UNAVAILABLE,
+            )
+
     def _success(self, run, challenge, *, status_code=200):
         self._presenter.prepare_success_view(
-            PlaySuccessData(run=run, challenge=challenge, status_code=status_code)
+            PlaySuccessData(
+                run=run,
+                challenge=challenge,
+                status_code=status_code,
+                tone_speed_correct=run.tone_speed_correct,
+            )
         )
 
     def _fail(self, reason, message):

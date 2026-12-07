@@ -57,10 +57,26 @@ test('partial results expose missed achievements and the lower heading', () => {
     }),
   )
   assert.equal(viewModel.heading, 'Good work. Keep listening.')
-  assert.deepEqual(
-    viewModel.achievements.map(({ earned }) => earned),
-    [false, false, false],
-  )
+  assert.equal(viewModel.starCount, 0)
+  assert.deepEqual(viewModel.stars, [false, false, false])
+  assert.deepEqual(viewModel.achievements, [
+    {
+      earned: false,
+      title: 'Read the tone',
+      detail: 'Your answer did not match the customer’s emotional tone.',
+    },
+    {
+      earned: false,
+      title: 'Quick instinct',
+      detail:
+        'First answer in 15 seconds. Submit before the opening dialogue ends.',
+    },
+    {
+      earned: false,
+      title: 'Correct next step',
+      detail: 'Expected next step: reset password.',
+    },
+  ])
 })
 
 test('claim view models expose the correct actions for each state', () => {

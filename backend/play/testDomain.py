@@ -10,9 +10,15 @@ from play.domain.starRules import StarRules
 
 class DomainEntityTests(SimpleTestCase):
     def test_valid_domain_rules(self):
-        rules, matcher = StarRules(), AnswerMatching
+        rules, matcher = StarRules(10), AnswerMatching
         self.assertEqual(
-            (rules.score(True, 10, False), rules.score(False, 10.01, True)), (2, 1)
+            (
+                rules.tone_is_in_time(10),
+                rules.tone_is_in_time(10.01),
+                rules.score(True, True, False),
+                rules.score(False, False, True),
+            ),
+            (True, False, 2, 1),
         )
         self.assertEqual(
             (
@@ -66,13 +72,22 @@ class DomainEntityTests(SimpleTestCase):
         ):
             with self.subTest(overrides=overrides), self.assertRaises(ValueError):
                 Attempt(**{**attempt, **overrides})
-        rules = StarRules()
-        for args in ((1, 1, True), (True, "1", True), (True, -1, True)):
+        rules = StarRules(10)
+        for args in ((1, True, True), (True, "1", True), (True, True, 1)):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 rules.score(*args)
         for value in (-1, float("nan"), True):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 StarRules(timed_star_seconds=value)
+        run = Run(
+            id="run-1",
+            challenge_slug="day-one",
+            current_node="q1",
+            created_at=created_at,
+        )
+        run.record_tone(0.2, False, 4.5, "q1", True)
+        run.record_tone(0.9, True, 9.5, "q1", False)
+        self.assertEqual((run.tone_time, run.tone_speed_correct), (4.5, True))
         for value in (True, "0.65", float("nan")):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 AnswerMatching.tone_is_correct(value)
