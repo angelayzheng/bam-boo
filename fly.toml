@@ -1,0 +1,37 @@
+# Pass the app name with fly deploy --app or set FLY_APP_NAME in GitHub Actions.
+primary_region = "yyz"
+kill_signal = "SIGTERM"
+kill_timeout = "35s"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  DJANGO_SETTINGS_MODULE = "config.production"
+
+[mounts]
+  source = "bam_boo_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health/"
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "30s"
+
+    [http_service.checks.headers]
+      Host = "127.0.0.1"
+      X-Forwarded-Proto = "https"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
+
