@@ -201,7 +201,7 @@ function App() {
   if (challengeRoute && !challengeRoute.results) {
     if (authLoading) {
       return (
-        <div className="min-h-screen bg-[#f7f8f5] text-slate-900">
+        <div className="grow bg-[#f7f8f5] text-slate-900">
           <main className="mx-auto max-w-3xl px-5 py-6 sm:px-8 sm:py-10">
             <div
               role="status"

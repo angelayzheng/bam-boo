@@ -42,8 +42,16 @@ export class StartChallengeInteractor implements StartChallengeInputBoundary {
         snapshot = null
       }
       if (!snapshot) {
-        snapshot = await this.gateway.start(input.slug, input.signal)
+        const started = await this.gateway.start(input.slug, input.signal)
         if (input.signal.aborted) return
+        if (started.stage === 'unimplemented') {
+          this.output.present({
+            status: 'unimplemented',
+            challenge: started.challenge,
+          })
+          return
+        }
+        snapshot = started
       }
 
       this.storage.save(input.slug, snapshot.attemptId)
