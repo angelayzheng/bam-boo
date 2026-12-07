@@ -10,10 +10,7 @@ import calendar
 from datetime import date
 from typing import Callable
 
-from .DataAccessInterface import (
-    BrowseChallengesDataAccessInterface,
-    ChallengeRecord,
-)
+from challenges.useCases.ports import ChallengeCalendarRepository, ChallengeRecord
 from .InputBoundary import BrowseChallengesInputBoundary
 from .InputData import BrowseChallengesInputData
 from .OutputBoundary import BrowseChallengesOutputBoundary
@@ -28,7 +25,7 @@ MAX_YEAR = 9999
 class BrowseChallengesInteractor(BrowseChallengesInputBoundary):
     def __init__(
         self,
-        data_access: BrowseChallengesDataAccessInterface,
+        data_access: ChallengeCalendarRepository,
         presenter: BrowseChallengesOutputBoundary,
         today: Callable[[], date] = calendar_today,
     ):
