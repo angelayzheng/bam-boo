@@ -25,6 +25,13 @@ Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technol
 - 🦋 [**L**aavanya Sahay](https://github.com/laavanya-sahay): Built the agent-facing experience: the redesigned homepage and challenge runthrough, the monthly calendar, and daily streaks in the header. Also renamed files and modules to camelCase across the codebase.
 - 🎧 [**E**qraa Khan](https://github.com/Eqraa-Khan): Owned challenge content and imports: wrote the charged-twice challenge package, normalized the demo audio, and moved package imports and validation to clean architecture. Also seeded the catalogue with challenge titles.
 
+## Test the app
+
+1. Open the hosted **bam-*boo***! app in your browser: https://bam-boo.uoftexplorer.ca/
+2. On the home page, select **Start Today’s Challenge** to open the **Forgot Password x3** demo. You can play as a guest.
+3. Play the customer’s audio, enter a word for their tone, choose your responses, and submit your final action.
+4. Check the results screen for your tone, speed, and decision-making stars. To test saving your score, log in or sign up from the results screen, then open your profile to check your progress.
+
 ## User Guide
 
 **Meet Sam**, a new contact centre agent with a few minutes between calls. Here is what a session looks like:
@@ -37,58 +44,6 @@ Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technol
 6. **See your results.** The results screen shows your stars for tone, speed, and decisions, and updates your streak and leaderboard position.
 
 > **Note:** The "today's challenge" box on the home screen is currently permanently wired to the "forgot password" challenge (set for Dec 3). This is intentional: there aren't yet enough challenges to wire it to the real current day. Other challenges are available from the calendar.
-
-## Quick Start
-
-**Prerequisites:** Git, Node.js 24 with npm, Python 3.14+, and [FFmpeg](https://ffmpeg.org/) (needed to import challenges and to time runs). On Windows, use WSL for everything below.
-
-```bash
-# macOS: brew install ffmpeg
-# Debian/Ubuntu/WSL: sudo apt update && sudo apt install ffmpeg
-ffmpeg -version && ffprobe -version
-```
-
-Run these from the repository root:
-
-```bash
-# 1. Frontend dependencies
-cd frontend && npm ci && cd ..
-
-# 2. Backend environment and database
-python3 -m venv backend/.venv
-backend/.venv/bin/python -m pip install -r backend/requirements.txt
-backend/.venv/bin/python backend/manage.py migrate
-
-# 3. Local admin account (prompts for a password; username is `admin`)
-backend/.venv/bin/python backend/manage.py seed_local_superuser
-
-# 4. Challenges: the forgot-password demo, every authored package, then "coming soon" placeholders
-backend/.venv/bin/python backend/manage.py seed_kale_demo
-backend/.venv/bin/python backend/manage.py import_challenges
-backend/.venv/bin/python backend/manage.py seed_challenge_titles
-
-# 5. Word embeddings for tone scoring (ConceptNet Numberbatch; a large download, takes a few minutes)
-backend/.venv/bin/python backend/manage.py load_vectors
-```
-
-Then start each server in its own terminal:
-
-```bash
-backend/.venv/bin/python backend/manage.py runserver   # Django on http://127.0.0.1:8000
-cd frontend && npm run dev                              # Vite on http://localhost:5173
-```
-
-Open http://localhost:5173 and sign in as `admin`. Vite proxies `/api/` and `/media/` to Django. If the backend seems down, check http://127.0.0.1:8000/api/health/.
-
-**Running tests**
-
-```bash
-bash .githooks/pre-commit   # same checks as CI: both test suites, Django checks, formatting, lint, and build
-```
-
-To have these checks run automatically before every commit, run `git config --local core.hooksPath .githooks` once.
-
-See [SETUP.md](docs/SETUP.md) for the full setup guide, troubleshooting, and resetting the database. See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for development guidelines.
 
 ## Deployment
 
