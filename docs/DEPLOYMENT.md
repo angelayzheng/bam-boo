@@ -56,23 +56,34 @@ curl --fail --show-error "https://${FLY_APP_NAME}.fly.dev/api/health/"
 
 ## 3. Load production data
 
-Start a shell on the deployed Machine. Run management commands as the same user as Django so SQLite and subsequently imported files are writable by the web application.
+From your local terminal, connect to the deployed Machine as `www-data`, the same user that runs Django. This keeps SQLite and imported files writable by the web application. [Fly SSH console options](https://docs.fly.io/flyctl/cmd/fly_ssh_console)
 
 ```bash
-fly ssh console --app "$FLY_APP_NAME"
+fly ssh console --app "$FLY_APP_NAME" --user www-data --pty --command /bin/bash
 ```
 
 In that shell, run the following on a fresh volume. This copies the bundled challenge packages, publishes their media, loads the ConceptNet vectors required for tone grading, and sets up the admin account.
 
 ```bash
 cd /app/backend
-setpriv --reuid=www-data --regid=www-data --init-groups bash
 cp -Rn /app/bundled-challenges/. /data/challenges/
 python manage.py import_challenges
 python manage.py validate_challenges
 python manage.py load_vectors --file /data/numberbatch-en-19.08.txt.gz
 python manage.py createsuperuser
 ```
+
+### Seed title-only challenges
+
+Run these commands in the Fly SSH shell as `www-data` on either a fresh or an existing deployment. On a fresh volume, first import and validate the playable packages using the commands above.
+
+```bash
+cd /app/backend
+python manage.py seed_challenge_titles --dry-run
+python manage.py seed_challenge_titles
+```
+
+The dry run previews which titles and dates will be added. Seeding uses the dates in `challenges/source_data/challenge_titles.json` and skips existing slugs, including playable challenges. New entries appear as **Coming soon** on the calendar until you publish their packages. Run `validate_challenges` before seeding, since it reports placeholders as incomplete until their packages are published. To publish a placeholder later, keep its existing name, slug, and date. Import its package with **Replace an existing challenge with this slug** in Django admin or `import_challenges <slug> --replace`. [Challenge title backlog](CHALLENGES.md#seed-the-title-backlog)
 
 Use Django admin at `/admin/` to import or replace challenge ZIP packages. When a Git commit updates a bundled challenge, the new package is included in the image under `/app/bundled-challenges`. Publish it through the admin import to update the live content. Startup applies schema migrations to the mounted database. Data setup and content publishing are separate operations.
 
@@ -88,7 +99,7 @@ The volume contains `/data/db.sqlite3`, `/data/challenges/`, and `/data/media/`.
    fly certs setup "$BAM_BOO_HOSTNAME" --app "$FLY_APP_NAME"
    ```
 
-3. In **Cloudflare → DNS → Records**, add the `_fly-ownership` TXT record with the exact name and value shown by Fly. Add a CNAME for your hostname pointing to the Fly target shown by `fly certs setup`. For an apex hostname, use `@` as the CNAME name. Start with **DNS only** while Fly issues the certificate. Keep the ownership record in place for renewal. [Fly.io custom domains](https://docs.fly.io/networking/custom-domain)
+3. In **Cloudflare → DNS → Records**, add the `_fly-ownership` TXT record with the exact name and value shown by Fly. For the subdomain, add an **AAAA** record using the public IPv6 address from Fly. If Fly shows a public IPv4 address, add an **A** record for the same name. For example, use `app` as the record name for `app.example.com` in the `example.com` zone. Start with **DNS only** while Fly issues the certificate, and keep the ownership TXT record in place for renewal. Fly also supports using its CNAME target as an alternative to the address records. [Fly.io custom domains](https://docs.fly.io/networking/custom-domain)
 4. Wait for Fly's certificate to be ready and verify HTTPS directly.
 
    ```bash
@@ -96,7 +107,7 @@ The volume contains `/data/db.sqlite3`, `/data/challenges/`, and `/data/media/`.
    curl --fail --show-error "https://$BAM_BOO_HOSTNAME/api/health/"
    ```
 
-5. When Fly's certificate and Cloudflare's edge certificate are both active, set Cloudflare **SSL/TLS** mode to **Full (strict)** and switch the CNAME to **Proxied**. If the zone has custom cache rules, ensure `/api/*`, `/admin/*`, and `/media/*` bypass them. [Fly.io with Cloudflare](https://docs.fly.io/networking/understanding-cloudflare) · [Cloudflare Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)
+5. When Fly's certificate and Cloudflare's edge certificate are both active, set Cloudflare **SSL/TLS** mode to **Full (strict)** and switch the subdomain's address records (or its CNAME) to **Proxied**. If the zone has custom cache rules, ensure `/api/*`, `/admin/*`, and `/media/*` bypass them. [Fly.io with Cloudflare](https://docs.fly.io/networking/understanding-cloudflare) · [Cloudflare Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)
 6. Open the custom domain, refresh `/login` directly, sign in, and play a challenge with audio. Check `/admin/` and repeat the health request through Cloudflare.
 
 If a release fails, check the **Deploy to Fly.io** workflow log and run `fly logs --app "$FLY_APP_NAME"`. For TLS errors, use `fly certs check` and check the Cloudflare proxy and SSL settings.
