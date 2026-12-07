@@ -1,11 +1,10 @@
 # API Endpoints
 
+Errors return `{"detail": "<message>"}` unless noted otherwise.
+
 ## Challenges
 
-### `GET /api/challenges/<slug>/`
-
-Returns public metadata for one challenge. Unknown slugs return
-`{"detail":"Challenge not found."}` with status 404.
+A **challenge summary** looks like this:
 
 ```json
 {
@@ -17,89 +16,37 @@ Returns public metadata for one challenge. Unknown slugs return
 }
 ```
 
-### `GET /api/challenges/?category=<category>&date=<YYYY-MM-DD>&difficulty=<1-5>&name=<text>`
+### `GET /api/challenges/<slug>/`
 
-All filters are optional. Category, date, and difficulty match strictly. Name
-search is case-insensitive and accepts substrings, keywords in any order, and
-typos: `pass`, `password forgot`, and `passwrd` all match `Forgot Password x3`.
-One- and two-character terms are ignored in multi-keyword queries; short whole
-queries still work. Typo matching requires at least five characters. All remaining
-keywords must match. Exact names rank first, followed by phrase substrings,
-keyword matches, and fuzzy full-name matches. Matching runs on the backend.
-The response is an object containing matching challenge
-summaries (an empty array when none match):
+Returns one challenge summary. An unknown slug returns 404 `Challenge not found.`
 
-```json
-{
-  "challenges": [
-    {
-      "name": "<challenge name>",
-      "slug": "<challenge slug>",
-      "challenge_date": "<YYYY-MM-DD>",
-      "difficulty": 1,
-      "category": "<category>"
-    }
-  ]
-}
-```
+### `GET /api/challenges/?category=&date=&difficulty=&name=`
 
-Invalid filter values return status 400 and a `detail` string, for example
-`{"detail":"Invalid category filter."}`.
-Dates must use exactly `YYYY-MM-DD`; compact dates and ISO-week dates return 400.
+Returns `{"challenges": [<summary>, ...]}`, or an empty array if nothing matches. All filters are optional. An invalid filter returns 400 (for example, `Invalid category filter.`).
+
+- **`category`, `difficulty` (1–5), `date`:** Must match exactly. `date` has to be written `YYYY-MM-DD`; compact and ISO-week dates return 400.
+- **`name`:** Searched on the backend, ignoring case. It matches substrings, keywords in any order, and typos: `pass`, `password forgot`, and `passwrd` all match `Forgot Password x3`.
+  - Every keyword must match. In searches with more than one keyword, 1–2 character words are ignored, but a short search on its own still works.
+  - Typo matching only works for searches of 5 or more characters.
+  - Results are ranked in this order: exact name, then phrase substring, then keyword match, then fuzzy full-name match.
 
 ### `POST /api/challenges/<slug>/attempts/`
 
-Send an empty JSON object (`{}`). A successful response has status 201 and
-returns the opening run snapshot. The challenge must have a conversation tree.
-
-```json
-{
-  "attempt_id": "<UUID>",
-  "stage": "tone",
-  "challenge": {
-    "name": "<challenge name>",
-    "slug": "<challenge slug>",
-    "challenge_date": "<YYYY-MM-DD>",
-    "difficulty": 1,
-    "category": "<category>"
-  },
-  "opening": {
-    "id": "<node key>",
-    "type": "question",
-    "transcript_url": "media/<relative transcript path>",
-    "audio_url": "media/<relative audio path>"
-  },
-  "conversation": [],
-  "choices": [],
-  "tone_correct": null,
-  "tone_time": null,
-  "tone_speed_correct": null
-}
-```
-
-An unknown challenge returns status 404 with
-`{"detail":"Challenge not found."}`. The `attempt_id` is used by the attempt
-endpoints below. Transcript and audio contents are fetched from the returned
-media URLs.
+Send `{}` to start a run. Returns 201 with the opening [run snapshot](#run-snapshot): `stage: "tone"`, empty `conversation` and `choices`, and `null` tone fields. The challenge must have a conversation tree. An unknown slug returns 404.
 
 ## Attempts
 
-Every attempt endpoint uses the run snapshot shown here. Node `type` is
-`question` or `response`. `choices` contain response nodes that can currently
-be selected. The `tone_similarity` field appears after tone grading; completion
-fields appear only when `stage` is `completed`.
+A run moves through these stages: `tone` → `conversation` → `action` → `completed`.
+
+### Run snapshot
+
+Every attempt endpoint returns this:
 
 ```json
 {
   "attempt_id": "<UUID>",
   "stage": "<tone | conversation | action | completed>",
-  "challenge": {
-    "name": "<challenge name>",
-    "slug": "<challenge slug>",
-    "challenge_date": "<YYYY-MM-DD>",
-    "difficulty": 1,
-    "category": "<category>"
-  },
+  "challenge": { "...": "challenge summary" },
   "opening": {
     "id": "<node key>",
     "type": "question",
@@ -107,21 +54,10 @@ fields appear only when `stage` is `completed`.
     "audio_url": "media/<relative audio path>"
   },
   "conversation": [
-    {
-      "id": "<node key>",
-      "type": "<question | response>",
-      "transcript_url": "media/<relative transcript path>",
-      "audio_url": "media/<relative audio path>"
-    }
+    { "id": "<node key>", "type": "<question | response>", "transcript_url": "...", "audio_url": "..." }
   ],
   "choices": [
-    {
-      "id": "<node key>",
-      "type": "response",
-      "transcript_url": "media/<relative transcript path>",
-      "audio_url": "media/<relative audio path>",
-      "choice_id": "<zero-based index as a string>"
-    }
+    { "id": "<node key>", "type": "response", "transcript_url": "...", "audio_url": "...", "choice_id": "<zero-based index as a string>" }
   ],
   "tone_correct": null,
   "tone_time": null,
@@ -129,177 +65,113 @@ fields appear only when `stage` is `completed`.
   "tone_similarity": 0.85,
   "action_correct": true,
   "score": 2,
-  "required_action": "<string; present when completed>",
+  "required_action": "<string>",
   "completed_at": "<ISO-8601 timestamp>"
 }
 ```
 
-Before tone grading, the three tone result fields are `null` and
-`tone_similarity` is omitted. After the first graded attempt, `tone_correct` and
-`tone_speed_correct` are booleans and `tone_time`/`tone_similarity` are numbers.
-`tone_time` is the elapsed time of the first graded attempt and does not change
-on retries; `tone_correct` and `tone_similarity` reflect the most recent graded
-attempt. The four completion fields are omitted until the run is completed.
+- **`choices`:** The response nodes the agent can pick right now. Transcript and audio are fetched from their media URLs.
+- **Tone fields:** Before the first tone answer is graded, `tone_correct`, `tone_time` and `tone_speed_correct` are `null`, and `tone_similarity` is left out.
+  - After that, they're filled in. `tone_time` is the time taken on the first graded answer and doesn't change on retries.
+  - `tone_correct` and `tone_similarity` always reflect the latest graded answer.
+- **Completion fields:** `action_correct`, `score`, `required_action` and `completed_at` only appear once `stage` is `completed`.
 
 ### `GET /api/attempts/<uuid>/`
 
-Returns the current run snapshot. Unknown IDs return status 404 with
-`{"detail":"Attempt not found."}`. A run owned by another signed-in account
-returns status 403 with a `detail` string.
+Returns the current snapshot. An unknown ID returns 404 `Attempt not found.` A run that belongs to another signed-in account returns 403.
 
 ### `POST /api/attempts/<uuid>/tone/`
 
-Request:
+Body: `{"answer": "<tone guess>"}`, up to 200 characters.
 
-```json
-{
-  "answer": "<tone guess>"
-}
-```
-
-Returns the snapshot after tone grading. A correct tone returns
-`stage: "conversation"` with the current response choices. An incorrect tone is
-a normal graded result: it returns status 200 with `stage: "tone"`,
-`tone_correct: false`, and empty `conversation`/`choices` so the client can
-retry. Answers are limited to 200 characters. Invalid JSON, answer shape, or
-answer length returns status 400; an unknown answer word returns 422; a missing
-attempt returns 404; unavailable tone vectors return 503. Errors use
-`{"detail":"<message>"}`.
+- **Correct:** Returns `stage: "conversation"` with the current choices.
+- **Incorrect:** Returns 200 with `stage: "tone"`, `tone_correct: false`, and empty `conversation` and `choices`, so the client can retry.
+- **Errors:**
+  - 400: invalid JSON, wrong answer shape, or answer too long
+  - 422: the answer word isn't recognized
+  - 404: the attempt doesn't exist
+  - 503: tone vectors aren't available
 
 ### `POST /api/attempts/<uuid>/choices/`
 
-Request (use a `choice_id` from the current snapshot):
-
-```json
-{
-  "choice_id": "<zero-based index as a string>"
-}
-```
-
-Returns the updated snapshot, including the selected response and any follow-up
-question in `conversation`, and the next available choices. Invalid choice or
-body returns status 400; an invalid stage transition returns 409. Errors use a
-`detail` string.
+Body: `{"choice_id": "<id from the current snapshot>"}`. Returns the snapshot with the chosen response and any follow-up question added to `conversation`, plus the next choices. An invalid choice or body returns 400. Calling this at the wrong stage returns 409.
 
 ### `POST /api/attempts/<uuid>/continue/`
 
-Send `{}` after there are no choices left. Returns the snapshot with
-`stage: "action"`. Invalid body or remaining choices return status 400; an
-invalid stage transition returns 409. Errors use a `detail` string.
+Send `{}` once there are no choices left. Moves the run to `stage: "action"`. An invalid body, or choices still remaining, returns 400. Calling this at the wrong stage returns 409.
 
 ### `POST /api/attempts/<uuid>/action/`
 
-Request:
-
-```json
-{
-  "answer": "<action answer>"
-}
-```
-
-Returns the completed run snapshot, including `action_correct`, `score`,
-`required_action`, and `completed_at`. Invalid body returns status 400; an
-invalid stage transition returns 409. Errors use a `detail` string. Completing
-a user-bound run also records it on that user's profile.
+Body: `{"answer": "<action answer>"}`. Returns the completed snapshot. If the run belongs to a user, it's also recorded on their profile. An invalid body returns 400. Calling this at the wrong stage returns 409.
 
 ## Users and profiles
 
 ### `GET /api/avatars/`
 
-Returns the backend-owned avatar catalog. The endpoint is public, supports `GET`
-and `HEAD`, and is cacheable for 60 seconds.
+Returns the avatar catalog. It's public, supports only `GET` and `HEAD` (other methods return 405), and is cached for 60 seconds.
 
 ```json
 {
   "version": "1",
   "default": "summer",
   "avatars": [
-    {
-      "id": "summer",
-      "label": "Fox",
-      "asset_url": "/static/users/avatars/summer.svg?v=1"
-    }
+    { "id": "summer", "label": "Fox", "asset_url": "/static/users/avatars/summer.svg?v=1" }
   ],
-  "fallback": {
-    "label": "Default",
-    "asset_url": "/static/users/avatars/fallback.svg?v=1"
-  }
+  "fallback": { "label": "Default", "asset_url": "/static/users/avatars/fallback.svg?v=1" }
 }
 ```
 
-The catalog is the source of truth for selectable avatar IDs, labels, defaults,
-and sprite URLs. The frontend must not keep a separate static avatar list. Asset
-URLs include the catalog version for cache busting. Avatar IDs are permanent;
-adding an avatar appends to the catalog and does not require a database
-migration. Account, profile, and leaderboard responses carry only the avatar ID;
-the frontend resolves it through this catalog. Production must serve `/static/`
-through Django's collected static files or a CDN. `GET` and `HEAD` are supported;
-other methods return 405.
+- **Single source of truth:** This catalog defines the avatar IDs, labels, default and image URLs. The frontend must not keep its own list.
+- **IDs only elsewhere:** Account, profile and leaderboard responses include only the avatar ID, and the frontend looks it up here.
+- **Adding avatars:** IDs never change, so adding one just appends it to the catalog, with no migration needed. Asset URLs include the catalog version so browsers fetch new images instead of cached ones.
+- **Production:** `/static/` must be served through Django's collected static files or a CDN.
 
 ### `GET /api/users/<username>/`
 
-Returns the requested user's profile:
+Returns a user's public profile:
 
 ```json
 {
   "slug": "<username>",
-  "challenge_scores": {
-    "<challenge slug>": 2
-  },
+  "challenge_scores": { "<challenge slug>": 2 },
   "total_score": 2.0,
   "name": "<full name or username>",
   "team": "<team slug or empty string>",
   "login_days": ["<YYYY-MM-DD>"],
+  "challenge_days": ["<YYYY-MM-DD>"],
   "avatar": "summer"
-  "challenge_days": ["<YYYY-MM-DD>"]
 }
 ```
-`challenge_days` lists the calendar days (America/Toronto) on which the user
-completed at least one challenge, sorted oldest first with no duplicates. It
-includes replays and catch-ups on the day they were completed. The home page
-streak is computed from this field, not from `login_days`.
 
-Selectable avatar values come from `GET /api/avatars/`. Public profile responses
-never include email; the account owner reads it through
-`GET /api/users/auth/me/`. A missing user returns Django's HTML 404 response.
+- **`challenge_days`:** Each day (Toronto time) the user completed at least one challenge, including replays and catch-ups. Sorted oldest first, with no duplicates. The home page streak is calculated from this, not from `login_days`.
+- **No email:** Public profiles never include email. The account owner gets it from `GET /api/users/auth/me/`.
+- **Missing user:** Returns Django's HTML 404 page.
 
 ### `POST /api/users/<username>/`
 
-Updates the signed-in user's own account details. The request accepts any subset
-of `name`, `team`, `avatar`, and `email`, all strings. Avatar IDs must come from
-`GET /api/avatars/`. Empty email/team clears the field; omitted fields are
-preserved. `slug`, if supplied, must match the URL.
-`challenge_scores`, `total_score`, `login_days`, and `challenge_days` are read-only:
-each is rejected with 400, including unchanged values. Scores are written through
-completed-run recording, and login history cannot be supplied by a profile client.
+Updates the signed-in user's own account. The body can include any of `name`, `team`, `avatar` and `email`, all as strings.
 
-The successful response is the public profile object above and omits email even
-when email was updated. Malformed bodies, unknown fields, and invalid types
-return 400 before use-case dispatch. For valid input, anonymous requests return
-401, attempts to update another user's profile return 403, and unknown users
-return HTML 404. CSRF protection still applies. Other errors use
-`{"detail":"<message>"}`.
+- **What gets changed:** Fields you leave out stay as they are. An empty `email` or `team` clears that field. `avatar` must be an ID from the catalog. If you send `slug`, it must match the URL.
+- **Read-only fields:** Sending `challenge_scores`, `total_score`, `login_days` or `challenge_days` returns 400, even if the value hasn't changed.
+- **Response:** The public profile, without email.
+- **Errors:**
+  - 400: malformed body, unknown fields, or wrong types (checked before anything else)
+  - 401: not signed in
+  - 403: trying to edit someone else's profile
+  - HTML 404: the user doesn't exist
+  - CSRF protection applies.
 
 ### `GET /api/users/leaderboard/`
 
-Returns up to ten profiles ordered by score:
+Returns the top 10 users by score:
 
 ```json
-{
-  "leaderboard": [
-    {
-      "user_id": 12,
-      "username": "<username>",
-      "avatar": "summer",
-      "total_score": 2
-    }
-  ]
-}
+{ "leaderboard": [{ "user_id": 12, "username": "<username>", "avatar": "summer", "total_score": 2 }] }
 ```
 
 ### `GET /api/users/<user_id>/profile/`
 
-Returns public score and progress data:
+Returns a user's public scores and progress. A missing user returns 404.
 
 ```json
 {
@@ -308,138 +180,48 @@ Returns public score and progress data:
   "avatar": "summer",
   "total_score": 2,
   "completed_challenges": 1,
-  "scores": {
-    "<challenge slug>": 2
-  }
+  "scores": { "<challenge slug>": 2 }
 }
 ```
-
-A missing user ID returns status 404 with a `detail` string.
 
 ### `POST /api/users/me/scores/<challenge_slug>/`
 
-Claim a completed run for the signed-in user. Request:
+Claims a completed run, such as one finished as a guest, for the signed-in user. Body: `{"attempt_id": "<UUID>"}`. Returns the progress object above with an `attempt` added:
 
 ```json
-{
-  "attempt_id": "<UUID>"
-}
+"attempt": { "attempt_id": "<UUID>", "challenge_slug": "<challenge slug>", "score": 2, "completed_at": "<ISO-8601 timestamp>" }
 ```
 
-Returns the public profile progress object above, with an additional `attempt`:
-
-```json
-{
-  "user_id": 12,
-  "username": "<username>",
-  "avatar": "summer",
-  "total_score": 2,
-  "completed_challenges": 1,
-  "scores": {
-    "<challenge slug>": 2
-  },
-  "attempt": {
-    "attempt_id": "<UUID>",
-    "challenge_slug": "<challenge slug>",
-    "score": 2,
-    "completed_at": "<ISO-8601 timestamp>"
-  }
-}
-```
-
-New claims return status 201; repeated claims return 200. Anonymous requests
-return 401; missing, mismatched, incomplete, or conflicting runs return an
-appropriate 400, 404, or 409 response with a `detail` string.
+- **Success:** 201 for a new claim, 200 if it was already claimed.
+- **Errors:**
+  - 401: not signed in
+  - 400, 404 or 409: the run is missing, doesn't match, isn't finished, or conflicts with another claim
 
 ## Authentication
 
-### `GET /api/users/auth/csrf/`
-
-Also sets the CSRF cookie.
+Signup, login and `/me/` all return the same **user response**:
 
 ```json
 {
+  "user": { "id": 12, "username": "<username>", "email": "<email or empty string>", "avatar": "summer" },
   "csrfToken": "<token>"
 }
 ```
 
-### `POST /api/users/auth/signup/`
-
-Request requires `username` and `password`; `email` and `group_id` are optional.
-`group_id` must be a positive integer or `null`. On success, status 201 signs
-the new user in and returns:
-
-```json
-{
-  "user": {
-    "id": 12,
-    "username": "<username>",
-    "email": "<email or empty string>",
-    "avatar": "summer"
-  },
-  "csrfToken": "<token>"
-}
-```
-
-Invalid signup data returns status 400 with an `errors` object keyed by field,
-or a `detail` string for malformed requests. Signup, login, and `/me/` all return
-the same user shape, including the avatar ID resolved from the user's profile.
-
-### `POST /api/users/auth/login/`
-
-Request:
-
-```json
-{
-  "username": "<username>",
-  "password": "<password>"
-}
-```
-
-On success returns the same user-and-token object as signup. Invalid credentials
-return status 401 with `{"detail":"Invalid username or password."}`.
-
-### `POST /api/users/auth/logout/`
-
-Ends the current session and returns:
-
-```json
-{
-  "detail": "Logged out."
-}
-```
-
-### `GET /api/users/auth/me/`
-
-Returns the same user-and-token object as signup for an authenticated session.
-Otherwise returns status 401 with
-`{"detail":"Authentication required."}`.
-
-### `GET /api/users/groups/`
-
-Returns groups available during signup (the array can be empty):
-
-```json
-{
-  "groups": [
-    {
-      "id": 3,
-      "name": "<group name>"
-    }
-  ]
-}
-```
+| Endpoint | Details |
+| --- | --- |
+| `GET /api/users/auth/csrf/` | Sets the CSRF cookie and returns `{"csrfToken": "<token>"}`. |
+| `POST /api/users/auth/signup/` | Requires `username` and `password`. Optional: `email`, and `group_id` (a positive integer or `null`). Returns 201 and signs the new user in. Invalid data returns 400 with an `errors` object keyed by field. A malformed request returns 400 with `detail`. |
+| `POST /api/users/auth/login/` | Body: `username` and `password`. Bad credentials return 401 `Invalid username or password.` |
+| `POST /api/users/auth/logout/` | Ends the session and returns `{"detail": "Logged out."}`. |
+| `GET /api/users/auth/me/` | Returns the user response. Not signed in returns 401 `Authentication required.` |
+| `GET /api/users/groups/` | Returns the groups available at signup: `{"groups": [{"id": 3, "name": "<group name>"}]}`. The list can be empty. |
 
 ## Media files (development)
 
-When Django `DEBUG` is enabled, `/media/<path>` serves files from the media
-directory. Challenge snapshots return the transcript and audio paths as URLs;
-the transcript and audio responses are file contents rather than JSON objects.
+When `DEBUG` is on, `/media/<path>` serves files from the media directory. These responses are the raw transcript or audio files, not JSON.
 
-## Not separate API endpoints
+## Not implemented
 
-- `POST /api/users/<username>/add_challenge` is not implemented. Scores are
-  recorded on run completion or by claiming a guest run through
-  `POST /api/users/me/scores/<challenge_slug>/`.
-- There is no standalone tone similarity endpoint; tone grading is part of
-  `POST /api/attempts/<uuid>/tone/`.
+- **`POST /api/users/<username>/add_challenge`:** Doesn't exist. Scores are saved when a run is completed, or when a guest run is claimed through `POST /api/users/me/scores/<challenge_slug>/`.
+- **Tone similarity endpoint:** There isn't a separate one. Tone grading happens in `POST /api/attempts/<uuid>/tone/`.
