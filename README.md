@@ -47,8 +47,6 @@ backend/
   db.sqlite3        Local SQLite database (not committed)
   manage.py         Django command-line entry point
   requirements.txt  Python dependencies
-data/
-  sample-scenario.json  Legacy prototype fixture
 docs/
   ARCHITECTURE.md   System design and service boundaries
   CONTRIBUTING.md   Development guidelines
