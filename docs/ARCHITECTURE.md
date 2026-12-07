@@ -148,19 +148,19 @@ Routing uses browser history. The `/challenges` and `/leaderboard` routes also a
 
 `app.tsx` does the following on load:
 
-- **Data:** Loads the challenge summaries and restores the session through `/api/users/auth/me/`. It also builds the avatar catalog once through `useAvatarCatalog` and loads the streak once through `useStreak`.
+- **Data:** Loads the challenge summaries through `pages/useChallengeSummariesFlow.ts` and restores the session through `/api/users/auth/me/`. It also builds the avatar catalog once through `useAvatarCatalog` and loads the streak once through `useStreak`.
 - **Streak:** Passes the streak to the full header on the home, challenges, leaderboard and profile pages, and reloads it whenever saved progress changes. The challenge and results pages use a compact header that doesn't show the streak.
-- **Failures:** If loading summaries or the account fails, the app shows a small inline notice with a retry button. There's no static-scenario fallback. With no summaries, the home page shows the current month with disabled day cells, an empty leaderboard and an empty recording card.
-- **Today's challenge:** The Today's Challenge card currently selects `forgot-password-x3` when it exists (otherwise the first challenge). This is intentional until there are enough challenges to match the real day.
+- **Failures:** If loading summaries or the account fails, the app shows a small inline notice with a retry button (summary retry calls the hook's `retry`). There's no static-scenario fallback. With no summaries, the home page shows the current month with disabled day cells, an empty leaderboard and an empty recording card.
+- **Today's challenge:** `useChallengeSummariesFlow` loads summaries through the `loadChallengeSummaries` gateway and hands selection to `LoadTodayChallengeInteractor` (`home/useCases/loadTodayChallenge/`), using a small inline output boundary that returns the raw `ChallengeSummary` instead of the home page's view model. Through `entities/dailyChallenge.ts`, it currently selects `forgot-password-x3` when it exists (otherwise the first challenge). This is intentional until there are enough challenges to match the real day.
 
 ### Home (`home/`)
 
-`useHomeFlow` wires together `loadTodayChallenge`, `browseChallenges` and the shared `useLeaderboardFlow`.
+`useHomeFlow` wires together `loadTodayChallenge` (the same interactor the app shell uses), `browseChallenges` and the shared `useLeaderboardFlow`.
 
-- **Calendar data:** `browseChallenges` fetches one month from `GET /api/calendar/` and returns one `CalendarEntry` per day. The status and stars on each entry are decided by the server; the frontend only displays them. Months outside 1–12 are rejected before calling the gateway, and a cancelled request presents nothing.
+- **Calendar data:** `browseChallenges` fetches one month from `GET /api/calendar/` through `HomeChallengeGateway` (`home/dataAccessInterface/challengeApi.ts`) and returns one `CalendarEntry` per day (`entities/calendarEntry.ts`). The status and stars on each entry are decided by the server; the frontend only displays them. Months outside 1–12 are rejected before calling the gateway, and a cancelled request presents nothing.
 - **Grid layout:** `homeViewModel.ts` builds the Sunday-first grid from the month itself and places each entry by its date, so a short or unsorted response can't put a day in the wrong cell.
 - **Clickable days:** A day can be clicked when the server status is `available`, `missed` or `completed` (`isPlayableStatus`). Clicking it opens `/challenges/<slug>`, so learners can play today's challenge, catch up on a missed one or replay one. `upcoming` and empty days are disabled.
-- **"Today":** This is `calendarToday()` in `CALENDAR_TIME_ZONE` (America/Toronto), the same time zone the backend uses. The calendar opens on the current month unless the user has moved with ‹ ›. The Today's Challenge card's date label also uses `calendarToday()`.
+- **"Today":** This is `calendarToday()` in `CALENDAR_TIME_ZONE` (America/Toronto), the same time zone the backend uses. The displayed month is derived, not stored: `resolveCalendarMonth` uses the month last chosen with ‹ › (stepped by `shiftMonth`) and otherwise follows `homeReferenceDate`, which returns `calendarToday()`. The Today's Challenge card's date label also uses `calendarToday()`, not the challenge's `challenge_date`.
 - **Streak:** The streak counts consecutive days with at least one completed challenge (`challenge_days`). Logging in without playing doesn't extend it.
 - **Components:** `home/components/` contains `calendarGrid`, `dailyChallengeCard`, `homeDashboard`, `leaderboardCard`, `stars` and `weekdayStrip`. `weekdayStrip` shows a bamboo stalk circle for each weekday, one stalk per challenge done that day (up to 5). Its data is currently hard-coded in a `WEEK` array.
 
@@ -246,7 +246,7 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
   - **Ports:** `PackageSource`, `PackageArchiveExtractor`, `AudioValidator`, `MediaStore` and `UnitOfWork`.
   - **Callers:** Both the CLI command and the staff admin upload call its controller. `challenges/adapters/importer.py` provides the archive import wrapper.
 - **`ValidateChallenges`:** Checks production readiness through `ChallengeValidationGateway`, implemented by `DjangoChallengeValidator`. It runs the database and environment checks first, then the per-challenge checks. The `validate_challenges` command writes each error to stderr and exits with a non-zero code on failure.
-- **Supporting modules:** These live in `challenges/adapters/`. `package.py` loads packages, `audio.py` runs FFprobe, `serialization.py` serializes challenges and `validation.py` holds the checks.
+- **Supporting modules:** These live in `challenges/adapters/`. `package.py` loads packages, `audio.py` runs FFprobe, `serialization.py` serializes challenges and `validation.py` holds the checks. The old root modules (`challenges/package.py`, `audio.py`, `serialization.py`, `validation.py`) remain as thin compatibility aliases so open branches keep importing and patching the same module objects.
 - **Commands:** `import_challenges`, `validate_challenges`, `seed_challenge_titles` and `seed_kale_demo` (a shortcut for importing the demo).
 
 **`play/`**
@@ -277,6 +277,10 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
   - **Migration `play.0002`:** Backfills completed runs. Unfinished runs that already have a tone time keep the old 10-second rule.
 - **Action star:** Earned by whole-word matching against the challenge's private `required_action`.
 - **Hidden data:** Snapshots only expose the opening turn, the turns already seen and the current choices. They never include future turns, the reference tone or transcript text.
+
+### Backend tests
+
+Run `python manage.py test` from `backend/`. Tests need `ffprobe` (FFmpeg), because package validation probes MP3 audio. `BrowseChallenges` is tested with fake boundaries and a fixed clock, and the calendar endpoint is covered through Django's test client.
 
 ### Routes
 
@@ -309,7 +313,7 @@ The full request and response reference is in [API_ENDPOINTS.md](API_ENDPOINTS.m
 {
   "slug": "forgot-password-x3",
   "name": "Forgot Password x3",
-  "challenge_date": "2026-10-15",
+  "challenge_date": "2026-12-03",
   "difficulty": 1,
   "category": "account"
 }

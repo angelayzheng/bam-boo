@@ -55,17 +55,17 @@ The virtual environment, SQLite database and build output stay local and aren't 
 ### What the setup commands do
 
 - **`seed_local_superuser`** creates `admin` / `admin@example.test` in your local database. Use it on the frontend login page or at http://127.0.0.1:8000/admin/.
-  - **Password:** Enter one when prompted, twice. It has to pass Django's validators, and there's no default. A blank, mismatched or invalid password stops the command; just run it again.
-  - **Reruns:** Running it again leaves an existing active superuser unchanged. If `admin` already belongs to a regular or inactive account, the command stops; rename that account first.
+  - **Password:** Enter one when prompted, twice (input is hidden). It has to pass Django's validators, and there's no default. A blank, mismatched or invalid password stops the command; just run it again.
+  - **Reruns:** Running it again leaves an existing active superuser's password, email and progress unchanged. If `admin` already belongs to a regular or inactive account, the command stops; rename that account first.
   - **Scope:** It requires `DEBUG=True` and is for local development only. For deployed environments, use `createsuperuser`.
   - **Change the password:** Run `backend/.venv/bin/python backend/manage.py changepassword admin`.
 - **`seed_kale_demo`** imports the bundled `forgot-password-x3` demo. If you edit the demo package, rerun it with `--force`.
 - **`import_challenges`** imports every authored package under `backend/challenges/source_data/challenges/`, including `charged-twice`. See [CHALLENGES.md](CHALLENGES.md).
-- **`seed_challenge_titles`** creates metadata-only placeholder rows from `challenge_titles.json`, each on its fixed date. They fill the calendar and All Challenges as "coming soon" but can't be played.
+- **`seed_challenge_titles`** creates metadata-only placeholder rows from `challenge_titles.json`, each on the `challenge_date` fixed in its entry (there's no `--start-date` option). They fill the calendar and All Challenges as "coming soon" but can't be played.
   - **Preview:** Use `--dry-run` to see what it would create.
-  - **Reruns:** Running it again skips existing slugs.
-  - **Publishing one:** When its package is ready, import it with `import_challenges <slug> --replace` and keep the seeded name and date. Then run `validate_challenges`.
-- **`load_vectors`** downloads `data/numberbatch-en-19.08.txt.gz` if it's missing. If any vectors are already loaded, it skips the download and the load.
+  - **Reruns:** Running it again skips existing slugs without updating them.
+  - **Publishing one:** When its package is ready, import it with `import_challenges <slug> --replace` and keep the seeded name and date. A plain import skips the existing slug. Then run `validate_challenges`.
+- **`load_vectors`** downloads `numberbatch-en-19.08.txt.gz` into the repository-root `data/` folder if it's missing. Git ignores this file, and tone grading reads the vectors from `backend/db.sqlite3`, so you can delete the download after loading. If any vectors are already loaded, it skips the download and the load.
   - **Replace existing vectors:** Pass `--clear`.
   - **Use a local file:** Pass `--file /path/to/numberbatch-en-19.08.txt.gz`. Combine it with `--clear` if vectors are already loaded.
 - **The pre-commit hook** runs the same frontend and backend checks as CI before each commit, including on unstaged changes. A failed check blocks the commit. It doesn't stage files or fix formatting.
@@ -119,9 +119,10 @@ backend/.venv/bin/python backend/manage.py seed_challenge_titles
 backend/.venv/bin/python backend/manage.py load_vectors
 ```
 
-- **What survives:** Challenge media and source packages stay on disk.
-- **Vectors:** Reloading reuses the downloaded vector file if it's still there.
-- **Afterwards:** Recreate any groups or extra accounts, restart Django, and sign in again.
+- **Admin password:** Choose a new one when `seed_local_superuser` prompts you.
+- **What survives:** Challenge media and source packages stay on disk. Imports still need FFmpeg; reimport any extra challenges you need.
+- **Vectors:** Reloading reuses the downloaded vector file if it's still there, and downloads a fresh copy if not.
+- **Afterwards:** Recreate any groups or extra accounts, restart Django (see [Run the app](#run-the-app)), and sign in again.
 
 ## Editor
 

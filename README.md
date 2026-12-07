@@ -83,8 +83,6 @@ backend/
   manage.py         Django command-line entry point
   pyproject.toml    Python tooling configuration
   requirements.txt  Python dependencies
-data/
-  sample-scenario.json  Legacy prototype fixture
 docs/
   API_ENDPOINTS.md  Backend API reference
   ARCHITECTURE.md   System design and service boundaries

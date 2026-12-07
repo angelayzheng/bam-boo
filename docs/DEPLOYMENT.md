@@ -1,6 +1,6 @@
 # Deploy to Fly.io with Cloudflare
 
-The production container serves React, Django, and challenge media on one hostname. It keeps SQLite and challenge files on one Fly Volume. The app runs on one always-on Machine in Toronto (`yyz`). Deploys restart that Machine and can briefly interrupt service.
+The production container serves React, Django, and challenge media on one hostname. The Fly Volume mounted at `/data` inside the container stores SQLite and challenge files. The app runs on one always-on Machine in Toronto (`yyz`). Deploys restart that Machine and can briefly interrupt service.
 
 ## 1. Create the Fly app and volume
 
