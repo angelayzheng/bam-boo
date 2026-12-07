@@ -10,11 +10,13 @@ from users.domain.profile import Profile
 from users.domain.profileChanges import ProfileChanges
 from users.models import ChallengeAttempt, UserProfile
 from users.useCases.ports import (
+    LeaderboardRepository,
     ProfileDetailsRepository,
     ProfileRepository,
     TeamRepository,
 )
 from users.useCases.profileData import ProfileData
+from users.useCases.getLeaderboard.OutputData import LeaderboardEntryOutputData
 
 
 def _to_domain(row: UserProfile) -> Profile:
@@ -47,12 +49,6 @@ class DjangoProfileRepository(ProfileRepository):
         )
         return None if row is None else _to_domain(row)
 
-    def list_top(self, limit: int) -> Sequence[Profile]:
-        rows = UserProfile.objects.select_related("user", "group").order_by(
-            "-total_score"
-        )[:limit]
-        return [_to_domain(row) for row in rows]
-
     def save(self, profile: Profile) -> Profile:
         row = UserProfile.objects.select_related("user", "group").get(
             user_id=profile.user_id
@@ -71,6 +67,22 @@ class DjangoProfileRepository(ProfileRepository):
             ]
         )
         return _to_domain(row)
+
+
+class DjangoLeaderboardRepository(LeaderboardRepository):
+    def list_top(self, limit: int) -> Sequence[LeaderboardEntryOutputData]:
+        rows = UserProfile.objects.select_related("user").order_by("-total_score")[
+            :limit
+        ]
+        return [
+            LeaderboardEntryOutputData(
+                user_id=row.user_id,
+                username=row.user.username,
+                avatar=row.avatar,
+                total_score=row.total_score,
+            )
+            for row in rows
+        ]
 
 
 def _profile_details(row: UserProfile) -> ProfileData:

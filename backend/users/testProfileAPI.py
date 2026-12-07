@@ -75,9 +75,42 @@ class ProfileApiTests(TestCase):
             for url in (self.url, f"/api/users/{self.user.pk}/profile/"):
                 self.assertFalse({"email", "password"} & set(client.get(url).json()))
         rows = self.client.get("/api/users/leaderboard/").json()["leaderboard"]
-        self.assertEqual([row["total_score"] for row in rows], [2, 0])
+        self.assertEqual(
+            rows,
+            [
+                {
+                    "user_id": self.user.id,
+                    "username": "ada",
+                    "avatar": self.user.profile.avatar,
+                    "total_score": 2,
+                },
+                {
+                    "user_id": self.other.id,
+                    "username": "grace",
+                    "avatar": self.other.profile.avatar,
+                    "total_score": 0,
+                },
+            ],
+        )
         for url in ("/api/users/missing/", "/api/users/999999/profile/"):
             self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_leaderboard_returns_at_most_ten_profiles(self):
+        for score in range(12):
+            user = User.objects.create_user(
+                username=f"ranked-{score}", password="s3cure-pass"
+            )
+            user.profile.scores = {f"challenge-{index}": 1 for index in range(score)}
+            user.profile.total_score = score
+            user.profile.save()
+
+        payload = self.client.get("/api/users/leaderboard/").json()
+
+        self.assertEqual(len(payload["leaderboard"]), 10)
+        self.assertEqual(
+            [entry["total_score"] for entry in payload["leaderboard"]],
+            list(range(11, 1, -1)),
+        )
 
     def test_update_rolls_back_account_changes_when_profile_save_fails(self):
         self.client.force_login(self.user)
