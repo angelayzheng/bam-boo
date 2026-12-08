@@ -11,5 +11,4 @@ class ProfileData:
     avatar: str
     scores: dict[str, int]
     total_score: int
-    login_days: list[str]
     challenge_days: list[str]

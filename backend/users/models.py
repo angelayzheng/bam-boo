@@ -8,7 +8,6 @@ from django.dispatch import receiver
 from users.domain.avatar import DEFAULT_AVATAR, is_avatar_id
 from users.domain.profileChanges import (
     validate_scores as validate_profile_scores,
-    validate_login_days as validate_profile_login_days,
 )
 
 
@@ -24,13 +23,6 @@ def validate_scores(value):
         raise ValidationError(str(exc)) from exc
 
 
-def validate_login_days(value):
-    try:
-        validate_profile_login_days(value)
-    except ValueError as exc:
-        raise ValidationError(str(exc)) from exc
-
-
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
     group = models.ForeignKey(
@@ -41,9 +33,6 @@ class UserProfile(models.Model):
     )
     scores = models.JSONField(default=dict, blank=True, validators=[validate_scores])
     total_score = models.PositiveIntegerField(default=0)
-    login_days = models.JSONField(
-        default=list, blank=True, validators=[validate_login_days]
-    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -56,7 +45,6 @@ class UserProfile(models.Model):
     def clean(self):
         super().clean()
         validate_scores(self.scores)
-        validate_login_days(self.login_days)
 
     def save(self, *args, **kwargs):
         self.full_clean()
