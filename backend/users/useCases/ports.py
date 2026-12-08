@@ -8,7 +8,7 @@ from users.useCases.profileData import ProfileData
 from users.domain.profile import Profile
 from users.domain.profileChanges import ProfileChanges
 from users.useCases.getCurrentUser.OutputData import GetCurrentUserOutputData
-from users.useCases.getLeaderboard.OutputData import LeaderboardEntryOutputData
+from users.useCases.leaderboardData import LeaderboardEntryData
 
 
 class ProfileRepository(Protocol):
@@ -22,7 +22,7 @@ class ProfileRepository(Protocol):
 
 
 class LeaderboardRepository(Protocol):
-    def list_top(self, limit: int) -> Sequence[LeaderboardEntryOutputData]: ...
+    def list_top(self, limit: int) -> Sequence[LeaderboardEntryData]: ...
 
 
 class ProfileDetailsRepository(Protocol):

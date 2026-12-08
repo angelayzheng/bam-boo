@@ -1,14 +1,8 @@
 from dataclasses import dataclass
 
-
-@dataclass(frozen=True, slots=True)
-class LeaderboardEntryOutputData:
-    user_id: int
-    username: str
-    avatar: str
-    total_score: int
+from users.useCases.leaderboardData import LeaderboardEntryData
 
 
 @dataclass(frozen=True, slots=True)
 class GetLeaderboardOutputData:
-    entries: tuple[LeaderboardEntryOutputData, ...]
+    entries: tuple[LeaderboardEntryData, ...]

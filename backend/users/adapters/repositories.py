@@ -18,7 +18,7 @@ from users.useCases.ports import (
     TeamRepository,
 )
 from users.useCases.profileData import ProfileData
-from users.useCases.getLeaderboard.OutputData import LeaderboardEntryOutputData
+from users.useCases.leaderboardData import LeaderboardEntryData
 
 
 def _to_domain(row: UserProfile) -> Profile:
@@ -72,12 +72,12 @@ class DjangoProfileRepository(ProfileRepository):
 
 
 class DjangoLeaderboardRepository(LeaderboardRepository):
-    def list_top(self, limit: int) -> Sequence[LeaderboardEntryOutputData]:
+    def list_top(self, limit: int) -> Sequence[LeaderboardEntryData]:
         rows = UserProfile.objects.select_related("user").order_by("-total_score")[
             :limit
         ]
         return [
-            LeaderboardEntryOutputData(
+            LeaderboardEntryData(
                 user_id=row.user_id,
                 username=row.user.username,
                 avatar=row.avatar,

@@ -3,7 +3,7 @@ from unittest import TestCase
 from users.adapters.getLeaderboard.Controller import GetLeaderboardController
 from users.adapters.getLeaderboard.Presenter import GetLeaderboardPresenter
 from users.useCases.getLeaderboard.Interactor import GetLeaderboardInteractor
-from users.useCases.getLeaderboard.OutputData import LeaderboardEntryOutputData
+from users.useCases.leaderboardData import LeaderboardEntryData
 
 
 class FakeLeaderboard:
@@ -19,8 +19,8 @@ class FakeLeaderboard:
 class GetLeaderboardTests(TestCase):
     def test_interactor_requests_ten_and_preserves_response_contract(self):
         entries = [
-            LeaderboardEntryOutputData(7, "ada", "summer", 3),
-            LeaderboardEntryOutputData(8, "grace", "spring", 2),
+            LeaderboardEntryData(7, "ada", "summer", 3),
+            LeaderboardEntryData(8, "grace", "spring", 2),
         ]
         repository = FakeLeaderboard(entries)
         presenter = GetLeaderboardPresenter()
