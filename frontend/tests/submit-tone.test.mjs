@@ -167,6 +167,68 @@ test('setTone normalizes the answer through the entity', () => {
   assert.equal(output.outputs.at(-1).session.tone, 'frustrated and')
 })
 
+test('typing during a pending tone submission preserves the pending state', async () => {
+  let release
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
+  const { output, interactor } = make({
+    submitTone: async () => {
+      await pending
+      return snapshot({ stage: 'conversation', conversation: [opening] })
+    },
+  })
+  const request = interactor.execute({
+    answer: 'calm',
+    signal: new AbortController().signal,
+  })
+  interactor.setTone({ answer: 'concerned' })
+
+  const latest = output.outputs.at(-1)
+  assert.equal(latest.pending, 'tone')
+  assert.equal(latest.session.tone, 'concerned')
+
+  release()
+  await request
+  assert.equal(output.outputs.at(-1).pending, undefined)
+})
+
+test('a tone error stays visible until the next submission', async () => {
+  const { output, interactor } = make({
+    submitTone: async () => {
+      throw new Error('Tone scoring is unavailable. Please try again.')
+    },
+  })
+  await interactor.execute({
+    answer: 'calm',
+    signal: new AbortController().signal,
+  })
+
+  interactor.setTone({ answer: 'calm again' })
+  assert.equal(output.outputs.at(-1).pending, undefined)
+  assert.equal(
+    output.outputs.at(-1).errors.tone,
+    'Tone scoring is unavailable. Please try again.',
+  )
+})
+
+test('a new attempt starts without the previous tone error', async () => {
+  const { output, store, interactor } = make({
+    submitTone: async () => {
+      throw new Error('Tone scoring is unavailable. Please try again.')
+    },
+  })
+  await interactor.execute({
+    answer: 'calm',
+    signal: new AbortController().signal,
+  })
+
+  store.set(new ChallengeSession(snapshot({ attemptId: 'attempt-2' })))
+  interactor.setTone({ answer: 'calm' })
+  assert.equal(output.outputs.at(-1).pending, undefined)
+  assert.equal(output.outputs.at(-1).errors, undefined)
+})
+
 test('a pending submission cannot be started twice', async () => {
   let calls = 0
   let release

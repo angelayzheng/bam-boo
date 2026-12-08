@@ -199,6 +199,86 @@ test('a pending choice cannot be sent twice', async () => {
   assert.equal(output.outputs.at(-1).pending, undefined)
 })
 
+test('audio updates preserve an in-flight choice submission', async () => {
+  let release
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
+  const { output, interactor } = make(
+    {
+      chooseResponse: async () => {
+        await pending
+        return snapshot({ choices: [] })
+      },
+    },
+    snapshot({
+      conversation: [
+        turn('c1', 'question'),
+        turn('a1', 'response'),
+        turn('c2', 'question'),
+      ],
+      choices: [choice('a4', '0')],
+    }),
+  )
+  interactor.selectChoice({ choiceId: '0' })
+  const request = interactor.sendChoice({
+    signal: new AbortController().signal,
+  })
+  interactor.audioEnded({ transcriptUrl: '/media/c1.txt' })
+
+  const latest = output.outputs.at(-1)
+  assert.equal(latest.pending, 'choice')
+  assert.equal(latest.session.activeAudio, '/media/a1.txt')
+
+  release()
+  await request
+  assert.equal(output.outputs.at(-1).pending, undefined)
+})
+
+test('selecting another choice preserves an in-flight submission', async () => {
+  let release
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
+  const { output, interactor } = make(
+    {
+      chooseResponse: async () => {
+        await pending
+        return snapshot({ choices: [] })
+      },
+    },
+    snapshot({ choices: [choice('a1', '0'), choice('a2', '1')] }),
+  )
+  interactor.selectChoice({ choiceId: '0' })
+  const request = interactor.sendChoice({
+    signal: new AbortController().signal,
+  })
+  interactor.selectChoice({ choiceId: '1' })
+
+  assert.equal(output.outputs.at(-1).pending, 'choice')
+  assert.equal(output.outputs.at(-1).session.selectedChoiceId, '1')
+
+  release()
+  await request
+})
+
+test('choosing another response clears the previous choice error', async () => {
+  const { output, interactor } = make({
+    chooseResponse: async () => {
+      throw new Error('The selected choice is unavailable.')
+    },
+  })
+  interactor.selectChoice({ choiceId: '0' })
+  await interactor.sendChoice({ signal: new AbortController().signal })
+  assert.equal(
+    output.outputs.at(-1).errors.choice,
+    'The selected choice is unavailable.',
+  )
+
+  interactor.selectChoice({ choiceId: '0' })
+  assert.equal(output.outputs.at(-1).errors, undefined)
+})
+
 test('audio endings chain to the next turn and clear at the end', () => {
   const { output, interactor } = make(
     {

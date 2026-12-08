@@ -92,6 +92,50 @@ test('setAction records the next action through the entity', () => {
   )
 })
 
+test('typing during a pending action submission preserves the pending state', async () => {
+  let release
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
+  const { output, interactor } = make({
+    submitAction: async () => {
+      await pending
+      return completedSnapshot()
+    },
+  })
+  interactor.setAction({ action: 'Reset the password.' })
+  const request = interactor.execute({ signal: new AbortController().signal })
+  interactor.setAction({ action: 'Reset the password and email the customer.' })
+
+  const latest = output.outputs.at(-1)
+  assert.equal(latest.pending, 'action')
+  assert.equal(
+    latest.session.nextAction,
+    'Reset the password and email the customer.',
+  )
+
+  release()
+  await request
+  assert.equal(output.outputs.at(-1).status, 'complete')
+})
+
+test('an action error stays visible until the next submission', async () => {
+  const { output, interactor } = make({
+    submitAction: async () => {
+      throw new Error('Could not submit your action. Please try again.')
+    },
+  })
+  interactor.setAction({ action: 'Reset the password.' })
+  await interactor.execute({ signal: new AbortController().signal })
+
+  interactor.setAction({ action: 'Reset the password and email the customer.' })
+  assert.equal(output.outputs.at(-1).pending, undefined)
+  assert.equal(
+    output.outputs.at(-1).errors.action,
+    'Could not submit your action. Please try again.',
+  )
+})
+
 test('completion uses the server-graded snapshot and clears the attempt', async () => {
   const { output, storage, interactor } = make({
     submitAction: async (attemptId, answer, signal) => {

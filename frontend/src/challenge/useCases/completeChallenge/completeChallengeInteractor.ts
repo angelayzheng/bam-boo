@@ -1,11 +1,15 @@
 import type { AttemptSnapshot } from '../../../entities/types'
+import type { ChallengeSession } from '../../../entities/challengeSession.ts'
 import type { SessionStore } from '../sessionStore.ts'
 import type {
   ActionInputData,
   CompleteChallengeInputBoundary,
   CompleteChallengeInputData,
 } from './completeChallengeBoundaries'
-import type { ChallengeOutputBoundary } from '../../boundaries/challengeOutputBoundary'
+import type {
+  ChallengeOutputBoundary,
+  ChallengePending,
+} from '../../boundaries/challengeOutputBoundary'
 import type {
   AttemptGateway,
   AttemptStorage,
@@ -17,6 +21,9 @@ export class CompleteChallengeInteractor implements CompleteChallengeInputBounda
   private readonly output: ChallengeOutputBoundary
   private readonly storage: AttemptStorage
   private submitting = false
+  private pending: ChallengePending | null = null
+  private actionError = ''
+  private attemptId: string | null = null
 
   constructor(
     store: SessionStore,
@@ -33,13 +40,15 @@ export class CompleteChallengeInteractor implements CompleteChallengeInputBounda
   setAction(input: ActionInputData): void {
     const session = this.store.get()
     if (!session) return
+    this.alignToSession(session)
     session.changeAction(input.action)
-    this.output.present({ status: 'ready', session: session.snapshot() })
+    this.present(session)
   }
 
   async execute(input: CompleteChallengeInputData): Promise<void> {
     const session = this.store.get()
     if (!session) return
+    this.alignToSession(session)
     const state = session.snapshot()
     if (
       this.submitting ||
@@ -50,11 +59,9 @@ export class CompleteChallengeInteractor implements CompleteChallengeInputBounda
     }
 
     this.submitting = true
-    this.output.present({
-      status: 'ready',
-      session: session.snapshot(),
-      pending: 'action',
-    })
+    this.pending = 'action'
+    this.actionError = ''
+    this.present(session)
     try {
       const snapshot = await this.gateway.submitAction(
         state.attemptId,
@@ -77,16 +84,12 @@ export class CompleteChallengeInteractor implements CompleteChallengeInputBounda
         if (input.signal.aborted) return
       }
 
-      this.output.present({
-        status: 'ready',
-        session: session.snapshot(),
-        errors: {
-          action:
-            error instanceof Error
-              ? error.message
-              : 'Could not submit your action. Please try again.',
-        },
-      })
+      this.pending = null
+      this.actionError =
+        error instanceof Error
+          ? error.message
+          : 'Could not submit your action. Please try again.'
+      this.present(session)
     } finally {
       this.submitting = false
     }
@@ -97,11 +100,30 @@ export class CompleteChallengeInteractor implements CompleteChallengeInputBounda
     if (!session) return
     session.recordActionResult(snapshot)
     const result = session.buildResult()
+    this.pending = null
+    this.actionError = ''
     this.storage.clear(session.snapshot().challenge.slug)
     this.output.present({
       status: 'complete',
       session: session.snapshot(),
       result,
     })
+  }
+
+  private present(session: ChallengeSession): void {
+    this.output.present({
+      status: 'ready',
+      session: session.snapshot(),
+      ...(this.pending ? { pending: this.pending } : {}),
+      ...(this.actionError ? { errors: { action: this.actionError } } : {}),
+    })
+  }
+
+  private alignToSession(session: ChallengeSession): void {
+    const attemptId = session.snapshot().attemptId
+    if (attemptId === this.attemptId) return
+    this.attemptId = attemptId
+    this.pending = null
+    this.actionError = ''
   }
 }
