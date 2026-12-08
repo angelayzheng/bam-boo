@@ -9,6 +9,8 @@ bam-_boo_! has two services that run separately in development:
 
 Each service has its own toolchain for development, testing and builds.
 
+## System boundary
+
 ```mermaid
 flowchart LR
     Browser[Web browser] --> Frontend[React + Vite\nlocalhost:5173]
@@ -79,10 +81,10 @@ LICENSE                      MIT
 - **Frontend job (Node 24):** runs `npm ci`, tests, Prettier, Oxlint and the production build.
 - **Backend job (Python 3.14):** installs the pinned requirements, then runs Django checks, Black, the missing-migration check and Django tests on an isolated test database. It needs no database service or secrets.
 
-**Pre-commit hook:** `.githooks/pre-commit` runs the same checks as CI against the whole working tree, including unstaged changes. Turn it on once per clone with `git config --local core.hooksPath .githooks`.
+**Pre-commit hook:** `.githooks/pre-commit` runs the same checks as CI against the whole working tree, including unstaged changes. Turn it on once per clone, after installing dependencies, with `git config --local core.hooksPath .githooks`.
 
 - **Node:** If the shell has no Node 24, the hook loads one through nvm.
-- **Python:** The hook uses `backend/.venv/bin/python`. Set `BACKEND_PYTHON` to use a different interpreter.
+- **Python:** The hook uses `backend/.venv/bin/python` (a Linux virtual environment when developing in WSL). Set `BACKEND_PYTHON` to use a different interpreter.
 - **Behavior:** The hook stops at the first failure and never edits or stages files. If the local npm launchers are missing, reinstall the dev dependencies; the hook won't download them.
 - **Line endings:** `.gitattributes` keeps hook scripts on LF line endings.
 
@@ -168,7 +170,7 @@ Routing uses browser history. The `/challenges` and `/leaderboard` routes also a
 
 - **Server-owned state:** The `ChallengeSession` entity wraps the latest server `AttemptSnapshot` plus local drafts and pending and error state. The frontend has no conversation tree, answer matching, timing or star logic.
 - **Use cases:**
-  - `startChallenge`: resumes the attempt ID stored per slug in session storage, or starts a new server run.
+  - `startChallenge`: resumes the attempt ID stored per slug in session storage, or starts a new server run. A stored attempt that is still at the tone stage with no recorded tone time is discarded and replaced, so the timer restarts.
   - `submitTone`: sends the tone answer and applies the returned snapshot.
   - `advanceConversation`: handles choosing and submitting a response, continuing, and playing audio back-to-back.
   - `completeChallenge`: sends the action answer and builds the result.
@@ -272,9 +274,11 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
 - **Tone star:** Earned when cosine similarity is at least 0.65. The latest graded answer determines the tone star and the retry feedback.
 - **Timing star:**
   - **Measuring:** Time runs from when the server creates the run until the agent submits a tone answer, measured before the vectors are checked. The first graded answer locks in the time, even if it's wrong, and retries don't reset it. Answering at or before the end of the opening dialogue's MP3 earns the star. Late answers can still continue.
-  - **Audio duration:** `FfprobeAudioDuration` reads the duration and caches it by path, modification time and size. FFmpeg is only needed when starting a run or grading the first tone answer. If the opening audio is unavailable, the server returns 409 before saving.
-  - **Saved outcome:** The outcome is stored as `tone_speed_correct` with `tone_time` on `ChallengeRun`, so replacing a recording later doesn't change past results.
-  - **Migration `play.0002`:** Backfills completed runs. Unfinished runs that already have a tone time keep the old 10-second rule.
+  - **Leaving the page:** If the learner re-enters the challenge page before the first tone answer is graded, the stored attempt is discarded and a new run starts, so time away from the page doesn't count. After the first graded answer, the page resumes the run with its locked time.
+  - **Audio duration:** `FfprobeAudioDuration` reads the duration and caches it by path, modification time and size. FFmpeg is only needed when starting a run or grading the first tone answer; later steps and all run reads use the saved outcome without touching the audio. If the opening audio is unavailable, the server returns 409 before saving.
+  - **Saved outcome:** The outcome is stored as `tone_speed_correct` with `tone_time` on `ChallengeRun`. Timing feedback and final scoring both use it, so replacing or deleting a recording later doesn't change past results.
+  - **Migration `play.0002`:** Backfills completed runs from their saved score minus the tone and action stars. Unfinished runs that already have a tone time keep the old 10-second rule; runs with no tone answer yet keep a null outcome. Apply migrations before serving requests.
+  - **Follow-up:** Measuring and storing clip durations during upload isn't done yet.
 - **Action star:** Earned by whole-word matching against the challenge's private `required_action`.
 - **Hidden data:** Snapshots only expose the opening turn, the turns already seen and the current choices. They never include future turns, the reference tone or transcript text.
 

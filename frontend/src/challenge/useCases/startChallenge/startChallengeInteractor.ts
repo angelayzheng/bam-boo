@@ -37,7 +37,9 @@ export class StartChallengeInteractor implements StartChallengeInputBoundary {
         : null
       if (input.signal.aborted) return
 
-      if (snapshot?.stage === 'completed') {
+      const toneNotStarted =
+        snapshot?.stage === 'tone' && snapshot.toneTime === null
+      if (snapshot?.stage === 'completed' || toneNotStarted) {
         this.storage.clear(input.slug)
         snapshot = null
       }
