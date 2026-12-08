@@ -1,4 +1,3 @@
-import type { ChallengeSession } from '../../../entities/challengeSession.ts'
 import type { SessionStore } from '../sessionStore.ts'
 import type {
   SubmitToneInputBoundary,
@@ -12,6 +11,7 @@ export class SubmitToneInteractor implements SubmitToneInputBoundary {
   private readonly store: SessionStore
   private readonly gateway: AttemptGateway
   private readonly output: ChallengeOutputBoundary
+  private submitting = false
 
   constructor(
     store: SessionStore,
@@ -27,18 +27,22 @@ export class SubmitToneInteractor implements SubmitToneInputBoundary {
     const session = this.store.get()
     if (!session) return
     session.changeTone(input.answer)
-    this.present(session)
+    this.output.present({ status: 'ready', session: session.snapshot() })
   }
 
   async execute(input: SubmitToneInputData): Promise<void> {
     const session = this.store.get()
     if (!session) return
     const state = session.snapshot()
-    if (state.tonePending || state.stage !== 'tone') return
+    if (this.submitting || state.stage !== 'tone') return
 
+    this.submitting = true
     session.changeTone(input.answer)
-    session.beginToneSubmission()
-    this.present(session)
+    this.output.present({
+      status: 'ready',
+      session: session.snapshot(),
+      pending: 'tone',
+    })
 
     try {
       const snapshot = await this.gateway.submitTone(
@@ -48,19 +52,21 @@ export class SubmitToneInteractor implements SubmitToneInputBoundary {
       )
       if (input.signal.aborted) return
       session.recordToneSuccess(snapshot)
-      this.present(session)
+      this.output.present({ status: 'ready', session: session.snapshot() })
     } catch (error) {
       if (input.signal.aborted) return
-      session.recordToneError(
-        error instanceof Error
-          ? error.message
-          : 'Tone scoring failed. Please try again.',
-      )
-      this.present(session)
+      this.output.present({
+        status: 'ready',
+        session: session.snapshot(),
+        errors: {
+          tone:
+            error instanceof Error
+              ? error.message
+              : 'Tone scoring failed. Please try again.',
+        },
+      })
+    } finally {
+      this.submitting = false
     }
-  }
-
-  private present(session: ChallengeSession): void {
-    this.output.present({ status: 'ready', session: session.snapshot() })
   }
 }

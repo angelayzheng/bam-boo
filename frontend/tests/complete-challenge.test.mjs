@@ -155,9 +155,9 @@ test('a submit failure stays on the action stage with a retryable error', async 
   const state = output.outputs.at(-1).session
   assert.equal(output.outputs.at(-1).status, 'ready')
   assert.equal(state.stage, 'action')
-  assert.equal(state.actionPending, false)
+  assert.equal(output.outputs.at(-1).pending, undefined)
   assert.equal(
-    state.actionError,
+    output.outputs.at(-1).errors.action,
     'Could not submit your action. Please try again.',
   )
 })
@@ -173,7 +173,7 @@ test('an empty action is not submitted', async () => {
   interactor.setAction({ action: '   ' })
   await interactor.execute({ signal: new AbortController().signal })
   assert.equal(calls, 0)
-  assert.equal(output.outputs.at(-1).session.actionPending, false)
+  assert.equal(output.outputs.at(-1).pending, undefined)
 })
 
 test('a non-action stage cannot complete', async () => {
@@ -193,6 +193,28 @@ test('a non-action stage cannot complete', async () => {
   assert.equal(output.outputs.length, 1)
 })
 
+test('a pending action cannot be submitted twice', async () => {
+  let calls = 0
+  let release
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
+  const { output, interactor } = make({
+    submitAction: async () => {
+      calls += 1
+      await pending
+      return completedSnapshot()
+    },
+  })
+  interactor.setAction({ action: 'Reset the password.' })
+  const first = interactor.execute({ signal: new AbortController().signal })
+  await interactor.execute({ signal: new AbortController().signal })
+  release()
+  await first
+  assert.equal(calls, 1)
+  assert.equal(output.outputs.at(-1).status, 'complete')
+})
+
 test('an aborted request presents only the pending state', async () => {
   const controller = new AbortController()
   const { output, interactor } = make({
@@ -204,6 +226,6 @@ test('an aborted request presents only the pending state', async () => {
   interactor.setAction({ action: 'Reset the password.' })
   await interactor.execute({ signal: controller.signal })
   assert.equal(output.outputs.length, 2)
-  assert.equal(output.outputs.at(-1).session.actionPending, true)
-  assert.equal(output.outputs.at(-1).session.actionError, '')
+  assert.equal(output.outputs.at(-1).pending, 'action')
+  assert.equal(output.outputs.at(-1).errors, undefined)
 })

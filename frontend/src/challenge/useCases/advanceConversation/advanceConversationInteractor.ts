@@ -1,4 +1,3 @@
-import type { ChallengeSession } from '../../../entities/challengeSession.ts'
 import type { SessionStore } from '../sessionStore.ts'
 import type {
   AdvanceConversationInputBoundary,
@@ -14,6 +13,8 @@ export class AdvanceConversationInteractor implements AdvanceConversationInputBo
   private readonly store: SessionStore
   private readonly gateway: AttemptGateway
   private readonly output: ChallengeOutputBoundary
+  private sendingChoice = false
+  private continuing = false
 
   constructor(
     store: SessionStore,
@@ -29,7 +30,7 @@ export class AdvanceConversationInteractor implements AdvanceConversationInputBo
     const session = this.store.get()
     if (!session) return
     session.selectChoice(input.choiceId)
-    this.present(session)
+    this.output.present({ status: 'ready', session: session.snapshot() })
   }
 
   async sendChoice(input: SendChoiceInputData): Promise<void> {
@@ -37,15 +38,19 @@ export class AdvanceConversationInteractor implements AdvanceConversationInputBo
     if (!session) return
     const state = session.snapshot()
     if (
-      state.choicePending ||
+      this.sendingChoice ||
       state.stage !== 'conversation' ||
       state.selectedChoiceId === null
     ) {
       return
     }
 
-    session.beginChoiceSubmission()
-    this.present(session)
+    this.sendingChoice = true
+    this.output.present({
+      status: 'ready',
+      session: session.snapshot(),
+      pending: 'choice',
+    })
     try {
       const snapshot = await this.gateway.chooseResponse(
         state.attemptId,
@@ -54,15 +59,21 @@ export class AdvanceConversationInteractor implements AdvanceConversationInputBo
       )
       if (input.signal.aborted) return
       session.recordChoiceSuccess(snapshot)
-      this.present(session)
+      this.output.present({ status: 'ready', session: session.snapshot() })
     } catch (error) {
       if (input.signal.aborted) return
-      session.recordChoiceError(
-        error instanceof Error
-          ? error.message
-          : 'Could not send your response. Please try again.',
-      )
-      this.present(session)
+      this.output.present({
+        status: 'ready',
+        session: session.snapshot(),
+        errors: {
+          choice:
+            error instanceof Error
+              ? error.message
+              : 'Could not send your response. Please try again.',
+        },
+      })
+    } finally {
+      this.sendingChoice = false
     }
   }
 
@@ -71,15 +82,19 @@ export class AdvanceConversationInteractor implements AdvanceConversationInputBo
     if (!session) return
     const state = session.snapshot()
     if (
-      state.continuePending ||
+      this.continuing ||
       state.stage !== 'conversation' ||
       state.choices.length > 0
     ) {
       return
     }
 
-    session.beginContinue()
-    this.present(session)
+    this.continuing = true
+    this.output.present({
+      status: 'ready',
+      session: session.snapshot(),
+      pending: 'continue',
+    })
     try {
       const snapshot = await this.gateway.continueConversation(
         state.attemptId,
@@ -87,15 +102,21 @@ export class AdvanceConversationInteractor implements AdvanceConversationInputBo
       )
       if (input.signal.aborted) return
       session.recordContinueSuccess(snapshot)
-      this.present(session)
+      this.output.present({ status: 'ready', session: session.snapshot() })
     } catch (error) {
       if (input.signal.aborted) return
-      session.recordContinueError(
-        error instanceof Error
-          ? error.message
-          : 'Could not continue the challenge. Please try again.',
-      )
-      this.present(session)
+      this.output.present({
+        status: 'ready',
+        session: session.snapshot(),
+        errors: {
+          continue:
+            error instanceof Error
+              ? error.message
+              : 'Could not continue the challenge. Please try again.',
+        },
+      })
+    } finally {
+      this.continuing = false
     }
   }
 
@@ -103,10 +124,6 @@ export class AdvanceConversationInteractor implements AdvanceConversationInputBo
     const session = this.store.get()
     if (!session) return
     session.advanceAudio(input.transcriptUrl)
-    this.present(session)
-  }
-
-  private present(session: ChallengeSession): void {
     this.output.present({ status: 'ready', session: session.snapshot() })
   }
 }
