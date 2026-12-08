@@ -81,6 +81,7 @@ export class AdvanceConversationInteractor implements AdvanceConversationInputBo
       this.present(session)
     } finally {
       this.sendingChoice = false
+      if (this.pending === 'choice') this.pending = null
     }
   }
 
@@ -120,6 +121,7 @@ export class AdvanceConversationInteractor implements AdvanceConversationInputBo
       this.present(session)
     } finally {
       this.continuing = false
+      if (this.pending === 'continue') this.pending = null
     }
   }
 

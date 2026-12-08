@@ -71,6 +71,7 @@ export class SubmitToneInteractor implements SubmitToneInputBoundary {
       this.present(session)
     } finally {
       this.submitting = false
+      if (this.pending === 'tone') this.pending = null
     }
   }
 

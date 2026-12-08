@@ -273,3 +273,19 @@ test('an aborted request presents only the pending state', async () => {
   assert.equal(output.outputs.at(-1).pending, 'action')
   assert.equal(output.outputs.at(-1).errors, undefined)
 })
+
+test('an aborted action does not keep the pending state on later updates', async () => {
+  const controller = new AbortController()
+  const { output, interactor } = make({
+    submitAction: async () => {
+      controller.abort()
+      throw new Error('aborted')
+    },
+  })
+  interactor.setAction({ action: 'Reset the password.' })
+  await interactor.execute({ signal: controller.signal })
+  assert.equal(output.outputs.at(-1).pending, 'action')
+
+  interactor.setAction({ action: 'Reset the password now.' })
+  assert.equal(output.outputs.at(-1).pending, undefined)
+})

@@ -92,6 +92,7 @@ export class CompleteChallengeInteractor implements CompleteChallengeInputBounda
       this.present(session)
     } finally {
       this.submitting = false
+      if (this.pending === 'action') this.pending = null
     }
   }
 

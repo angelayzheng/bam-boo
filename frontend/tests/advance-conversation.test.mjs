@@ -235,6 +235,23 @@ test('audio updates preserve an in-flight choice submission', async () => {
   assert.equal(output.outputs.at(-1).pending, undefined)
 })
 
+test('an aborted choice does not keep the pending state on later updates', async () => {
+  const controller = new AbortController()
+  const { output, interactor } = make({
+    chooseResponse: async () => {
+      controller.abort()
+      throw new Error('aborted')
+    },
+  })
+  interactor.selectChoice({ choiceId: '0' })
+  await interactor.sendChoice({ signal: controller.signal })
+  assert.equal(output.outputs.at(-1).pending, 'choice')
+
+  interactor.audioEnded({ transcriptUrl: '/media/c1.txt' })
+  assert.equal(output.outputs.at(-1).pending, undefined)
+  assert.equal(output.outputs.at(-1).errors, undefined)
+})
+
 test('selecting another choice preserves an in-flight submission', async () => {
   let release
   const pending = new Promise((resolve) => {

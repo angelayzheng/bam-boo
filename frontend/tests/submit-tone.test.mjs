@@ -159,6 +159,21 @@ test('a cancelled request presents nothing beyond the pending state', async () =
   assert.equal(output.outputs[0].pending, 'tone')
 })
 
+test('a cancelled submission does not keep the pending state on later updates', async () => {
+  const controller = new AbortController()
+  const { output, interactor } = make({
+    submitTone: async () => {
+      controller.abort()
+      throw new Error('aborted')
+    },
+  })
+  await interactor.execute({ answer: 'calm', signal: controller.signal })
+  assert.equal(output.outputs.at(-1).pending, 'tone')
+
+  interactor.setTone({ answer: 'calm again' })
+  assert.equal(output.outputs.at(-1).pending, undefined)
+})
+
 test('setTone normalizes the answer through the entity', () => {
   const { output, interactor } = make({
     submitTone: async () => snapshot(),
