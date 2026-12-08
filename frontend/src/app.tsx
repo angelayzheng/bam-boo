@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import HomePage from './pages/homePage'
 import ChallengePage from './pages/challengePage'
 import ChallengesPage from './pages/challengesPage'
@@ -6,10 +6,6 @@ import LeaderboardPage from './pages/leaderboardPage'
 import ResultsPage from './pages/resultsPage'
 import AuthPage from './pages/authPage'
 import ProfilePage from './pages/profilePage'
-import { authApi } from './auth/dataAccessInterface/authGatewayApi'
-import { RestoreSessionInteractor } from './auth/useCases/restoreSession/restoreSessionInteractor'
-import { RestoreSessionPresenter } from './auth/useCases/restoreSession/restoreSessionPresenter'
-import type { AuthUser } from './entities/types'
 import { claimEligibility } from './entities/challengeResultSummary'
 import {
   challengePath,
@@ -21,6 +17,7 @@ import type { ResultData } from './entities/types'
 import { useAvatarCatalog } from './pages/useAvatarCatalog'
 import { useChallengeSummariesFlow } from './pages/useChallengeSummariesFlow'
 import { useResultsFlow } from './pages/useResultsFlow'
+import { useSessionFlow } from './pages/useSessionFlow'
 import { useStreak } from './pages/useStreak'
 
 function App() {
@@ -31,12 +28,15 @@ function App() {
     error,
     retry: retrySummaries,
   } = useChallengeSummariesFlow()
-  const [user, setUser] = useState<AuthUser | null>(null)
-  const [authLoading, setAuthLoading] = useState(true)
-  const [authError, setAuthError] = useState('')
-  const [authAttempt, setAuthAttempt] = useState(0)
+  const {
+    user,
+    setUser,
+    loading: authLoading,
+    error: authError,
+    clearError: clearAuthError,
+    retry: retrySession,
+  } = useSessionFlow()
   const [progressVersion, setProgressVersion] = useState(0)
-
   const route = getRoute(pathname)
   const challengeRoute = parseChallengePath(pathname)
   const handleProgressSaved = useCallback(() => {
@@ -44,10 +44,13 @@ function App() {
   }, [])
   const handleUnauthorized = useCallback(() => {
     setUser(null)
-  }, [])
-  const handleAvatarUpdated = useCallback((avatar: string) => {
-    setUser((current) => (current ? { ...current, avatar } : current))
-  }, [])
+  }, [setUser])
+  const handleAvatarUpdated = useCallback(
+    (avatar: string) => {
+      setUser((current) => (current ? { ...current, avatar } : current))
+    },
+    [setUser],
+  )
   const avatarCatalog = useAvatarCatalog()
   const streak = useStreak(user, progressVersion)
   const results = useResultsFlow({
@@ -57,30 +60,6 @@ function App() {
     onProgressSaved: handleProgressSaved,
     onUnauthorized: handleUnauthorized,
   })
-
-  const restoreSession = useMemo(
-    () =>
-      new RestoreSessionInteractor(
-        authApi,
-        new RestoreSessionPresenter((viewModel) => {
-          if (viewModel.status === 'error') {
-            setAuthError(viewModel.message)
-            setAuthLoading(false)
-            return
-          }
-          setUser(viewModel.user)
-          setAuthError('')
-          setAuthLoading(false)
-        }),
-      ),
-    [],
-  )
-
-  useEffect(() => {
-    const controller = new AbortController()
-    void restoreSession.execute({ signal: controller.signal })
-    return () => controller.abort()
-  }, [restoreSession, authAttempt])
 
   useEffect(() => {
     const updatePathname = () => setPathname(window.location.pathname)
@@ -131,14 +110,8 @@ function App() {
             type="button"
             disabled={connecting}
             onClick={() => {
-              if (error) {
-                retrySummaries()
-              }
-              if (authError) {
-                setAuthError('')
-                setAuthLoading(true)
-                setAuthAttempt((value) => value + 1)
-              }
+              if (error) retrySummaries()
+              if (authError) retrySession()
             }}
             className="shrink-0 font-semibold text-[#176d59] underline underline-offset-4 disabled:opacity-50"
           >
@@ -182,7 +155,7 @@ function App() {
         onNavigate={navigate}
         onAuthenticated={(account) => {
           setUser(account)
-          setAuthError('')
+          clearAuthError()
           const pendingResult = results.result
           // A guest's pending result becomes claimable once they sign in.
           if (
