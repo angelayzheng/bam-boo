@@ -184,6 +184,67 @@ test('a completed stored attempt is discarded and a new run starts', async () =>
   assert.equal(output.outputs.at(-1).session.attemptId, 'new-attempt')
 })
 
+test('a stored tone attempt with no time is discarded so the timer restarts', async () => {
+  const storage = memoryStorage({ 'forgot-password-x3': 'stored-attempt' })
+  let cleared = null
+  const originalClear = storage.clear
+  storage.clear = (slug) => {
+    cleared = slug
+    originalClear(slug)
+  }
+  let startCalls = 0
+  const { output, interactor } = make({
+    storage,
+    gateway: {
+      load: async () =>
+        snapshot({
+          attemptId: 'stored-attempt',
+          stage: 'tone',
+          toneTime: null,
+        }),
+      start: async () => {
+        startCalls += 1
+        return snapshot({ attemptId: 'new-attempt' })
+      },
+    },
+  })
+  await interactor.execute(input())
+  assert.equal(cleared, 'forgot-password-x3')
+  assert.equal(startCalls, 1)
+  assert.equal(output.outputs.at(-1).session.attemptId, 'new-attempt')
+  assert.equal(storage.load('forgot-password-x3'), 'new-attempt')
+})
+
+test('a stored tone attempt with a recorded time resumes instead of restarting', async () => {
+  const storage = memoryStorage({ 'forgot-password-x3': 'stored-attempt' })
+  let startCalls = 0
+  const {
+    output,
+    storage: usedStorage,
+    interactor,
+  } = make({
+    storage,
+    gateway: {
+      load: async () =>
+        snapshot({
+          attemptId: 'stored-attempt',
+          stage: 'tone',
+          toneCorrect: false,
+          toneTime: 3.5,
+        }),
+      start: async () => {
+        startCalls += 1
+        return snapshot({ attemptId: 'new-attempt' })
+      },
+    },
+  })
+  await interactor.execute(input())
+  assert.equal(startCalls, 0)
+  assert.equal(output.outputs.at(-1).session.stage, 'tone')
+  assert.equal(output.outputs.at(-1).session.toneTime, 3.5)
+  assert.equal(usedStorage.load('forgot-password-x3'), 'stored-attempt')
+})
+
 test('a stale stored attempt starts a new run when loading returns null', async () => {
   const storage = memoryStorage({ 'forgot-password-x3': 'stale-attempt' })
   const { output, interactor } = make({
