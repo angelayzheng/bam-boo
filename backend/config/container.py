@@ -312,7 +312,7 @@ class ApplicationContainer:
             presenter=presenter,
         )
         return ManageChallengeRunUseCase(
-            controller=ChallengeRunController(interactor),
+            controller=ChallengeRunController(interactor, presenter),
             presenter=presenter,
         )
 
