@@ -14,6 +14,7 @@ from play.domain.run import Run
 from play.useCases.manageChallengeRun.Errors import ToneAnswerUnknown, ToneUnavailable
 from play.useCases.manageChallengeRun.InputData import (
     ChallengeRunInputData,
+    ChooseResponseInputData,
     StartChallengeRunInputData,
     SubmitActionInputData,
     SubmitToneInputData,
@@ -248,6 +249,31 @@ class ManageChallengeRunInteractorTests(TestCase):
                     PlayFailureReason.CHALLENGE_UNAVAILABLE,
                     "Challenge is not available to play.",
                 )
+                self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
+
+    def test_missing_conversation_tree_rejects_transitions_instead_of_crashing(self):
+        for input_data, method_name, message in (
+            (
+                ChooseResponseInputData(RUN_ID, 7, "0"),
+                "choose_response",
+                "The selected choice is unavailable.",
+            ),
+            (
+                ChallengeRunInputData(RUN_ID, 7),
+                "continue_conversation",
+                "The current conversation turn is unavailable.",
+            ),
+        ):
+            with self.subTest(method=method_name):
+                self.setUp()
+                self.challenges.challenge = replace(
+                    self.challenge, conversation_tree=None
+                )
+                self.store_run(stage="conversation")
+
+                getattr(self.interactor(), method_name)(input_data)
+
+                self.assert_failure(PlayFailureReason.INVALID_INPUT, message)
                 self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
 
     def test_start_reports_repository_validation_errors_through_the_output_boundary(

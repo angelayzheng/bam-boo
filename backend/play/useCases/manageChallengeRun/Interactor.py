@@ -183,15 +183,17 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
             self._success(run, challenge)
         except _PlayFailure as exc:
             self._presenter.prepare_fail_view(exc.failure)
-        except ToneUnavailable as exc:
-            self._fail(PlayFailureReason.TONE_UNAVAILABLE, str(exc))
+        except AttemptRecordingError as exc:
+            reason = (
+                PlayFailureReason.PROFILE_NOT_FOUND
+                if exc.reason == "profile_not_found"
+                else PlayFailureReason.ATTEMPT_CONFLICT
+            )
+            self._fail(reason, exc.message)
         except ToneAnswerUnknown as exc:
             self._fail(PlayFailureReason.UNKNOWN_TONE_ANSWER, str(exc))
-        except AttemptRecordingError as exc:
-            reason = PlayFailureReason.ATTEMPT_CONFLICT
-            if exc.reason == "profile_not_found":
-                reason = PlayFailureReason.PROFILE_NOT_FOUND
-            self._fail(reason, exc.message)
+        except ToneUnavailable as exc:
+            self._fail(PlayFailureReason.TONE_UNAVAILABLE, str(exc))
         except ValueError as exc:
             self._fail(PlayFailureReason.INVALID_INPUT, str(exc))
 
@@ -217,32 +219,31 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
             return StarRules(
                 self._audio_duration.seconds(challenge.conversation_tree.audio_file)
             )
-        except (OSError, RuntimeError, TypeError, ValueError) as exc:
-            message = str(exc) or "Opening audio duration is unavailable."
-            if isinstance(exc, OSError):
-                message = "Opening audio duration is unavailable."
-            elif isinstance(exc, ValueError):
-                message = "Opening audio duration is unavailable."
-            self._reject(message, PlayFailureReason.CHALLENGE_UNAVAILABLE)
+        except OSError, ValueError:
+            self._reject(
+                "Opening audio duration is unavailable.",
+                PlayFailureReason.CHALLENGE_UNAVAILABLE,
+            )
 
     def _success(self, run, challenge, *, status_code=200):
         self._presenter.prepare_success_view(
             PlaySuccessData(
                 run=run,
                 challenge=challenge,
-                tone_speed_correct=run.tone_speed_correct,
                 status_code=status_code,
+                tone_speed_correct=run.tone_speed_correct,
             )
         )
 
-    def _fail(self, reason: PlayFailureReason, message: str) -> None:
+    def _fail(self, reason, message):
         self._presenter.prepare_fail_view(PlayFailureData(reason, message))
 
-    def _reject(self, message: str, reason=PlayFailureReason.INVALID_INPUT) -> NoReturn:
+    @staticmethod
+    def _reject(message, reason=PlayFailureReason.INVALID_INPUT) -> NoReturn:
         raise _PlayFailure(reason, message)
 
 
-def _node_map(root):
+def _node_map(root: ConversationNode | None):
     result = {}
 
     def visit(node):
@@ -251,5 +252,6 @@ def _node_map(root):
         for child in node.children:
             visit(child)
 
-    visit(root)
+    if root is not None:
+        visit(root)
     return result

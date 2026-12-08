@@ -81,10 +81,18 @@ class ChallengeRunControllerTests(TestCase):
 
                 self.assert_invalid("answer must be a string.")
 
+    def test_tone_rejects_non_object_payloads_without_dispatch(self):
+        for payload in (None, [], "answer"):
+            with self.subTest(payload=payload):
+                self.setUp()
+                self.controller.submit_tone("run-1", 7, payload)
+
+                self.assert_invalid("Expected a JSON object.")
+
     def test_tone_rejects_extra_fields_without_dispatch(self):
         self.controller.submit_tone("run-1", 7, {"answer": "warm", "tone_time": 0})
 
-        self.assert_invalid("answer must be a string.")
+        self.assert_invalid("Unexpected field: tone_time.")
 
     def test_tone_rejects_oversized_answers_without_dispatch(self):
         self.controller.submit_tone("run-1", 7, {"answer": "x" * 201})
@@ -102,6 +110,9 @@ class ChallengeRunControllerTests(TestCase):
     def test_choice_rejects_non_numeric_or_missing_ids(self):
         for payload, message in (
             ({"choice_id": "one"}, "The selected choice is unavailable."),
+            ({"choice_id": "١"}, "The selected choice is unavailable."),
+            ({"choice_id": "12345"}, "The selected choice is unavailable."),
+            ({"choice_id": "9" * 1000}, "The selected choice is unavailable."),
             ({"choice_id": -1}, "choice_id must be a string."),
             ({}, "choice_id must be a string."),
         ):
@@ -133,9 +144,22 @@ class ChallengeRunControllerTests(TestCase):
         )
 
     def test_action_rejects_malformed_answers_without_dispatch(self):
-        self.controller.submit_action("run-1", 7, {})
+        for payload in ({}, {"answer": None}, {"answer": 5}):
+            with self.subTest(payload=payload):
+                self.setUp()
+                self.controller.submit_action("run-1", 7, payload)
 
-        self.assert_invalid("answer must be a string.")
+                self.assert_invalid("answer must be a string.")
+
+    def test_action_rejects_extra_fields_without_dispatch(self):
+        self.controller.submit_action("run-1", 7, {"answer": "reset", "score": 3})
+
+        self.assert_invalid("Unexpected field: score.")
+
+    def test_action_rejects_oversized_answers_without_dispatch(self):
+        self.controller.submit_action("run-1", 7, {"answer": "x" * 201})
+
+        self.assert_invalid("answer must be at most 200 characters.")
 
     def test_action_dispatches_the_typed_answer(self):
         self.controller.submit_action("run-1", 7, {"answer": "reset password"})

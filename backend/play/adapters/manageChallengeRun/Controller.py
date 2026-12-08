@@ -19,7 +19,7 @@ from play.useCases.manageChallengeRun.OutputData import (
     PlayFailureReason,
 )
 
-MAX_TONE_ANSWER_LENGTH = 200
+MAX_ANSWER_LENGTH = 200
 
 
 class ChallengeRunController:
@@ -46,10 +46,8 @@ class ChallengeRunController:
         answer = self._string_field(payload, "answer")
         if answer is None:
             return
-        if len(answer) > MAX_TONE_ANSWER_LENGTH:
-            self._invalid(
-                f"answer must be at most {MAX_TONE_ANSWER_LENGTH} characters."
-            )
+        if len(answer) > MAX_ANSWER_LENGTH:
+            self._invalid(f"answer must be at most {MAX_ANSWER_LENGTH} characters.")
             return
         self._interactor.submit_tone(
             SubmitToneInputData(run_id=run_id, user_id=user_id, answer=answer)
@@ -59,7 +57,7 @@ class ChallengeRunController:
         choice_id = self._string_field(payload, "choice_id")
         if choice_id is None:
             return
-        if not re.fullmatch(r"\d+", choice_id):
+        if not re.fullmatch(r"[0-9]{1,4}", choice_id):
             self._invalid("The selected choice is unavailable.")
             return
         self._interactor.choose_response(
@@ -80,6 +78,9 @@ class ChallengeRunController:
         answer = self._string_field(payload, "answer")
         if answer is None:
             return
+        if len(answer) > MAX_ANSWER_LENGTH:
+            self._invalid(f"answer must be at most {MAX_ANSWER_LENGTH} characters.")
+            return
         self._interactor.submit_action(
             SubmitActionInputData(run_id=run_id, user_id=user_id, answer=answer)
         )
@@ -88,11 +89,14 @@ class ChallengeRunController:
         self._invalid(message)
 
     def _string_field(self, payload: Any, field: str) -> str | None:
-        if (
-            not isinstance(payload, dict)
-            or set(payload) != {field}
-            or not isinstance(payload[field], str)
-        ):
+        if not isinstance(payload, dict):
+            self._invalid("Expected a JSON object.")
+            return None
+        extra_fields = sorted(set(payload) - {field})
+        if extra_fields:
+            self._invalid(f"Unexpected field: {extra_fields[0]}.")
+            return None
+        if not isinstance(payload.get(field), str):
             self._invalid(f"{field} must be a string.")
             return None
         return payload[field]
