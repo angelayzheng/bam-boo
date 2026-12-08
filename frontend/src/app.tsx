@@ -6,6 +6,7 @@ import LeaderboardPage from './pages/leaderboardPage'
 import ResultsPage from './pages/resultsPage'
 import AuthPage from './pages/authPage'
 import ProfilePage from './pages/profilePage'
+import ConnectionNotice from './components/connectionNotice'
 import { claimEligibility } from './entities/challengeResultSummary'
 import {
   challengePath,
@@ -93,32 +94,15 @@ function App() {
   const connecting = authLoading || (!todayChallenge && !error)
   const notice =
     error || authError || connecting ? (
-      <div
-        role="status"
-        className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-100 px-4 py-3 text-xs leading-relaxed text-slate-600"
-      >
-        <p>
-          {error && authError
-            ? 'Make sure the Django backend is running to load recordings and account details.'
-            : error ||
-              (authError
-                ? 'Account services are unavailable. Make sure the Django backend is running.'
-                : 'Connecting to recordings and account services…')}
-        </p>
-        {(error || authError) && (
-          <button
-            type="button"
-            disabled={connecting}
-            onClick={() => {
-              if (error) retrySummaries()
-              if (authError) retrySession()
-            }}
-            className="shrink-0 font-semibold text-[#176d59] underline underline-offset-4 disabled:opacity-50"
-          >
-            {connecting ? 'Connecting…' : 'Retry connection'}
-          </button>
-        )}
-      </div>
+      <ConnectionNotice
+        summariesError={error}
+        authError={authError}
+        connecting={connecting}
+        onRetry={() => {
+          if (error) retrySummaries()
+          if (authError) retrySession()
+        }}
+      />
     ) : undefined
 
   if (route === 'login' || route === 'signup' || route === 'profile') {
