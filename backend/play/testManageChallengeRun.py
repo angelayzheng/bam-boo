@@ -252,17 +252,9 @@ class ManageChallengeRunInteractorTests(TestCase):
                 self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
 
     def test_missing_conversation_tree_rejects_transitions_instead_of_crashing(self):
-        for input_data, method_name, message in (
-            (
-                ChooseResponseInputData(RUN_ID, 7, "0"),
-                "choose_response",
-                "The selected choice is unavailable.",
-            ),
-            (
-                ChallengeRunInputData(RUN_ID, 7),
-                "continue_conversation",
-                "The current conversation turn is unavailable.",
-            ),
+        for input_data, method_name in (
+            (ChooseResponseInputData(RUN_ID, 7, "0"), "choose_response"),
+            (ChallengeRunInputData(RUN_ID, 7), "continue_conversation"),
         ):
             with self.subTest(method=method_name):
                 self.setUp()
@@ -273,7 +265,10 @@ class ManageChallengeRunInteractorTests(TestCase):
 
                 getattr(self.interactor(), method_name)(input_data)
 
-                self.assert_failure(PlayFailureReason.INVALID_INPUT, message)
+                self.assert_failure(
+                    PlayFailureReason.CHALLENGE_UNAVAILABLE,
+                    "Challenge is not available to play.",
+                )
                 self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
 
     def test_start_reports_repository_validation_errors_through_the_output_boundary(

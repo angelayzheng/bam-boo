@@ -122,7 +122,7 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
 
     def choose_response(self, input_data: ChooseResponseInputData) -> None:
         def transition(run, challenge):
-            nodes = _node_map(challenge.conversation_tree)
+            nodes = _node_map(self._require_conversation_tree(challenge))
             current = nodes.get(run.current_node)
             choices = (
                 [node for node in current.children if node.kind == "response"]
@@ -142,7 +142,7 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
 
     def continue_conversation(self, input_data: ChallengeRunInputData) -> None:
         def transition(run, challenge):
-            nodes = _node_map(challenge.conversation_tree)
+            nodes = _node_map(self._require_conversation_tree(challenge))
             current = nodes.get(run.current_node)
             if current is None:
                 self._reject("The current conversation turn is unavailable.")
@@ -237,6 +237,15 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
 
     def _fail(self, reason, message):
         self._presenter.prepare_fail_view(PlayFailureData(reason, message))
+
+    def _require_conversation_tree(self, challenge):
+        root = challenge.conversation_tree
+        if root is None:
+            self._reject(
+                "Challenge is not available to play.",
+                PlayFailureReason.CHALLENGE_UNAVAILABLE,
+            )
+        return root
 
     @staticmethod
     def _reject(message, reason=PlayFailureReason.INVALID_INPUT) -> NoReturn:
