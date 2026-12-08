@@ -85,7 +85,6 @@ test('avatar updates send only the avatar with fresh CSRF and parse the profile 
       total_score: 2.0,
       name: 'Ada',
       team: '',
-      login_days: [],
       avatar: 'spring',
     })
   })

@@ -1,37 +1,42 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AuthUser } from '../entities/types'
 import { calendarToday } from '../entities/calendarEntry'
-import { computeStreak } from '../entities/loginStreak'
 import { profileApi } from '../home/dataAccessInterface/profileGatewayApi'
+import type { LoadStreakInputBoundary } from '../home/useCases/loadStreak/loadStreakBoundaries'
+import { LoadStreakInteractor } from '../home/useCases/loadStreak/loadStreakInteractor'
+import type { StreakViewModel } from '../home/useCases/loadStreak/loadStreakPresenter'
+import { LoadStreakPresenter } from '../home/useCases/loadStreak/loadStreakPresenter'
 
 export function useStreak(
   user: AuthUser | null,
   progressVersion: number,
 ): number {
   const username = user?.username ?? null
-  const [streakState, setStreakState] = useState<{
-    username: string | null
-    value: number
-  }>({ username: null, value: 0 })
+  const [viewModel, setViewModel] = useState<StreakViewModel>({
+    username: null,
+    value: 0,
+  })
+
+  const loadStreak = useMemo<LoadStreakInputBoundary>(
+    () =>
+      new LoadStreakInteractor(
+        profileApi,
+        new LoadStreakPresenter(setViewModel),
+      ),
+    [],
+  )
 
   useEffect(() => {
     if (!username) return
     const controller = new AbortController()
-    profileApi
-      .loadProgress(username, controller.signal)
-      .then((progress) => {
-        if (controller.signal.aborted) return
-        setStreakState({
-          username,
-          value: computeStreak(progress.challengeDays, calendarToday()),
-        })
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setStreakState({ username, value: 0 })
-      })
+    void loadStreak.execute({
+      username,
+      today: calendarToday(),
+      signal: controller.signal,
+    })
     return () => controller.abort()
-  }, [username, progressVersion])
+  }, [loadStreak, username, progressVersion])
 
   // A streak loaded for someone else, or before logging out, never shows.
-  return streakState.username === username ? streakState.value : 0
+  return viewModel.username === username ? viewModel.value : 0
 }

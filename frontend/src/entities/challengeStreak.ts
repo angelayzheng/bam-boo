@@ -1,4 +1,4 @@
-// Entity: login streak rules. Scoring and calendar statuses come from the backend.
+// Entity: challenge streak rules. Scoring and calendar statuses come from the backend.
 export function localIsoDate(value: Date): string {
   const year = value.getFullYear()
   const month = String(value.getMonth() + 1).padStart(2, '0')
@@ -28,10 +28,10 @@ function addDays(value: Date, days: number): Date {
 }
 
 export function computeStreak(
-  loginDays: string[],
+  challengeDays: string[],
   referenceDate: string,
 ): number {
-  const days = new Set(loginDays)
+  const days = new Set(challengeDays)
   const reference = parseIsoDate(referenceDate) ?? new Date()
   let cursor = reference
   if (!days.has(localIsoDate(cursor))) {
