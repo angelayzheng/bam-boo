@@ -73,9 +73,9 @@ class DjangoProfileRepository(ProfileRepository):
 
 class DjangoLeaderboardRepository(LeaderboardRepository):
     def list_top(self, limit: int) -> Sequence[LeaderboardEntryData]:
-        rows = UserProfile.objects.select_related("user").order_by("-total_score")[
-            :limit
-        ]
+        rows = UserProfile.objects.select_related("user").order_by(
+            "-total_score", "user_id"
+        )[:limit]
         return [
             LeaderboardEntryData(
                 user_id=row.user_id,

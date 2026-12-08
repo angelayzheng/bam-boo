@@ -150,6 +150,24 @@ class UserByUsernameApiTests(TestCase):
             list(range(11, 1, -1)),
         )
 
+    def test_leaderboard_uses_user_id_to_break_score_ties(self):
+        tied_ids = []
+        for index in range(12):
+            user = User.objects.create_user(
+                username=f"tied-{index}", password="s3cure-pass"
+            )
+            user.profile.total_score = 5
+            user.profile.save()
+            tied_ids.append(user.id)
+
+        response = self.client.get("/api/users/leaderboard/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [entry["user_id"] for entry in response.json()["leaderboard"]],
+            tied_ids[:10],
+        )
+
     def test_post_requires_authentication_owner_and_csrf(self):
         anonymous = Client(enforce_csrf_checks=True)
         token = anonymous.get("/api/users/auth/csrf/").json()["csrfToken"]

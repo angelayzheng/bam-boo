@@ -61,4 +61,5 @@ class GetLeaderboardTests(TestCase):
 
         controller.execute()
 
+        self.assertEqual(presenter.status_code, 200)
         self.assertEqual(presenter.response_body, {"leaderboard": []})
