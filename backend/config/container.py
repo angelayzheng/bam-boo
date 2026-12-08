@@ -61,14 +61,17 @@ from play.useCases.recordChallengeAttempt.Interactor import (
 from users.adapters.avatarAssetUrls import DjangoAvatarAssetUrlResolver
 from users.adapters.getCurrentUser.Controller import GetCurrentUserController
 from users.adapters.getCurrentUser.Presenter import GetCurrentUserPresenter
+from users.adapters.getLeaderboard.Controller import GetLeaderboardController
+from users.adapters.getLeaderboard.Presenter import GetLeaderboardPresenter
 from users.adapters.listAvatars.Controller import ListAvatarsController
 from users.adapters.listAvatars.Presenter import ListAvatarsPresenter
 from users.adapters.listGroups.Controller import ListGroupsController
 from users.adapters.listGroups.Presenter import ListGroupsPresenter
 from users.useCases.getCurrentUser.Interactor import GetCurrentUserInteractor
+from users.useCases.getLeaderboard.Interactor import GetLeaderboardInteractor
 from users.useCases.listAvatars.Interactor import ListAvatarsInteractor
 from users.useCases.listGroups.Interactor import ListGroupsInteractor
-from users.useCases.ports import CurrentAccountGateway
+from users.useCases.ports import CurrentAccountGateway, LeaderboardRepository
 from tone.useCases.ports import ToneVectorRepository
 from users.useCases.ports import ProfileRepository
 from users.useCases.ports import (
@@ -99,6 +102,12 @@ from users.useCases.logOut.Interactor import LogOutInteractor
 class GetCurrentUserUseCase:
     controller: GetCurrentUserController
     presenter: GetCurrentUserPresenter
+
+
+@dataclass(frozen=True, slots=True)
+class GetLeaderboardUseCase:
+    controller: GetLeaderboardController
+    presenter: GetLeaderboardPresenter
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,6 +200,7 @@ class ApplicationContainer:
     attempts: AttemptRepository
     runs: RunRepository
     profiles: ProfileRepository
+    leaderboard: LeaderboardRepository
     unit_of_work: UnitOfWork
     packages: PackageSource
     archives: PackageArchiveExtractor
@@ -211,6 +221,13 @@ class ApplicationContainer:
         presenter = GetCurrentUserPresenter(csrf_token)
         interactor = GetCurrentUserInteractor(accounts=accounts, presenter=presenter)
         return GetCurrentUserUseCase(GetCurrentUserController(interactor), presenter)
+
+    def build_get_leaderboard_use_case(self) -> GetLeaderboardUseCase:
+        presenter = GetLeaderboardPresenter()
+        interactor = GetLeaderboardInteractor(
+            leaderboard=self.leaderboard, presenter=presenter
+        )
+        return GetLeaderboardUseCase(GetLeaderboardController(interactor), presenter)
 
     def build_list_avatars_use_case(self) -> ListAvatarsUseCase:
         presenter = ListAvatarsPresenter()
@@ -378,6 +395,7 @@ def build_container(
     attempts: AttemptRepository,
     runs: RunRepository,
     profiles: ProfileRepository,
+    leaderboard: LeaderboardRepository,
     unit_of_work: UnitOfWork,
     packages: PackageSource,
     archives: PackageArchiveExtractor,
@@ -398,6 +416,7 @@ def build_container(
         attempts=attempts,
         runs=runs,
         profiles=profiles,
+        leaderboard=leaderboard,
         unit_of_work=unit_of_work,
         packages=packages,
         archives=archives,
@@ -433,6 +452,7 @@ def build_django_container() -> ApplicationContainer:
     from users.adapters.emailValidator import DjangoEmailValidator
     from users.adapters.repositories import (
         DjangoGroupRepository,
+        DjangoLeaderboardRepository,
         DjangoProfileDetailsRepository,
         DjangoProfileRepository,
         DjangoTeamRepository,
@@ -443,6 +463,7 @@ def build_django_container() -> ApplicationContainer:
         attempts=DjangoAttemptRepository(),
         runs=DjangoRunRepository(),
         profiles=DjangoProfileRepository(),
+        leaderboard=DjangoLeaderboardRepository(),
         unit_of_work=DjangoUnitOfWork(),
         packages=FileSystemPackageSource(),
         archives=ZipPackageArchiveExtractor(),

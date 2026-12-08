@@ -133,6 +133,23 @@ class UserByUsernameApiTests(TestCase):
         self.client.force_login(self.user)
         self.assertEqual(post(self.url).status_code, 200)
 
+    def test_leaderboard_returns_at_most_ten_profiles_in_score_order(self):
+        for score in range(12):
+            user = User.objects.create_user(
+                username=f"ranked-{score}", password="s3cure-pass"
+            )
+            user.profile.scores = {f"challenge-{index}": 1 for index in range(score)}
+            user.profile.total_score = score
+            user.profile.save()
+
+        response = self.client.get("/api/users/leaderboard/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [entry["total_score"] for entry in response.json()["leaderboard"]],
+            list(range(11, 1, -1)),
+        )
+
     def test_post_requires_authentication_owner_and_csrf(self):
         anonymous = Client(enforce_csrf_checks=True)
         token = anonymous.get("/api/users/auth/csrf/").json()["csrfToken"]
