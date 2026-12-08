@@ -7,7 +7,7 @@ import {
   shiftMonth,
 } from '../entities/calendarEntry'
 import type { CalendarMonth } from '../entities/calendarEntry'
-import { computeStreak } from '../entities/loginStreak'
+import { computeStreak } from '../entities/challengeStreak'
 import { profileApi } from '../home/dataAccessInterface/profileGatewayApi'
 import { challengeApi } from '../home/dataAccessInterface/challengeApi'
 

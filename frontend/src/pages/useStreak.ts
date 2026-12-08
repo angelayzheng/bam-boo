@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AuthUser } from '../entities/types'
 import { calendarToday } from '../entities/calendarEntry'
-import { computeStreak } from '../entities/loginStreak'
+import { computeStreak } from '../entities/challengeStreak'
 import { profileApi } from '../home/dataAccessInterface/profileGatewayApi'
 
 export function useStreak(
