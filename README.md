@@ -70,7 +70,7 @@ Our honourable VAs: Kenny, Angelina, and Kenny's friend from Waterloo.
 6. **Choose Next Steps.** Once the conversation is complete, write the action you need to take to help the customer. This earns your **action** star. 
 7. **See your results.** The results screen shows your stars for tone, speed, and decisions, and updates your streak and leaderboard position.
 
-> **Note:** The "today's challenge" box on the home screen is currently permanently wired to the "forgot password" challenge (set for Dec 3). This is intentional: there aren't yet enough challenges to wire it to the real current day. Other challenges are available from the calendar.
+> **Note:** The "today's challenge" box on the home screen is always wired to the **Forgot Password x3** challenge, and that challenge is always dated today. This is intentional: there aren't yet enough challenges for one per day, and it lets you see the streak logic in action. Complete it today to start a streak, then play it again on later days to extend it. Other challenges are available from the calendar.
 
 ## System Architecture
 
