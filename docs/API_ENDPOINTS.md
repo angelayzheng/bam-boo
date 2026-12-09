@@ -38,6 +38,8 @@ Send `{}` to start a run. Returns 201 with the opening [run snapshot](#run-snaps
 
 A run moves through these stages: `tone` → `conversation` → `action` → `completed`.
 
+Request bodies are validated before the run is looked up, so a malformed body returns 400 even when the run is missing, belongs to another account or is at the wrong stage.
+
 ### Run snapshot
 
 Every attempt endpoint returns this:
@@ -94,7 +96,7 @@ Body: `{"answer": "<tone guess>"}`, up to 200 characters.
 
 ### `POST /api/attempts/<uuid>/choices/`
 
-Body: `{"choice_id": "<id from the current snapshot>"}`. Returns the snapshot with the chosen response and any follow-up question added to `conversation`, plus the next choices. An invalid choice or body returns 400. Calling this at the wrong stage returns 409.
+Body: `{"choice_id": "<id from the current snapshot>"}`, one to four digits. Returns the snapshot with the chosen response and any follow-up question added to `conversation`, plus the next choices. An invalid choice or body returns 400. Calling this at the wrong stage returns 409.
 
 ### `POST /api/attempts/<uuid>/continue/`
 
@@ -102,7 +104,7 @@ Send `{}` once there are no choices left. Moves the run to `stage: "action"`. An
 
 ### `POST /api/attempts/<uuid>/action/`
 
-Body: `{"answer": "<action answer>"}`. Returns the completed snapshot. If the run belongs to a user, it's also recorded on their profile. An invalid body returns 400. Calling this at the wrong stage returns 409.
+Body: `{"answer": "<action answer>"}`, up to 200 characters. Returns the completed snapshot. If the run belongs to a user, it's also recorded on their profile. An invalid body returns 400. Calling this at the wrong stage returns 409.
 
 ## Users and profiles
 
@@ -137,13 +139,12 @@ Returns a user's public profile:
   "total_score": 2.0,
   "name": "<full name or username>",
   "team": "<team slug or empty string>",
-  "login_days": ["<YYYY-MM-DD>"],
   "challenge_days": ["<YYYY-MM-DD>"],
   "avatar": "summer"
 }
 ```
 
-- **`challenge_days`:** Each day (Toronto time) the user completed at least one challenge, including replays and catch-ups. Sorted oldest first, with no duplicates. The home page streak is calculated from this, not from `login_days`.
+- **`challenge_days`:** Each day (Toronto time) the user completed at least one challenge, including replays and catch-ups. Sorted oldest first, with no duplicates. The home page streak is calculated from this.
 - **No email:** Public profiles never include email. The account owner gets it from `GET /api/users/auth/me/`.
 - **Missing user:** Returns Django's HTML 404 page.
 
@@ -152,7 +153,7 @@ Returns a user's public profile:
 Updates the signed-in user's own account. The body can include any of `name`, `team`, `avatar` and `email`, all as strings.
 
 - **What gets changed:** Fields you leave out stay as they are. An empty `email` or `team` clears that field. `avatar` must be an ID from the catalog. If you send `slug`, it must match the URL.
-- **Read-only fields:** Sending `challenge_scores`, `total_score`, `login_days` or `challenge_days` returns 400, even if the value hasn't changed.
+- **Read-only fields:** Sending `challenge_scores`, `total_score` or `challenge_days` returns 400, even if the value hasn't changed.
 - **Response:** The public profile, without email.
 - **Errors:**
   - 400: malformed body, unknown fields, or wrong types (checked before anything else)

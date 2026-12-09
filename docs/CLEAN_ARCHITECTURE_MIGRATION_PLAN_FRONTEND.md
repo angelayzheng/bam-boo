@@ -62,14 +62,14 @@ Interactors are plain TypeScript, with no React, `fetch` or DOM. Each presenter 
 | Results | `challengeResultSummary.ts` | `restoreChallengeResult`, `claimChallengeResult` | `resultClaimGatewayApi`, `resultStorageService` |
 | Auth | `authCredentials.ts` | `restoreSession`, `authenticateUser`, `logoutUser`, `loadSignupGroups` | `authGatewayApi` |
 | Profile | `userProfileProgress.ts` | `loadUserProfile`, `updateAvatar` | `profileGatewayApi` |
-| Home | `dailyChallenge.ts`, `calendarEntry.ts` | `loadTodayChallenge`, `browseChallenges`, `loadLeaderboard` | `challengeApi` (calendar), `profileGatewayApi`, `leaderboardGatewayApi` |
+| Home | `dailyChallenge.ts`, `calendarEntry.ts`, `challengeStreak.ts` | `loadTodayChallenge`, `browseChallenges`, `loadLeaderboard`, `loadStreak` | `challengeApi` (calendar), `profileGatewayApi`, `leaderboardGatewayApi` |
 | Catalog | — | `searchChallenges` | `challengeSearchGatewayApi` |
 | Avatar | — | `loadAvatarCatalog` | avatar catalog gateway |
 
 **Notes:**
 - **Results:** `useResultsFlow` is composed in `App`, so claims keep going after the user leaves the results page.
 - **Home calendar:** `browseChallenges` loads one month from `GET /api/calendar/`. The server decides each day's status and stars, and the frontend only displays them.
-- **Streak:** Computed from `challenge_days` (`entities/loginStreak.ts`). It's loaded once in `App` by `pages/useStreak.ts`, not by a home use case.
+- **Streak:** The `loadStreak` use case computes it from `challenge_days` (`entities/challengeStreak.ts`). `pages/useStreak.ts` runs it once in `App` and passes the result to the header and `useHomeFlow`.
 - **What isn't a use case:** Claim and achievement text (presenters), clearing the saved result on logout (a controller storage concern), navigation (routing), and rendering weekdays and stars (presenters).
 
 ## Per-feature playbook
