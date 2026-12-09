@@ -106,6 +106,37 @@ Send `{}` once there are no choices left. Moves the run to `stage: "action"`. An
 
 Body: `{"answer": "<action answer>"}`, up to 200 characters. Returns the completed snapshot. If the run belongs to a user, it's also recorded on their profile. An invalid body returns 400. Calling this at the wrong stage returns 409.
 
+## Calendar
+
+### `GET /api/calendar/?year=&month=`
+
+Returns one month for the calendar: `{"year": 2026, "month": 12, "days": [...]}`, with one entry per day in date order. It works for guests and signed-in users; the session identifies the user, so no username is sent.
+
+```json
+{
+  "date": "2026-12-03",
+  "status": "available",
+  "stars": null,
+  "playable": true,
+  "slug": "forgot-password-x3",
+  "name": "Forgot Password x3",
+  "difficulty": 1,
+  "category": "account"
+}
+```
+
+- **`status`:** `completed`, `available` (today, not completed yet), `upcoming`, `missed` or `none` (no challenge that day). Guests never see `completed`.
+- **`stars`:** 0-3, only set when `status` is `completed`.
+- **`playable`:** `false` for placeholder challenges that have no conversation tree yet. They still appear on the calendar but can't be started until their package is imported.
+- **Empty days:** The challenge fields are `null`.
+- **Errors:** A missing or non-numeric `year` or `month`, a year outside 1-9999, or a month outside 1-12 returns `400` (for example `year and month are required integers.` or `Month must be between 1 and 12.`). Methods other than GET return `405`.
+
+## Health
+
+### `GET /` and `GET /api/health/`
+
+Return a small status JSON. Fly checks `/api/health/` during each deploy.
+
 ## Users and profiles
 
 ### `GET /api/avatars/`
@@ -164,7 +195,10 @@ Updates the signed-in user's own account. The body can include any of `name`, `t
 
 ### `GET /api/users/leaderboard/`
 
-Returns the top 10 users by score (ties are broken by `user_id`):
+Returns a public, read-only ranking of at most ten profiles. Profiles are
+ordered by `total_score` from highest to lowest, then by `user_id` from
+lowest to highest for deterministic ties. The response status is 200, with
+an empty `leaderboard` array when no profiles exist:
 
 ```json
 { "leaderboard": [{ "user_id": 12, "username": "<username>", "avatar": "summer", "total_score": 2 }] }

@@ -47,7 +47,7 @@ Skip empty boilerplate files.
 | `challenges/` | `Challenge`, `ConversationNode`; browsing, search, metadata, package import and validation |
 | `play/` | `Run`, `Attempt`, `AnswerMatching`, `StarRules`; run lifecycle and attempt recording |
 | `users/` | `Profile`, avatar catalog; sessions, groups, profiles, leaderboard, guest-run claims |
-| `tone/` | Tone vectors and `load_vectors`; vector access for the play tone matcher |
+| `tone/` | Tone vectors and `load_vectors`; `DjangoToneVectorRepository`, the `ToneVectorRepository` adapter the play tone matcher reads through |
 | `config/` | Settings, root routes, dependency wiring |
 
 Models and migrations stay at the app boundary. Repositories convert between ORM rows and domain entities. Play reaches challenges, profiles, runs, tone matching and transactions only through ports.
@@ -58,12 +58,13 @@ Models and migrations stay at the app boundary. Repositories convert between ORM
 | --- | --- | --- |
 | `challenges/` | `getChallenge`, `searchChallenges`, `browseChallenges`, `importChallengePackage`, `validateChallenges` | — |
 | `play/` | `manageChallengeRun`, `recordChallengeAttempt` | — |
-| `users/` | `signUp`, `logIn`, `logOut`, `getCurrentUser`, `listAvatars`, `viewProfile`, `updateProfile` | `listGroups`, `getLeaderboard`, `claimGuestAttempt` |
+| `users/` | `signUp`, `logIn`, `logOut`, `getCurrentUser`, `listAvatars`, `viewProfile`, `updateProfile`, `listGroups`, `getLeaderboard` | `claimGuestAttempt` |
 
 **Notes:**
 - **`manageChallengeRun`:** Covers starting a run, reading snapshots (the old `GetChallengeForPlay` goal), grading tone through the `ToneMatcher` port (the old `GradeTone` goal), choosing responses, continuing, and grading the action. Keep these together only while they share one run boundary.
 - **`getChallenge`:** Separate from the run workflow. It only returns public metadata.
-- **`browseChallenges`:** `calendar_view` creates its interactor directly instead of going through the container. Move it into `config/container.py` to match the other use cases.
+- **`listGroups`:** `signup_groups` dispatches to the `ListGroups` interactor through `build_list_groups_use_case`, with the `GroupRepository` port and its controller and presenter in `users/adapters/listGroups/`.
+- **`getLeaderboard`:** Reads the top 10 through its own repository port and breaks score ties by `user_id`. `LIMIT = 10` lives in the interactor; move it into input data if pagination is added.
 - **Guest claims:** The claim endpoint lives in `users/adapters/views.py` and sends claims to `recordChallengeAttempt`. A dedicated `claimGuestAttempt` use case doesn't exist yet.
 - **`viewProfile` and `updateProfile`:**
   - `viewProfile` (the old `getProfile` goal) serves both profile read routes.
@@ -75,6 +76,7 @@ Models and migrations stay at the app boundary. Repositories convert between ORM
 
 **Tests:**
 - **Fake ports:** `play/testManageChallengeRun.py`, `challenges/testGetChallenge.py`, `users/testGetCurrentUser.py`, `users/testAuthUseCases.py`, `users/testProfileUseCases.py`, `users/testProfileDomain.py`
+- **Leaderboard:** `users/testGetLeaderboard.py`, plus `LeaderboardApiTests` in `users/testProfileAPI.py`
 - **Endpoints:** `users/testScores.py`, `challenges/tests.py`, `users/tests.py`, `users/testGroups.py`, `users/testProfileAPI.py`
 
 ## Migration steps

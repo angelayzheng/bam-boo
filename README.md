@@ -20,9 +20,9 @@ Contact centre agents are measured on two goals that pull against each other: re
 Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technology Leadership](https://www.technologyleadershipinitiative.com/) as part of [CSC207H1](https://artsci.calendar.utoronto.ca/course/csc207h1) Fall 2026.
 
 - 👍 [**K**enny Zheng](https://github.com/PyneKoyne): Built the core challenge system: the slug-based challenge API, validated admin imports, and the frontend challenge flow and results. Also added profile avatars and the tone-before-advancing step, and aligned the test suite with clean architecture while closing coverage gaps.
-- 🧋 [**A**ngela Zheng](https://github.com/angelayzheng): Set up the frontend, CI, and pre-commit hooks, then built user authentication, tone scoring with cosine similarity, challenge search and filtering, and the leaderboard on top of database-backed challenges. Also deployed the app to Fly.io behind Cloudflare.
+- 🧋 [**A**ngela Zheng](https://github.com/angelayzheng): Set up the frontend, CI, and pre-commit hooks, then built user authentication, tone scoring with cosine similarity, challenge search and filtering, and the leaderboard (with user avatars) on top of database-backed challenges. Also added the site footer and deployed the app to Fly.io behind Cloudflare.
 - 🐼 [**A**ngelina Jiang](https://github.com/AngelsandDevsLOL): Added the semantic embeddings behind tone scoring and built the user endpoints. Also set up the backend structure for clean architecture and moved login, logout, signup, and the leaderboard onto it.
-- 🦋 [**L**aavanya Sahay](https://github.com/laavanya-sahay): Built the agent-facing experience: the redesigned homepage and challenge runthrough, the monthly calendar, and daily streaks in the header. Also moved the calendar, today's-challenge selection, and the streak onto clean architecture, removed the unused login-days field, split session restore and the connection notice out of the app shell, renamed files and modules to camelCase, and rewrote the README and docs.
+- 🦋 [**L**aavanya Sahay](https://github.com/laavanya-sahay): Built the agent-facing experience: the redesigned homepage and challenge runthrough, the monthly calendar, and daily streaks in the header. Also moved the calendar, today's-challenge selection, and the streak onto clean architecture, removed the unused login-days field, split session restore and the connection notice out of the app shell, moved tone-vector storage behind a repository adapter, renamed files and modules to camelCase, and rewrote the README and docs.
 - 🎧 [**E**qraa Khan](https://github.com/Eqraa-Khan): Owned challenge content and imports: wrote the charged-twice challenge package, normalized the demo audio, and moved package imports, tree validation, and signup groups to clean architecture. Also seeded the catalogue with challenge titles, made unsubmitted tone attempts restart cleanly, and moved challenge-run payload validation into the controller and pending and error state out of the session entity.
 
 ## Test the app
@@ -34,7 +34,7 @@ Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technol
 
 ## User Guide
 
-**Meet Sam**, a new contact centre agent with a few minutes between calls. Here is what a session looks like:
+**Meet Marco**, a new contact centre agent with a few minutes between calls. Here is what a session looks like:
 
 1. **Open the calendar.** The home screen shows your daily challenge and your current streak. Complete one each day to keep the streak alive.
 2. **Start a challenge.** Pick today's challenge (or any available challenge on the calendar) to begin a simulated customer interaction.
@@ -44,6 +44,10 @@ Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technol
 6. **See your results.** The results screen shows your stars for tone, speed, and decisions, and updates your streak and leaderboard position.
 
 > **Note:** The "today's challenge" box on the home screen is currently permanently wired to the "forgot password" challenge (set for Dec 3). This is intentional: there aren't yet enough challenges to wire it to the real current day. Other challenges are available from the calendar.
+
+## Development
+
+To run bam-_boo_! locally, follow [SETUP.md](docs/SETUP.md). It covers the prerequisites (Node 24, Python 3.14+ and FFmpeg), seeding the demo data, importing challenges and loading tone vectors. Read [CONTRIBUTING.md](docs/CONTRIBUTING.md) for naming, commit and pull request guidelines, and enable the pre-commit hook with `git config --local core.hooksPath .githooks`.
 
 ## Deployment
 
@@ -95,10 +99,10 @@ frontend/
   public/           Static assets served as-is
   src/
     entities/              Core domain types
-    dataAccessInterface/   Gateway interfaces the use cases depend on
+    dataAccessInterface/   Shared HTTP and CSRF client (httpClient.ts)
     viewModels/            State shaped for the UI
     auth/ avatar/ challenge/ challengeCatalog/
-    home/ profile/ results/   Feature use cases and gateways
+    home/ profile/ results/   Feature slices: use cases, boundaries/ (gateway interfaces), gateways
     components/            Shared UI components and audio player
     pages/                 Screen-level React components
     routes.ts              App routing
@@ -110,4 +114,4 @@ Dockerfile          Production image (frontend build, Django, nginx)
 fly.toml            Fly.io app configuration
 ```
 
-**Conventions:** Files and folders use camelCase throughout, with PascalCase reserved for specific use cases such as class-style names (e.g. `BrowseChallengesInteractor`).
+**Conventions:** Folders and most files use camelCase. Backend files inside a use-case folder are PascalCase and named by role (`Interactor.py`, `InputBoundary.py`, `Controller.py`, `Presenter.py`), and management commands use snake_case. See [CONTRIBUTING.md](docs/CONTRIBUTING.md#backend-naming) for the full rules.

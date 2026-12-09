@@ -194,7 +194,7 @@ Routing uses browser history. The `/challenges` and `/leaderboard` routes also a
 
 ### Leaderboard
 
-`/leaderboard` renders immediately for everyone, whether or not the account or challenges have loaded. It reuses `useLeaderboardFlow`, the `loadLeaderboard` use case and `leaderboardCard.tsx` from the home page. It shows the server-ordered top 10, with no pagination. It reloads when the user or their saved progress changes.
+`/leaderboard` renders immediately for everyone, whether or not the account or challenges have loaded. It reuses `useLeaderboardFlow`, the `loadLeaderboard` use case and `leaderboardCard.tsx` from the home page. It shows the server-ordered top 10, with no pagination. Each row shows the user's avatar beside their username (the default fallback when none is selected), on both this page and the home leaderboard card. It reloads when the user or their saved progress changes.
 
 ### Auth, avatars, and profile
 
@@ -248,7 +248,7 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
   - **Ports:** `PackageSource`, `PackageArchiveExtractor`, `AudioValidator`, `MediaStore` and `UnitOfWork`.
   - **Callers:** Both the CLI command and the staff admin upload call its controller. `challenges/adapters/importer.py` provides the archive import wrapper.
 - **`ValidateChallenges`:** Checks production readiness through `ChallengeValidationGateway`, implemented by `DjangoChallengeValidator`. It runs the database and environment checks first, then the per-challenge checks. The `validate_challenges` command writes each error to stderr and exits with a non-zero code on failure.
-- **Supporting modules:** These live in `challenges/adapters/`. `package.py` loads packages, `audio.py` runs FFprobe, `serialization.py` serializes challenges and `validation.py` holds the checks. The old root modules (`challenges/package.py`, `audio.py`, `serialization.py`, `validation.py`) remain as thin compatibility aliases so open branches keep importing and patching the same module objects.
+- **Supporting modules:** These live in `challenges/adapters/`. `package.py` loads packages, `audio.py` runs FFprobe, `serialization.py` serializes challenges and `validation.py` holds the checks.
 - **Commands:** `import_challenges`, `validate_challenges`, `seed_challenge_titles` and `seed_kale_demo` (a shortcut for importing the demo).
 
 **`play/`**
@@ -259,7 +259,8 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
 - **Entities:** `Attempt`, `Run`, `StarRules` and `AnswerMatching`.
 
 **`users/`**
-- **Use cases:** `GetCurrentUser`, `ListAvatars`, `ViewProfile`, `UpdateProfile`, `SignUp`, `LogIn` and `LogOut`. Request-bound adapters (`DjangoSessionAccountGateway`, `DjangoAuthenticationGateway` and the CSRF supplier) mean the shared container never holds session identity.
+- **Use cases:** `GetCurrentUser`, `ListAvatars`, `ViewProfile`, `UpdateProfile`, `SignUp`, `LogIn`, `LogOut`, `ListGroups` and `GetLeaderboard`. Request-bound adapters (`DjangoSessionAccountGateway`, `DjangoAuthenticationGateway` and the CSRF supplier) mean the shared container never holds session identity.
+- **Leaderboard:** `GetLeaderboard` returns the top 10 by total score, breaking ties by `user_id` (lowest first). An empty leaderboard is still returned as an empty array.
 - **`users/adapters/views.py`:** Holds the endpoints. `users/views.py` is kept as a compatibility export.
 - **Profile updates:** Changes come through as a typed `ProfileChanges` object (`name`, `team`, `avatar`, `email`). `UpdateProfile` checks ownership, validates the email through a port and resolves a unique team slug. It then saves the account and profile in one unit of work under a lock.
 - **Validation:** Score rules live on the domain `Profile`. Django model validators wrap the same pure validators.
@@ -268,12 +269,13 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
 
 **`tone/`**
 - **Storage:** Stores ConceptNet Numberbatch vectors as word and vector rows. `load_vectors` loads `data/numberbatch-en-19.08.txt.gz` (downloading it if needed) or a file passed with `--file`. If vectors already exist, it skips the load unless you pass `--clear`.
-- **Matching:** `play/adapters/vectorToneMatcher.py` normalizes answers to Numberbatch phrases and prefers an exact phrase match. Otherwise it averages the vectors of the component words, all of which must exist. It then computes cosine similarity against `Challenge.tone`.
+- **Repository:** `DjangoToneVectorRepository` (`tone/adapters/toneVectorRepository.py`) implements the `ToneVectorRepository` port, including `has_vectors()`. It and `encode_vector` are the only code that reads or writes the stored little-endian float32 format; `load_vectors` and the test fixtures use `encode_vector`.
+- **Matching:** `play/adapters/vectorToneMatcher.py` receives the repository from `config/container.py` and never imports `tone.models`. It normalizes answers to Numberbatch phrases and prefers an exact phrase match. Otherwise it averages the vectors of the component words, all of which must exist. It then computes cosine similarity against `Challenge.tone`.
 - **Errors:** An unknown word is a semantic error. Missing or invalid vectors mean the tone service is unavailable.
 
 ### Grading rules
 
-- **Tone star:** Earned when cosine similarity is at least 0.65. The latest graded answer determines the tone star and the retry feedback.
+- **Tone star:** Earned when cosine similarity is at least 0.65 (`AnswerMatching.TONE_SIMILARITY_THRESHOLD`, the only place the threshold is defined). The latest graded answer determines the tone star and the retry feedback.
 - **Timing star:**
   - **Measuring:** Time runs from when the server creates the run until the agent submits a tone answer, measured before the vectors are checked. The first graded answer locks in the time, even if it's wrong, and retries don't reset it. Answering at or before the end of the opening dialogue's MP3 earns the star. Late answers can still continue.
   - **Leaving the page:** If the learner re-enters the challenge page before the first tone answer is graded, the stored attempt is discarded and a new run starts, so time away from the page doesn't count. After the first graded answer, the page resumes the run with its locked time.
@@ -302,7 +304,7 @@ The full request and response reference is in [API_ENDPOINTS.md](API_ENDPOINTS.m
 | `/api/calendar/?year=&month=` | Month calendar (see below) |
 | `/api/users/<id>/profile/` | Public score and progress |
 | `/api/users/<username>/` | Public profile `GET`, owner-only `POST` |
-| `/api/users/leaderboard/` | Top 10 by total score |
+| `/api/users/leaderboard/` | Top 10 by total score (ties broken by `user_id`) |
 | `/api/users/me/scores/<slug>/` | Claim a completed guest run |
 | `/api/users/groups/` | Groups offered at signup |
 | `/api/users/auth/{csrf,signup,login,logout,me}/` | Session authentication |
@@ -333,11 +335,12 @@ The full request and response reference is in [API_ENDPOINTS.md](API_ENDPOINTS.m
 `GET /api/calendar/?year=2026&month=12` returns `{year, month, days: [...]}`, with one entry per day in date order:
 
 ```json
-{ "date": "2026-12-03", "status": "available", "stars": null,
+{ "date": "2026-12-03", "status": "available", "stars": null, "playable": true,
   "slug": "forgot-password-x3", "name": "Forgot Password x3", "difficulty": 1, "category": "account" }
 ```
 
 - **Empty days:** The challenge fields are `null` on days without a challenge.
+- **`playable`:** `false` for placeholder challenges that have no conversation tree yet. They show as coming soon and can't be started.
 - **Stars:** `stars` is only set (0–3) when the status is `completed`. Guests never see `completed`. The session identifies the user, so no username is sent.
 - **Errors:** A missing or non-numeric `year` or `month`, a year outside 1–9999, or a month outside 1–12 returns 400 `{"detail": ...}`. Methods other than `GET` return 405.
 - **One per day:** Each challenge has a unique date, so a day never has more than one challenge.
