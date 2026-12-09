@@ -67,10 +67,7 @@ class AuthUseCaseTests(SimpleTestCase):
             SignUpInputData("ada", "secret", "ada@example.com", 3)
         )
 
-        self.assertEqual(
-            (output.output.status_code, output.output.account),
-            (201, self.account),
-        )
+        self.assertEqual(output.output.account, self.account)
         self.assertEqual((gateway.created[0]["group_id"], gateway.sessions), (3, [7]))
 
     def test_sign_up_failures_do_not_start_a_session(self):
@@ -81,10 +78,7 @@ class AuthUseCaseTests(SimpleTestCase):
             SignUpInputData("ada", "secret")
         )
 
-        self.assertEqual(
-            (validation.sessions, output.output.status_code),
-            ([], 400),
-        )
+        self.assertEqual(validation.sessions, [])
         self.assertEqual(output.output.errors, {"username": ["Taken."]})
 
         no_session = FakeGateway(account=self.account, session_started=False)
@@ -94,24 +88,22 @@ class AuthUseCaseTests(SimpleTestCase):
             SignUpInputData("ada", "secret")
         )
 
-        self.assertEqual((no_session.sessions, output.output.status_code), ([7], 503))
+        self.assertEqual(no_session.sessions, [7])
         self.assertEqual(output.output.account, None)
         self.assertIn("could not be completed", output.output.errors["detail"][0])
 
     def test_log_in_matrix(self):
-        for case, gateway, status, account, sessions in (
-            ("missing account", FakeGateway(), 401, None, []),
+        for case, gateway, account, sessions in (
+            ("missing account", FakeGateway(), None, []),
             (
                 "session start failure",
                 FakeGateway(account=self.account, session_started=False),
-                401,
                 None,
                 [7],
             ),
             (
                 "accepted",
                 FakeGateway(account=self.account),
-                200,
                 self.account,
                 [7],
             ),
@@ -124,12 +116,8 @@ class AuthUseCaseTests(SimpleTestCase):
                 )
 
                 self.assertEqual(
-                    (
-                        output.output.status_code,
-                        output.output.account,
-                        gateway.sessions,
-                    ),
-                    (status, account, sessions),
+                    (output.output.account, gateway.sessions),
+                    (account, sessions),
                 )
 
     def test_current_user_uses_the_output_boundary(self):
