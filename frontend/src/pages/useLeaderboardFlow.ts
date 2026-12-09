@@ -3,11 +3,16 @@ import { leaderboardApi } from '../home/dataAccessInterface/leaderboardGatewayAp
 import type { LoadLeaderboardInputBoundary } from '../home/useCases/loadLeaderboard/loadLeaderboardBoundaries'
 import { LoadLeaderboardInteractor } from '../home/useCases/loadLeaderboard/loadLeaderboardInteractor'
 import { LoadLeaderboardPresenter } from '../home/useCases/loadLeaderboard/loadLeaderboardPresenter'
-import { initialLeaderboardViewModel } from '../home/viewModels/homeViewModel'
+import {
+  initialLeaderboardViewModel,
+  resolveLeaderboardAvatars,
+} from '../home/viewModels/homeViewModel'
+import type { AvatarCatalogViewModel } from '../viewModels/avatarViewModel'
 
 export function useLeaderboardFlow(
   currentUserId: number | null,
   progressVersion: number,
+  avatarCatalog: AvatarCatalogViewModel,
 ) {
   const [viewModel, setViewModel] = useState(initialLeaderboardViewModel)
   const [attempt, setAttempt] = useState(0)
@@ -27,7 +32,7 @@ export function useLeaderboardFlow(
   }, [loadLeaderboard, currentUserId, progressVersion, attempt])
 
   return {
-    viewModel,
+    viewModel: resolveLeaderboardAvatars(viewModel, avatarCatalog),
     retry: () => {
       setViewModel(initialLeaderboardViewModel())
       setAttempt((value) => value + 1)

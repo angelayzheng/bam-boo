@@ -282,7 +282,10 @@ return HTML 404. CSRF protection still applies. Other errors use
 
 ### `GET /api/users/leaderboard/`
 
-Returns up to ten profiles ordered by score:
+Returns a public, read-only ranking of at most ten profiles. Profiles are
+ordered by `total_score` from highest to lowest, then by `user_id` from
+lowest to highest for deterministic ties. The response status is 200, with
+an empty `leaderboard` array when no profiles exist:
 
 ```json
 {

@@ -305,3 +305,41 @@ class UserByUsernameApiTests(TestCase):
         self.assertEqual(
             response.json()["challenge_days"], ["2026-10-15", "2026-10-17"]
         )
+
+
+class LeaderboardApiTests(TestCase):
+    def test_returns_at_most_ten_profiles_in_score_order(self):
+        for score in range(12):
+            user = User.objects.create_user(
+                username=f"ranked-{score}", password="s3cure-pass"
+            )
+            user.profile.total_score = score
+            user.profile.save()
+
+        response = self.client.get("/api/users/leaderboard/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [entry["total_score"] for entry in response.json()["leaderboard"]],
+            list(range(11, 1, -1)),
+        )
+
+    def test_uses_user_id_to_break_score_ties(self):
+        tied_ids = []
+        for index in range(12):
+            user = User.objects.create_user(
+                id=100 - index,
+                username=f"tied-{index}",
+                password="s3cure-pass",
+            )
+            user.profile.total_score = 5
+            user.profile.save()
+            tied_ids.append(user.id)
+
+        response = self.client.get("/api/users/leaderboard/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [entry["user_id"] for entry in response.json()["leaderboard"]],
+            sorted(tied_ids)[:10],
+        )

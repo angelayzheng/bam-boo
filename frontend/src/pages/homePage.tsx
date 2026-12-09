@@ -50,6 +50,7 @@ export default function HomePage({
     summaries,
     user,
     progressVersion,
+    avatarCatalog,
     streak,
   })
   const headerAvatar = user
