@@ -39,7 +39,6 @@ class FakeProfiles:
             avatar="summer",
             scores={"sample": 2},
             total_score=2,
-            login_days=["2026-10-12", "2026-10-10"],
             challenge_days=[],
         )
         self.lookups = []
@@ -117,7 +116,6 @@ class ViewProfileTests(TestCase):
                 "team": "",
                 "challenge_scores": {"sample": 2},
                 "total_score": 2.0,
-                "login_days": ["2026-10-10", "2026-10-12"],
                 "avatar": "summer",
                 "challenge_days": [],
             },
@@ -190,9 +188,6 @@ class UpdateProfileTests(TestCase):
         self.assertEqual(changes.name, "Ada Lovelace")
         self.assertEqual(group_id, 3)
         self.assertEqual(self.output.successes[0].profile.scores, {"sample": 2})
-        self.assertEqual(
-            self.output.successes[0].profile.login_days, ["2026-10-12", "2026-10-10"]
-        )
         self.assertEqual(self.unit_of_work.commits, 1)
         self.assertEqual(self.profiles.lookups, [("username", "ada", True)])
 

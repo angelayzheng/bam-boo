@@ -56,16 +56,15 @@ test('a session starts from the server snapshot on the tone stage', () => {
   assert.equal(state.stage, 'tone')
   assert.equal(state.attemptId, 'attempt-1')
   assert.deepEqual(state.conversation, [])
-  assert.equal(state.tonePending, false)
   assert.equal(state.tone, '')
+  assert.equal('tonePending' in state, false)
+  assert.equal('toneError' in state, false)
 })
 
-test('tone success applies the returned snapshot and clears pending state', () => {
+test('tone success applies the returned snapshot', () => {
   const current = session()
   const choice = { ...turn('a1', 'response'), choiceId: '0' }
   current.changeTone('very calm')
-  current.beginToneSubmission()
-  assert.equal(current.snapshot().tonePending, true)
   current.recordToneSuccess(
     baseSnapshot({
       stage: 'conversation',
@@ -78,26 +77,26 @@ test('tone success applies the returned snapshot and clears pending state', () =
     }),
   )
   const state = current.snapshot()
-  assert.equal(state.tonePending, false)
   assert.equal(state.stage, 'conversation')
   assert.equal(state.toneCorrect, true)
   assert.equal(state.toneTime, 4.2)
   assert.deepEqual(state.choices, [choice])
 })
 
-test('a tone failure stays on the tone stage and can be retried', () => {
-  const current = session()
-  current.beginToneSubmission()
-  current.recordToneError('Tone scoring is unavailable. Please try again.')
-  const state = current.snapshot()
-  assert.equal(state.tonePending, false)
-  assert.equal(state.stage, 'tone')
-  assert.equal(
-    state.toneError,
-    'Tone scoring is unavailable. Please try again.',
-  )
-  current.beginToneSubmission()
-  assert.equal(current.snapshot().tonePending, true)
+test('presentation flags are not part of the session state', () => {
+  const state = session().snapshot()
+  for (const field of [
+    'tonePending',
+    'toneError',
+    'choicePending',
+    'choiceError',
+    'continuePending',
+    'continueError',
+    'actionPending',
+    'actionError',
+  ]) {
+    assert.equal(field in state, false)
+  }
 })
 
 test('selecting a choice is validated against the current options', () => {
@@ -120,7 +119,6 @@ test('a choice response appends the branch and chains the response audio', () =>
     choices: [choice],
   })
   current.selectChoice('0')
-  current.beginChoiceSubmission()
   current.recordChoiceSuccess(
     baseSnapshot({
       stage: 'conversation',
@@ -133,26 +131,12 @@ test('a choice response appends the branch and chains the response audio', () =>
     }),
   )
   const state = current.snapshot()
-  assert.equal(state.choicePending, false)
   assert.deepEqual(
     state.conversation.map(({ id }) => id),
     ['c1', 'a1', 'c2'],
   )
   assert.equal(state.activeAudio, '/media/a1.txt')
   assert.equal(state.selectedChoiceId, null)
-})
-
-test('a choice failure stays on the conversation stage with an error', () => {
-  const current = session({
-    stage: 'conversation',
-    conversation: [turn('c1', 'question')],
-    choices: [{ ...turn('a1', 'response'), choiceId: '0' }],
-  })
-  current.beginChoiceSubmission()
-  current.recordChoiceError('Could not send your response.')
-  const state = current.snapshot()
-  assert.equal(state.choicePending, false)
-  assert.equal(state.choiceError, 'Could not send your response.')
 })
 
 test('audio progress advances through the conversation and clears at the end', () => {
@@ -173,7 +157,6 @@ test('continuing applies the action-stage snapshot and clears audio', () => {
     stage: 'conversation',
     conversation: [turn('c1', 'question')],
   })
-  current.beginContinue()
   current.recordContinueSuccess(
     baseSnapshot({
       stage: 'action',
@@ -181,14 +164,12 @@ test('continuing applies the action-stage snapshot and clears audio', () => {
     }),
   )
   assert.equal(current.snapshot().stage, 'action')
-  assert.equal(current.snapshot().continuePending, false)
   assert.equal(current.snapshot().activeAudio, '')
 })
 
 test('a completed snapshot builds the result the results page uses', () => {
   const current = session()
   current.changeAction('I will reset the customer’s password.')
-  current.beginActionSubmission()
   current.recordActionResult(
     baseSnapshot({
       stage: 'completed',

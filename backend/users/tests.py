@@ -388,7 +388,6 @@ class UserProfileModelTests(TestCase):
         self.assertEqual(profile.avatar, "summer")
         self.assertEqual(profile.scores, {})
         self.assertEqual(profile.total_score, 0)
-        self.assertEqual(profile.login_days, [])
 
     def test_email_is_normalized(self):
         user = User.objects.create_user(
@@ -405,13 +404,6 @@ class UserProfileModelTests(TestCase):
         user = User.objects.create_user(username="ada", password="s3cure-pass")
         profile = user.profile
         profile.scores = {"morning-greeting": "high"}
-        with self.assertRaises(ValidationError):
-            profile.save()
-
-    def test_login_days_validator_rejects_bad_format(self):
-        user = User.objects.create_user(username="ada", password="s3cure-pass")
-        profile = user.profile
-        profile.login_days = ["14-10-2026"]
         with self.assertRaises(ValidationError):
             profile.save()
 
@@ -442,7 +434,6 @@ class UserProfileApiTests(TestCase):
         payload = self.client.get(f"/api/users/{user.id}/profile/").json()
         self.assertNotIn("email", payload)
         self.assertNotIn("password", payload)
-        self.assertNotIn("login_days", payload)
 
     def test_leaderboard_orders_by_total_score(self):
         low = User.objects.create_user(username="low", password="s3cure-pass")

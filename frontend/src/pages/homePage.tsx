@@ -51,6 +51,7 @@ export default function HomePage({
     user,
     progressVersion,
     avatarCatalog,
+    streak,
   })
   const headerAvatar = user
     ? toAvatarViewModel(user.avatar, avatarCatalog)

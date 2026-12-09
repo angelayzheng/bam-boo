@@ -1,5 +1,4 @@
 import json
-from array import array
 from datetime import timedelta
 from unittest.mock import patch
 from uuid import uuid4
@@ -11,6 +10,7 @@ from django.utils import timezone
 from play.models import ChallengeRun
 from challenges.models import Challenge
 from challenges.testSupport import make_challenge
+from tone.adapters.toneVectorRepository import encode_vector
 from tone.models import ToneVector
 
 from .models import ChallengeAttempt, UserProfile
@@ -31,7 +31,7 @@ class ChallengeRunApiTests(TestCase):
             username="grace", password="Other!Maple7River"
         )
         self.challenge = make_challenge(tone="calm", required_action="reset password")
-        ToneVector.objects.create(word="calm", vector=array("f", [1.0, 0.0]).tobytes())
+        ToneVector.objects.create(word="calm", vector=encode_vector([1.0, 0.0]))
         self.refresh_csrf()
 
     def refresh_csrf(self):
@@ -70,9 +70,7 @@ class ChallengeRunApiTests(TestCase):
         self.assertNotIn("conversation_tree", run)
 
     def test_incorrect_tone_stays_on_the_tone_stage_for_retry(self):
-        ToneVector.objects.create(
-            word="angry", vector=array("f", [-1.0, 0.0]).tobytes()
-        )
+        ToneVector.objects.create(word="angry", vector=encode_vector([-1.0, 0.0]))
         run = self.start()
         run_url = f"/api/attempts/{run['attempt_id']}/tone/"
 

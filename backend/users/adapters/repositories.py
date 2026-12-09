@@ -1,5 +1,4 @@
 from collections.abc import Sequence
-from datetime import date
 
 from django.contrib.auth.models import Group
 from django.db.models.functions import TruncDate
@@ -29,7 +28,6 @@ def _to_domain(row: UserProfile) -> Profile:
         avatar=row.avatar,
         team=slugify(row.group.name) if row.group_id else None,
         scores=dict(row.scores),
-        login_days=[date.fromisoformat(value) for value in row.login_days],
     )
 
 
@@ -58,13 +56,11 @@ class DjangoProfileRepository(ProfileRepository):
         row.avatar = profile.avatar
         row.scores = dict(profile.scores)
         row.total_score = profile.total_score
-        row.login_days = [day.isoformat() for day in profile.login_days]
         row.save(
             update_fields=[
                 "avatar",
                 "scores",
                 "total_score",
-                "login_days",
                 "updated_at",
             ]
         )
@@ -97,7 +93,6 @@ def _profile_details(row: UserProfile) -> ProfileData:
         avatar=row.avatar,
         scores=dict(row.scores),
         total_score=row.total_score,
-        login_days=list(row.login_days),
         challenge_days=_challenge_days(row.user_id),
     )
 

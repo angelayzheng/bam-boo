@@ -23,7 +23,7 @@ class UserProfileInline(admin.StackedInline):
     model = UserProfile
     form = UserProfileAdminForm
     can_delete = False
-    fields = ("group", "avatar", "scores", "total_score", "login_days")
+    fields = ("group", "avatar", "scores", "total_score")
     readonly_fields = ("total_score",)
 
 

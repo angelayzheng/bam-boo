@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { selectHomeChallenge } from '../src/entities/dailyChallenge.ts'
-import { computeStreak } from '../src/entities/loginStreak.ts'
+import { computeStreak } from '../src/entities/challengeStreak.ts'
 
 const summary = (slug, challengeDate) => ({
   name: slug,

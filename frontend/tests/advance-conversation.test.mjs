@@ -83,7 +83,7 @@ test('selecting and sending a choice updates the conversation and chains audio',
   )
   assert.equal(state.activeAudio, '/media/a1.txt')
   assert.equal(state.selectedChoiceId, null)
-  assert.equal(state.choicePending, false)
+  assert.equal(output.outputs.at(-1).pending, undefined)
 })
 
 test('an unavailable choice is rejected before any request', () => {
@@ -106,8 +106,11 @@ test('a choice failure stays on the conversation stage with an error', async () 
   await interactor.sendChoice({ signal: new AbortController().signal })
   const state = output.outputs.at(-1).session
   assert.equal(state.stage, 'conversation')
-  assert.equal(state.choicePending, false)
-  assert.equal(state.choiceError, 'The selected choice is unavailable.')
+  assert.equal(output.outputs.at(-1).pending, undefined)
+  assert.equal(
+    output.outputs.at(-1).errors.choice,
+    'The selected choice is unavailable.',
+  )
 })
 
 test('sending without a selection presents nothing', async () => {
@@ -149,7 +152,7 @@ test('continuing from a finished conversation opens the action stage', async () 
   })
   const state = output.outputs.at(-1).session
   assert.equal(state.stage, 'action')
-  assert.equal(state.continuePending, false)
+  assert.equal(output.outputs.at(-1).pending, undefined)
   assert.equal(state.activeAudio, '')
 })
 
@@ -167,8 +170,130 @@ test('a continue failure stays on the conversation stage with an error', async (
   })
   const state = output.outputs.at(-1).session
   assert.equal(state.stage, 'conversation')
-  assert.equal(state.continuePending, false)
-  assert.equal(state.continueError, 'Could not continue the challenge.')
+  assert.equal(output.outputs.at(-1).pending, undefined)
+  assert.equal(
+    output.outputs.at(-1).errors.continue,
+    'Could not continue the challenge.',
+  )
+})
+
+test('a pending choice cannot be sent twice', async () => {
+  let calls = 0
+  let release
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
+  const { output, interactor } = make({
+    chooseResponse: async () => {
+      calls += 1
+      await pending
+      return snapshot({ choices: [] })
+    },
+  })
+  interactor.selectChoice({ choiceId: '0' })
+  const first = interactor.sendChoice({ signal: new AbortController().signal })
+  await interactor.sendChoice({ signal: new AbortController().signal })
+  release()
+  await first
+  assert.equal(calls, 1)
+  assert.equal(output.outputs.at(-1).pending, undefined)
+})
+
+test('audio updates preserve an in-flight choice submission', async () => {
+  let release
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
+  const { output, interactor } = make(
+    {
+      chooseResponse: async () => {
+        await pending
+        return snapshot({ choices: [] })
+      },
+    },
+    snapshot({
+      conversation: [
+        turn('c1', 'question'),
+        turn('a1', 'response'),
+        turn('c2', 'question'),
+      ],
+      choices: [choice('a4', '0')],
+    }),
+  )
+  interactor.selectChoice({ choiceId: '0' })
+  const request = interactor.sendChoice({
+    signal: new AbortController().signal,
+  })
+  interactor.audioEnded({ transcriptUrl: '/media/c1.txt' })
+
+  const latest = output.outputs.at(-1)
+  assert.equal(latest.pending, 'choice')
+  assert.equal(latest.session.activeAudio, '/media/a1.txt')
+
+  release()
+  await request
+  assert.equal(output.outputs.at(-1).pending, undefined)
+})
+
+test('an aborted choice does not keep the pending state on later updates', async () => {
+  const controller = new AbortController()
+  const { output, interactor } = make({
+    chooseResponse: async () => {
+      controller.abort()
+      throw new Error('aborted')
+    },
+  })
+  interactor.selectChoice({ choiceId: '0' })
+  await interactor.sendChoice({ signal: controller.signal })
+  assert.equal(output.outputs.at(-1).pending, 'choice')
+
+  interactor.audioEnded({ transcriptUrl: '/media/c1.txt' })
+  assert.equal(output.outputs.at(-1).pending, undefined)
+  assert.equal(output.outputs.at(-1).errors, undefined)
+})
+
+test('selecting another choice preserves an in-flight submission', async () => {
+  let release
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
+  const { output, interactor } = make(
+    {
+      chooseResponse: async () => {
+        await pending
+        return snapshot({ choices: [] })
+      },
+    },
+    snapshot({ choices: [choice('a1', '0'), choice('a2', '1')] }),
+  )
+  interactor.selectChoice({ choiceId: '0' })
+  const request = interactor.sendChoice({
+    signal: new AbortController().signal,
+  })
+  interactor.selectChoice({ choiceId: '1' })
+
+  assert.equal(output.outputs.at(-1).pending, 'choice')
+  assert.equal(output.outputs.at(-1).session.selectedChoiceId, '1')
+
+  release()
+  await request
+})
+
+test('choosing another response clears the previous choice error', async () => {
+  const { output, interactor } = make({
+    chooseResponse: async () => {
+      throw new Error('The selected choice is unavailable.')
+    },
+  })
+  interactor.selectChoice({ choiceId: '0' })
+  await interactor.sendChoice({ signal: new AbortController().signal })
+  assert.equal(
+    output.outputs.at(-1).errors.choice,
+    'The selected choice is unavailable.',
+  )
+
+  interactor.selectChoice({ choiceId: '0' })
+  assert.equal(output.outputs.at(-1).errors, undefined)
 })
 
 test('audio endings chain to the next turn and clear at the end', () => {

@@ -10,11 +10,15 @@ from uuid import UUID
 
 from challenges.domain.challenge import Challenge
 from challenges.domain.conversationNode import ConversationNode
+from play.domain.answerMatching import AnswerMatching
 from play.domain.run import Run
 from play.useCases.manageChallengeRun.Errors import ToneAnswerUnknown, ToneUnavailable
 from play.useCases.manageChallengeRun.InputData import (
     ChallengeRunInputData,
+    ChooseResponseInputData,
     StartChallengeRunInputData,
+    SubmitActionInputData,
+    SubmitToneInputData,
 )
 from play.useCases.manageChallengeRun.Interactor import ManageChallengeRunInteractor
 from play.useCases.manageChallengeRun.OutputData import PlayFailureReason
@@ -164,10 +168,15 @@ class ManageChallengeRunInteractorTests(TestCase):
         self.runs.records[run.id] = deepcopy(run)
         return run
 
-    def run_input(self, **overrides):
-        values = dict(run_id=RUN_ID, user_id=7, payload={"answer": "warm"})
+    def tone_input(self, **overrides):
+        values = dict(run_id=RUN_ID, user_id=7, answer="warm")
         values.update(overrides)
-        return ChallengeRunInputData(**values)
+        return SubmitToneInputData(**values)
+
+    def action_input(self, **overrides):
+        values = dict(run_id=RUN_ID, user_id=7, answer="reset password")
+        values.update(overrides)
+        return SubmitActionInputData(**values)
 
     def assert_failure(self, reason, message):
         self.assertEqual(self.output.successes, [])
@@ -184,7 +193,7 @@ class ManageChallengeRunInteractorTests(TestCase):
             with self.subTest(user_id=user_id):
                 self.setUp()
                 self.interactor().start_challenge(
-                    StartChallengeRunInputData("greeting", user_id, {})
+                    StartChallengeRunInputData("greeting", user_id)
                 )
 
                 self.assertEqual(self.output.failures, [])
@@ -208,19 +217,18 @@ class ManageChallengeRunInteractorTests(TestCase):
                 self.assertEqual(self.matcher.calls, [])
                 self.assertEqual(self.recorder.calls, [])
 
-    def test_start_rejects_client_supplied_state_without_accessing_repositories(self):
-        self.interactor().start_challenge(
-            StartChallengeRunInputData("greeting", 7, {"score": 3})
-        )
+    def test_start_reports_invalid_repository_state_through_the_output_boundary(self):
+        self.runs.write_error = ValueError("Run could not be created.")
+
+        self.interactor().start_challenge(StartChallengeRunInputData("greeting", 7))
 
         self.assert_failure(
-            PlayFailureReason.INVALID_INPUT, "Expected an empty JSON object."
+            PlayFailureReason.INVALID_INPUT, "Run could not be created."
         )
-        self.assertEqual(self.challenges.lookups, [])
-        self.assertEqual(self.unit_of_work.events, [])
+        self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
 
     def test_start_reports_a_missing_challenge_without_creating_a_run(self):
-        self.interactor().start_challenge(StartChallengeRunInputData("missing", 7, {}))
+        self.interactor().start_challenge(StartChallengeRunInputData("missing", 7))
 
         self.assert_failure(
             PlayFailureReason.CHALLENGE_NOT_FOUND, "Challenge not found."
@@ -235,8 +243,28 @@ class ManageChallengeRunInteractorTests(TestCase):
                     self.challenge, conversation_tree=tree
                 )
                 self.interactor().start_challenge(
-                    StartChallengeRunInputData("greeting", None, {})
+                    StartChallengeRunInputData("greeting", None)
                 )
+
+                self.assert_failure(
+                    PlayFailureReason.CHALLENGE_UNAVAILABLE,
+                    "Challenge is not available to play.",
+                )
+                self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
+
+    def test_missing_conversation_tree_rejects_transitions_instead_of_crashing(self):
+        for input_data, method_name in (
+            (ChooseResponseInputData(RUN_ID, 7, "0"), "choose_response"),
+            (ChallengeRunInputData(RUN_ID, 7), "continue_conversation"),
+        ):
+            with self.subTest(method=method_name):
+                self.setUp()
+                self.challenges.challenge = replace(
+                    self.challenge, conversation_tree=None
+                )
+                self.store_run(stage="conversation")
+
+                getattr(self.interactor(), method_name)(input_data)
 
                 self.assert_failure(
                     PlayFailureReason.CHALLENGE_UNAVAILABLE,
@@ -249,7 +277,7 @@ class ManageChallengeRunInteractorTests(TestCase):
     ):
         self.runs.write_error = ValueError("Run could not be created.")
 
-        self.interactor().start_challenge(StartChallengeRunInputData("greeting", 7, {}))
+        self.interactor().start_challenge(StartChallengeRunInputData("greeting", 7))
 
         self.assert_failure(
             PlayFailureReason.INVALID_INPUT, "Run could not be created."
@@ -268,7 +296,9 @@ class ManageChallengeRunInteractorTests(TestCase):
                     run.complete(True, 2, NOW)
                 self.runs.records[run.id] = deepcopy(run)
 
-                self.interactor().get_run(self.run_input(payload={}))
+                self.interactor().get_run(
+                    ChallengeRunInputData(run_id=RUN_ID, user_id=7)
+                )
 
                 self.assertEqual(self.output.failures, [])
                 self.assertEqual(len(self.output.successes), 1)
@@ -289,17 +319,22 @@ class ManageChallengeRunInteractorTests(TestCase):
         for user_id in (None, 7):
             with self.subTest(user_id=user_id):
                 self.output.successes.clear()
-                self.interactor().get_run(self.run_input(user_id=user_id, payload={}))
+                self.interactor().get_run(
+                    ChallengeRunInputData(run_id=RUN_ID, user_id=user_id)
+                )
                 self.assertEqual(
                     [output.run for output in self.output.successes], [run]
                 )
                 self.assertEqual(self.output.failures, [])
 
     def test_resume_and_tone_reject_missing_runs_before_looking_up_challenges(self):
-        for method in ("get_run", "submit_tone"):
-            with self.subTest(method=method):
+        for method_name, input_data in (
+            ("get_run", ChallengeRunInputData(run_id=RUN_ID, user_id=7)),
+            ("submit_tone", self.tone_input()),
+        ):
+            with self.subTest(method=method_name):
                 self.setUp()
-                getattr(self.interactor(), method)(self.run_input())
+                getattr(self.interactor(), method_name)(input_data)
 
                 self.assert_failure(
                     PlayFailureReason.RUN_NOT_FOUND, "Attempt not found."
@@ -313,7 +348,7 @@ class ManageChallengeRunInteractorTests(TestCase):
                 with self.subTest(method=method, user_id=user_id):
                     self.setUp()
                     original = self.store_run()
-                    getattr(self.interactor(), method)(self.run_input(user_id=user_id))
+                    getattr(self.interactor(), method)(self.tone_input(user_id=user_id))
 
                     self.assert_failure(
                         PlayFailureReason.RUN_FORBIDDEN,
@@ -328,7 +363,7 @@ class ManageChallengeRunInteractorTests(TestCase):
             with self.subTest(method=method):
                 self.setUp()
                 original = self.store_run(challenge_slug="deleted")
-                getattr(self.interactor(), method)(self.run_input())
+                getattr(self.interactor(), method)(self.tone_input())
 
                 self.assert_failure(
                     PlayFailureReason.CHALLENGE_NOT_FOUND, "Challenge not found."
@@ -339,9 +374,10 @@ class ManageChallengeRunInteractorTests(TestCase):
     def test_tone_uses_the_private_reference_and_server_clock_and_persists_feedback(
         self,
     ):
+        threshold = AnswerMatching.TONE_SIMILARITY_THRESHOLD
         for similarity, correct in (
-            (0.65, True),
-            (0.6499, False),
+            (threshold, True),
+            (threshold - 0.0001, False),
             (-0.4, False),
             (1.0, True),
         ):
@@ -350,7 +386,7 @@ class ManageChallengeRunInteractorTests(TestCase):
                     self.setUp()
                     self.store_run(user_id=user_id)
                     self.matcher.value = similarity
-                    self.interactor().submit_tone(self.run_input(user_id=user_id))
+                    self.interactor().submit_tone(self.tone_input(user_id=user_id))
 
                     self.assertEqual(self.output.failures, [])
                     self.assertEqual(len(self.output.successes), 1)
@@ -376,7 +412,7 @@ class ManageChallengeRunInteractorTests(TestCase):
     ):
         self.store_run()
         self.matcher.value = 0.2
-        self.interactor(now=lambda: NOW).submit_tone(self.run_input())
+        self.interactor(now=lambda: NOW).submit_tone(self.tone_input())
 
         first = self.output.successes[0].run
         self.assertEqual(first.stage, "tone")
@@ -388,7 +424,7 @@ class ManageChallengeRunInteractorTests(TestCase):
 
         self.matcher.value = 0.9
         later = NOW + timedelta(seconds=30)
-        self.interactor(now=lambda: later).submit_tone(self.run_input())
+        self.interactor(now=lambda: later).submit_tone(self.tone_input())
 
         self.assertEqual(len(self.output.successes), 2)
         second = self.output.successes[1].run
@@ -402,7 +438,7 @@ class ManageChallengeRunInteractorTests(TestCase):
     def test_tone_clamps_negative_elapsed_time_to_zero(self):
         self.store_run(created_at=NOW + timedelta(seconds=1))
 
-        self.interactor().submit_tone(self.run_input())
+        self.interactor().submit_tone(self.tone_input())
 
         self.assertEqual(self.output.successes[0].run.tone_time, 0)
         self.assertEqual(self.runs.records[RUN_ID].tone_time, 0)
@@ -411,44 +447,18 @@ class ManageChallengeRunInteractorTests(TestCase):
         self.store_run()
         answer = "x" * 200
 
-        self.interactor().submit_tone(self.run_input(payload={"answer": answer}))
+        self.interactor().submit_tone(self.tone_input(answer=answer))
 
         self.assertEqual(self.matcher.calls, [(answer, "friendly")])
         self.assertEqual(len(self.output.successes), 1)
         self.assertEqual(self.output.failures, [])
-
-    def test_tone_rejects_malformed_or_oversized_answers_without_grading_or_saving(
-        self,
-    ):
-        for payload in (
-            {},
-            {"answer": None},
-            {"answer": 5},
-            {"answer": []},
-            {"answer": "warm", "tone_time": 0},
-            {"answer": "x" * 201},
-        ):
-            with self.subTest(payload=payload):
-                self.setUp()
-                original = self.store_run()
-                self.interactor().submit_tone(self.run_input(payload=payload))
-
-                message = (
-                    "answer must be at most 200 characters."
-                    if payload == {"answer": "x" * 201}
-                    else "answer must be a string."
-                )
-                self.assert_failure(PlayFailureReason.INVALID_INPUT, message)
-                self.assertEqual(self.matcher.calls, [])
-                self.assertEqual(self.runs.records[RUN_ID], original)
-                self.assertEqual(self.unit_of_work.events, ["begin", "rollback"])
 
     def test_tone_rejects_replays_in_later_stages_before_grading(self):
         for stage in ("conversation", "action", "completed"):
             with self.subTest(stage=stage):
                 self.setUp()
                 original = self.store_run(stage=stage)
-                self.interactor().submit_tone(self.run_input())
+                self.interactor().submit_tone(self.tone_input())
 
                 self.assert_failure(
                     PlayFailureReason.INVALID_STAGE, "Invalid attempt stage transition."
@@ -472,7 +482,7 @@ class ManageChallengeRunInteractorTests(TestCase):
                 self.setUp()
                 original = self.store_run()
                 self.matcher.error = error
-                self.interactor().submit_tone(self.run_input())
+                self.interactor().submit_tone(self.tone_input())
 
                 self.assert_failure(reason, str(error))
                 self.assertEqual(self.runs.records[RUN_ID], original)
@@ -480,14 +490,14 @@ class ManageChallengeRunInteractorTests(TestCase):
 
                 self.matcher.error = None
                 self.output.failures.clear()
-                self.interactor().submit_tone(self.run_input())
+                self.interactor().submit_tone(self.tone_input())
                 self.assertEqual(len(self.output.successes), 1)
                 self.assertEqual(self.runs.records[RUN_ID].stage, "conversation")
 
     def test_tone_without_a_matcher_reports_service_unavailability(self):
         original = self.store_run()
 
-        self.interactor(tone_matcher=None).submit_tone(self.run_input())
+        self.interactor(tone_matcher=None).submit_tone(self.tone_input())
 
         self.assert_failure(
             PlayFailureReason.TONE_UNAVAILABLE, "Tone vectors are unavailable."
@@ -501,7 +511,7 @@ class ManageChallengeRunInteractorTests(TestCase):
                 self.setUp()
                 original = self.store_run()
                 self.matcher.value = value
-                self.interactor().submit_tone(self.run_input())
+                self.interactor().submit_tone(self.tone_input())
 
                 self.assert_failure(
                     PlayFailureReason.INVALID_INPUT,
@@ -514,7 +524,7 @@ class ManageChallengeRunInteractorTests(TestCase):
         original = self.store_run()
         self.runs.write_error = ValueError("Run could not be saved.")
 
-        self.interactor().submit_tone(self.run_input())
+        self.interactor().submit_tone(self.tone_input())
 
         self.assert_failure(PlayFailureReason.INVALID_INPUT, "Run could not be saved.")
         self.assertEqual(self.runs.records[RUN_ID], original)
@@ -531,15 +541,13 @@ class ManageChallengeRunInteractorTests(TestCase):
                 self.setUp()
                 self.audio_duration.seconds.return_value = duration
                 self.store_run(created_at=NOW - timedelta(seconds=elapsed))
-                self.interactor().submit_tone(self.run_input())
+                self.interactor().submit_tone(self.tone_input())
                 self.assertIs(self.output.successes[-1].tone_speed_correct, earned)
                 self.audio_duration.seconds.assert_called_with("q1.mp3")
 
                 run = self.runs.records[RUN_ID]
                 run.stage = "action"
-                self.interactor().submit_action(
-                    self.run_input(payload={"answer": "say hello"})
-                )
+                self.interactor().submit_action(self.action_input(answer="say hello"))
                 completed = self.output.successes[-1]
                 self.assertIs(completed.tone_speed_correct, earned)
                 self.assertEqual(completed.run.score, 2 + int(earned))
@@ -554,7 +562,7 @@ class ManageChallengeRunInteractorTests(TestCase):
             return 0.9
 
         self.matcher.similarity = slow_match
-        self.interactor(now=clock).submit_tone(self.run_input())
+        self.interactor(now=clock).submit_tone(self.tone_input())
 
         output = self.output.successes[-1]
         self.assertEqual(output.run.tone_time, 4)
@@ -562,7 +570,7 @@ class ManageChallengeRunInteractorTests(TestCase):
 
     def test_missing_opening_duration_rejects_start_without_creating_run(self):
         self.audio_duration.seconds.side_effect = OSError("Missing MP3")
-        self.interactor().start_challenge(StartChallengeRunInputData("greeting", 7, {}))
+        self.interactor().start_challenge(StartChallengeRunInputData("greeting", 7))
         self.assert_failure(
             PlayFailureReason.CHALLENGE_UNAVAILABLE,
             "Opening audio duration is unavailable.",
@@ -571,7 +579,7 @@ class ManageChallengeRunInteractorTests(TestCase):
     def test_missing_opening_duration_does_not_save_a_transition(self):
         original = self.store_run()
         self.audio_duration.seconds.side_effect = ValueError("Invalid MP3")
-        self.interactor().submit_tone(self.run_input())
+        self.interactor().submit_tone(self.tone_input())
         self.assert_failure(
             PlayFailureReason.CHALLENGE_UNAVAILABLE,
             "Opening audio duration is unavailable.",
@@ -583,14 +591,14 @@ class ManageChallengeRunInteractorTests(TestCase):
         self.store_run(created_at=NOW - timedelta(seconds=4))
         self.audio_duration.seconds.return_value = 4.5
         self.matcher.value = 0.2
-        self.interactor().submit_tone(self.run_input())
+        self.interactor().submit_tone(self.tone_input())
         self.assertTrue(self.runs.records[RUN_ID].tone_speed_correct)
 
         self.audio_duration.seconds.reset_mock()
         self.audio_duration.seconds.side_effect = OSError("Recording deleted")
         self.matcher.value = 0.9
         self.interactor(now=lambda: NOW + timedelta(seconds=30)).submit_tone(
-            self.run_input()
+            self.tone_input()
         )
         run = self.runs.records[RUN_ID]
         self.assertEqual(run.tone_time, 4)
@@ -605,7 +613,9 @@ class ManageChallengeRunInteractorTests(TestCase):
                 earned = None if stage == "tone" else True
                 self.store_run(stage=stage, tone_speed_correct=earned)
                 self.audio_duration.seconds.side_effect = OSError("Recording deleted")
-                self.interactor().get_run(self.run_input(payload={}))
+                self.interactor().get_run(
+                    ChallengeRunInputData(run_id=RUN_ID, user_id=7)
+                )
                 self.assertEqual(self.output.failures, [])
                 self.assertIs(self.output.successes[-1].tone_speed_correct, earned)
                 self.audio_duration.seconds.assert_not_called()

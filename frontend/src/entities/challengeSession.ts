@@ -15,21 +15,13 @@ export interface SessionState {
   conversation: AttemptTurn[]
   choices: AttemptChoice[]
   tone: string
-  tonePending: boolean
-  toneError: string
   toneCorrect: boolean | null
   toneTime: number | null
   toneSpeedCorrect: boolean | null
   toneSimilarity: number | null
   selectedChoiceId: string | null
-  choicePending: boolean
-  choiceError: string
-  continuePending: boolean
-  continueError: string
   activeAudio: string
   nextAction: string
-  actionPending: boolean
-  actionError: string
   actionCorrect: boolean | null
   score: number | null
   requiredAction: string | null
@@ -54,21 +46,13 @@ export class ChallengeSession {
       conversation: [...snapshot.conversation],
       choices: [...snapshot.choices],
       tone: '',
-      tonePending: false,
-      toneError: '',
       toneCorrect: snapshot.toneCorrect,
       toneTime: snapshot.toneTime,
       toneSpeedCorrect: snapshot.toneSpeedCorrect,
       toneSimilarity: snapshot.toneSimilarity,
       selectedChoiceId: null,
-      choicePending: false,
-      choiceError: '',
-      continuePending: false,
-      continueError: '',
       activeAudio: '',
       nextAction: '',
-      actionPending: false,
-      actionError: '',
       actionCorrect: snapshot.actionCorrect,
       score: snapshot.score,
       requiredAction: snapshot.requiredAction,
@@ -90,18 +74,8 @@ export class ChallengeSession {
     this.state.tone = normalizeToneInput(value)
   }
 
-  beginToneSubmission(): void {
-    this.state.tonePending = true
-    this.state.toneError = ''
-  }
-
   recordToneSuccess(snapshot: AttemptSnapshot): void {
     this.applySnapshot(snapshot)
-  }
-
-  recordToneError(message: string): void {
-    this.state.tonePending = false
-    this.state.toneError = message
   }
 
   selectChoice(choiceId: string): void {
@@ -110,12 +84,6 @@ export class ChallengeSession {
       throw new Error('Choose a response from the current conversation turn.')
     }
     this.state.selectedChoiceId = choiceId
-    this.state.choiceError = ''
-  }
-
-  beginChoiceSubmission(): void {
-    this.state.choicePending = true
-    this.state.choiceError = ''
   }
 
   recordChoiceSuccess(snapshot: AttemptSnapshot): void {
@@ -128,24 +96,9 @@ export class ChallengeSession {
     this.state.activeAudio = nextResponse?.transcriptUrl ?? ''
   }
 
-  recordChoiceError(message: string): void {
-    this.state.choicePending = false
-    this.state.choiceError = message
-  }
-
-  beginContinue(): void {
-    this.state.continuePending = true
-    this.state.continueError = ''
-  }
-
   recordContinueSuccess(snapshot: AttemptSnapshot): void {
     this.applySnapshot(snapshot)
     this.state.activeAudio = ''
-  }
-
-  recordContinueError(message: string): void {
-    this.state.continuePending = false
-    this.state.continueError = message
   }
 
   advanceAudio(transcriptUrl: string): void {
@@ -161,19 +114,9 @@ export class ChallengeSession {
     this.state.nextAction = value
   }
 
-  beginActionSubmission(): void {
-    this.state.actionPending = true
-    this.state.actionError = ''
-  }
-
   recordActionResult(snapshot: AttemptSnapshot): void {
     this.applySnapshot(snapshot)
     this.state.activeAudio = ''
-  }
-
-  recordActionError(message: string): void {
-    this.state.actionPending = false
-    this.state.actionError = message
   }
 
   buildResult(): ResultData {
@@ -238,14 +181,6 @@ export class ChallengeSession {
       )
         ? selectedChoiceId
         : null,
-      tonePending: false,
-      toneError: '',
-      choicePending: false,
-      choiceError: '',
-      continuePending: false,
-      continueError: '',
-      actionPending: false,
-      actionError: '',
       actionCorrect: snapshot.actionCorrect,
       score: snapshot.score,
       requiredAction: snapshot.requiredAction,

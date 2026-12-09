@@ -126,6 +126,8 @@ export function toChallengeViewModel(
     }
   }
   const { session } = output
+  const pending = output.status === 'ready' ? output.pending : undefined
+  const errors = output.status === 'ready' ? output.errors : undefined
   const stage = displayStage(session.stage)
   const step = stageStep(stage)
   return {
@@ -134,8 +136,8 @@ export function toChallengeViewModel(
     ...challengeMetadata(session.challenge),
     stage,
     tone: session.tone,
-    tonePending: session.tonePending,
-    toneError: session.toneError,
+    tonePending: pending === 'tone',
+    toneError: errors?.tone ?? '',
     toneCorrect: session.toneCorrect,
     toneTime: session.toneTime === null ? 0 : Math.round(session.toneTime),
     toneSpeedCorrect: session.toneSpeedCorrect,
@@ -147,16 +149,16 @@ export function toChallengeViewModel(
       text: choice.text,
       selected: choice.choiceId === session.selectedChoiceId,
     })),
-    choicePending: session.choicePending,
-    choiceError: session.choiceError,
-    continuePending: session.continuePending,
-    continueError: session.continueError,
+    choicePending: pending === 'choice',
+    choiceError: errors?.choice ?? '',
+    continuePending: pending === 'continue',
+    continueError: errors?.continue ?? '',
     conversationFinished:
       session.stage === 'conversation' && session.choices.length === 0,
     stepNumber: step,
     progressPercent: Math.round((step / 3) * 100),
     nextAction: session.nextAction,
-    actionPending: session.actionPending,
-    actionError: session.actionError,
+    actionPending: pending === 'action',
+    actionError: errors?.action ?? '',
   }
 }

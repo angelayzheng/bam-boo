@@ -1,4 +1,3 @@
-from datetime import date
 from unittest import TestCase
 
 from users.domain.profile import Profile
@@ -21,17 +20,6 @@ class ProfileDomainTests(TestCase):
                 with self.assertRaises(ValueError):
                     profile.add_score("first", score)
                 self.assertEqual(profile.scores, {"first": 2})
-
-    def test_login_days_are_sorted_unique_and_have_a_consecutive_streak(self):
-        profile = Profile(user_id=1, username="ada")
-        for day in (date(2026, 10, 14), date(2026, 10, 12), date(2026, 10, 14)):
-            profile.record_login(day)
-        self.assertEqual(profile.login_days, [date(2026, 10, 12), date(2026, 10, 14)])
-        profile.record_login(date(2026, 10, 13))
-        self.assertEqual(profile.streak(date(2026, 10, 15)), 3)
-        self.assertEqual(profile.streak(date(2026, 10, 16)), 0)
-        with self.assertRaises(ValueError):
-            profile.record_login("2026-10-15")
 
     def test_profile_rejects_an_unsupported_avatar(self):
         with self.assertRaises(ValueError):

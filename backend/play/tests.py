@@ -8,7 +8,6 @@ from play.domain.answerMatching import AnswerMatching
 from play.domain.attempt import Attempt
 from play.domain.run import Run
 from play.domain.starRules import StarRules
-from users.domain.profile import Profile
 
 
 class DomainEntityTests(SimpleTestCase):
@@ -53,17 +52,6 @@ class DomainEntityTests(SimpleTestCase):
                 }
             )
 
-    def test_profile_keeps_best_score_and_calculates_streak(self):
-        profile = Profile(user_id=3, username="ada")
-        profile.add_score("day-one", 3)
-        profile.add_score("day-one", 1)
-        profile.record_login(date(2026, 11, 17))
-        profile.record_login(date(2026, 11, 18))
-
-        self.assertEqual(profile.scores, {"day-one": 3})
-        self.assertEqual(profile.total_score, 3)
-        self.assertEqual(profile.streak(date(2026, 11, 19)), 2)
-
     def test_attempt_requires_aware_completion_time_and_matches_retry(self):
         completed_at = datetime(2026, 11, 19, 12, tzinfo=timezone.utc)
         attempt = Attempt("submission", 7, "day-one", 2, completed_at)
@@ -104,8 +92,10 @@ class DomainEntityTests(SimpleTestCase):
         self.assertEqual(rules.score(False, False, True), 1)
 
     def test_answer_matching_uses_a_similarity_threshold_and_whole_words(self):
-        self.assertTrue(AnswerMatching.tone_is_correct(0.65))
-        self.assertFalse(AnswerMatching.tone_is_correct(0.649))
+        threshold = AnswerMatching.TONE_SIMILARITY_THRESHOLD
+        self.assertEqual(threshold, 0.65)
+        self.assertTrue(AnswerMatching.tone_is_correct(threshold))
+        self.assertFalse(AnswerMatching.tone_is_correct(threshold - 0.001))
         self.assertTrue(
             AnswerMatching.action_is_correct("reset password", "Please reset password.")
         )
