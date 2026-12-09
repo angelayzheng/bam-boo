@@ -1,8 +1,11 @@
 from datetime import date
+from unittest.mock import patch
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
-from challenges.adapters.repositories import DjangoChallengeRepository
+from challenges.adapters.repositories import DjangoChallengeRepository, _to_domain
 from testsupport.challenges import make_challenge
 
 
@@ -22,7 +25,12 @@ class DjangoChallengeRepositoryTests(TestCase):
             category="work",
             difficulty=3,
         )
-        with self.assertNumQueries(1):
+        with (
+            CaptureQueriesContext(connection) as queries,
+            patch(
+                "challenges.adapters.repositories._to_domain", wraps=_to_domain
+            ) as convert,
+        ):
             matches = DjangoChallengeRepository().list_filtered(
                 category="account",
                 challenge_date=date(2026, 10, 15),
@@ -31,3 +39,10 @@ class DjangoChallengeRepositoryTests(TestCase):
         self.assertEqual(
             [challenge.slug for challenge in matches], ["forgot-password-x3"]
         )
+        convert.assert_called_once()
+        self.assertEqual(len(queries), 1)
+        _, where, predicates = queries[0]["sql"].partition(" WHERE ")
+        self.assertTrue(where, queries[0]["sql"])
+        for field in ("category", "challenge_date", "difficulty"):
+            with self.subTest(field=field):
+                self.assertIn(connection.ops.quote_name(field), predicates)

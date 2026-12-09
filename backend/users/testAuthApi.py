@@ -78,6 +78,30 @@ class AuthenticationApiTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(User.objects.get(username="grace").email, "")
 
+    def test_signup_returns_503_when_account_is_created_but_session_cannot_start(self):
+        with patch(
+            "users.adapters.authenticationGateway.DjangoAuthenticationGateway.start_session",
+            return_value=False,
+        ):
+            response = self.post(
+                "signup", {"username": "ada", "password": self.password}
+            )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.json(),
+            {
+                "errors": {
+                    "detail": [
+                        "Account created, but sign-in could not be completed. "
+                        "Please sign in."
+                    ]
+                }
+            },
+        )
+        self.assertTrue(User.objects.filter(username="ada").exists())
+        self.assertEqual(self.client.get(self.base_url + "me/").status_code, 401)
+
     def test_signup_rejects_invalid_fields_and_duplicates(self):
         for payload, field in (
             ({"username": "bad name", "password": self.password}, "username"),
