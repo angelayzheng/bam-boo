@@ -125,7 +125,9 @@ class ChallengeValidationTests(MediaTestCase):
                 return ("audio/wav", None)
             return real_guess(path)
 
-        with patch("challenges.validation.mimetypes.guess_type", side_effect=wrong_mp3):
+        with patch(
+            "challenges.adapters.validation.mimetypes.guess_type", side_effect=wrong_mp3
+        ):
             errors = self.validation_errors()
         self.assertTrue(any("expected media type 'audio/mpeg'" in e for e in errors))
 

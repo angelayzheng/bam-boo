@@ -6,6 +6,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+from tone.adapters.toneVectorRepository import DjangoToneVectorRepository
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
@@ -183,7 +184,7 @@ class VectorToneMatcherTests(TestCase):
             "very_calm": [1, 0],
         }.items():
             ToneVector.objects.create(word=word, vector=_vector_bytes(map(str, values)))
-        self.matcher = VectorToneMatcher()
+        self.matcher = VectorToneMatcher(DjangoToneVectorRepository())
 
     def score(self, first, second):
         return self.matcher.similarity(first, second)

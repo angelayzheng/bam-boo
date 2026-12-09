@@ -19,7 +19,7 @@ from django.urls import reverse
 from challenges.adapters.importer import import_challenge_archive
 from .models import Challenge, validate_conversation_tree
 from .adapters.package import CHALLENGES_DIR, ChallengePackageError
-from .testSupport import (
+from testsupport.challenges import (
     VALID_MP3_BYTES,
     VALID_TREE,
     MediaTestCase,
