@@ -13,3 +13,13 @@ test('stores one attempt id per slug and clears only the requested slug', (t) =>
   assert.equal(attemptStorage.load('forgot-password-x3'), null)
   assert.equal(attemptStorage.load('charged-twice'), 'attempt-2')
 })
+
+test('unavailable session storage degrades to an empty default', (t) => {
+  mockSessionStorage(t, { fail: true })
+
+  assert.equal(attemptStorage.load('forgot-password-x3'), null)
+  assert.doesNotThrow(() =>
+    attemptStorage.save('forgot-password-x3', 'attempt-1'),
+  )
+  assert.doesNotThrow(() => attemptStorage.clear('forgot-password-x3'))
+})

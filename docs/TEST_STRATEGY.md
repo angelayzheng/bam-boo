@@ -26,12 +26,12 @@ deterministic hazards that would make the later refactor unreliable.
 
 | Area | Test files | Tests | Test LOC | Production LOC |
 |---|---:|---:|---:|---:|
-| Backend | 42 modules + `testsupport/` | 273 | 6,470 | 7,742 |
-| Frontend | 33 + `tests/support/` | 184 | 4,391 | 8,681 |
-| **Total** | **75 + support** | **457** | **10,861** | **16,423** |
+| Backend | 42 modules + `testsupport/` | 278 | 6,546 | 7,742 |
+| Frontend | 33 + `tests/support/` | 186 | 4,409 | 8,681 |
+| **Total** | **75 + support** | **464** | **10,955** | **16,423** |
 
-Backend test counts by app: challenges 111, play 55, tone 23, users 82,
-architecture 2. The suite grew after adopting all new `main` tests for timing,
+Backend test counts by app: challenges 113, play 55, tone 23, users 82,
+architecture 5. The suite grew after adopting all new `main` tests for timing,
 leaderboard, groups, streak, and tone-vector repository behavior. Frontend tests
 are split across entities, use cases, view models, gateways, storage adapters,
 routing, and a compact route-shell suite.
@@ -40,8 +40,8 @@ routing, and a compact route-shell suite.
 
 | Area | Plain tests | With coverage | Notes |
 |---|---:|---:|---|
-| Backend | ~13s | ~12.4s | Fast test password hasher; real `ffprobe` remains |
-| Frontend | ~2.5s | ~4.1s | No browser process; Node test runner |
+| Backend | ~13–25s | ~24.9s | Fast test password hasher; real `ffprobe` remains |
+| Frontend | ~3s | ~5.2s | No browser process; Node test runner |
 
 CI has a 10-minute timeout per job. Current runtimes fit, but backend feedback is
 slower than needed for a suite of this size. Slow tests observed with
@@ -56,7 +56,7 @@ Coverage is report-only in Phase 0. No CI threshold is enforced yet.
 | Area | Line | Branch | Combined/function |
 |---|---:|---:|---:|
 | Backend | 94.08% | 86.23% | 92.63% combined |
-| Frontend | 95.59% | 88.29% | 96.15% functions |
+| Frontend | 95.90% | 89.33% | 96.15% functions |
 
 Backend totals: 3,533 statements, 209 missed; 806 branches, 111 partial.
 Frontend totals: all loaded source files included; `index.css` and generated
@@ -292,6 +292,11 @@ guard, coverage thresholds, and documentation consistency.
   `tone/tests.py` into focused modules.
 - Added frontend presenter slice tests, attempt/claim CSRF failures, leaderboard
   and profile abort propagation, and streak edge cases.
+- Restored unavailable-`sessionStorage` degradation, admin invalid/corrupt ZIP
+  error handling, and output-boundary auth interactor tests.
+- Hardened the architecture guard to resolve names imported from packages and
+  reject ORM model imports from use-case/domain layers, with absolute and
+  relative-import regression cases.
 
 ## 6. Decisions
 

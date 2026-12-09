@@ -1,12 +1,14 @@
 import json
 
 from django.contrib.auth.models import Permission, User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from .models import Challenge
 from testsupport.challenges import (
     MediaTestCase,
     challenge_manifest,
+    make_corrupt_zip,
     make_zip,
 )
 
@@ -52,6 +54,24 @@ class ChallengeAdminImportTests(MediaTestCase):
             (self.media / "challenges" / "greeting" / "greeting.json").is_file()
         )
         self.assertTrue((self.source / "greeting" / "greeting.json").is_file())
+
+    def test_invalid_upload_shows_error_and_changes_nothing(self):
+        upload = SimpleUploadedFile(
+            "challenge.zip", b"not a zip", content_type="application/zip"
+        )
+
+        response = self.client.post(self.url, {"package": upload})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "valid .zip")
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_decompression_failure_shows_error_and_changes_nothing(self):
+        response = self.client.post(self.url, {"package": make_corrupt_zip()})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Could not extract")
+        self.assertEqual(Challenge.objects.count(), 0)
 
     def test_existing_slug_requires_replace(self):
         self.client.post(self.url, {"package": make_zip()})

@@ -1,9 +1,5 @@
 from django.test import SimpleTestCase
 
-from users.adapters.getCurrentUser.Controller import GetCurrentUserController
-from users.adapters.getCurrentUser.Presenter import GetCurrentUserPresenter
-from users.adapters.logIn.Presenter import LogInPresenter
-from users.adapters.signUp.Presenter import SignUpPresenter
 from users.useCases.getCurrentUser.Interactor import GetCurrentUserInteractor
 from users.useCases.getCurrentUser.OutputData import GetCurrentUserOutputData
 from users.useCases.logIn.InputData import LogInInputData
@@ -39,101 +35,121 @@ class FakeAccounts:
         return self.account
 
 
+class RecordingOutput:
+    def __init__(self):
+        self.output = None
+
+    def present(self, output):
+        self.output = output
+
+
+class RecordingCurrentUserOutput:
+    def __init__(self):
+        self.success = None
+        self.failed = False
+
+    def prepare_success_view(self, output_data):
+        self.success = output_data
+
+    def prepare_fail_view(self):
+        self.failed = True
+
+
 class AuthUseCaseTests(SimpleTestCase):
     def setUp(self):
         self.account = AuthenticatedAccount(7, "ada", "ada@example.com", "spring")
 
     def test_sign_up_creates_account_and_session(self):
         gateway = FakeGateway(account=self.account)
-        presenter = SignUpPresenter(lambda: "csrf")
-        SignUpInteractor(authentication=gateway, presenter=presenter).execute(
+        output = RecordingOutput()
+
+        SignUpInteractor(authentication=gateway, presenter=output).execute(
             SignUpInputData("ada", "secret", "ada@example.com", 3)
         )
-        self.assertEqual((gateway.created[0]["group_id"], gateway.sessions), (3, [7]))
-        self.assertEqual(presenter.status_code, 201)
+
         self.assertEqual(
-            (
-                presenter.response_body["user"]["id"],
-                presenter.response_body["user"]["avatar"],
-                presenter.response_body["csrfToken"],
-            ),
-            (7, "spring", "csrf"),
+            (output.output.status_code, output.output.account),
+            (201, self.account),
         )
+        self.assertEqual((gateway.created[0]["group_id"], gateway.sessions), (3, [7]))
 
     def test_sign_up_failures_do_not_start_a_session(self):
         validation = FakeGateway(errors={"username": ["Taken."]})
-        presenter = SignUpPresenter(lambda: "unused")
-        SignUpInteractor(authentication=validation, presenter=presenter).execute(
+        output = RecordingOutput()
+
+        SignUpInteractor(authentication=validation, presenter=output).execute(
             SignUpInputData("ada", "secret")
         )
-        self.assertEqual((validation.sessions, presenter.status_code), ([], 400))
-        self.assertIn("Taken.", str(presenter.response_body))
+
+        self.assertEqual(
+            (validation.sessions, output.output.status_code),
+            ([], 400),
+        )
+        self.assertEqual(output.output.errors, {"username": ["Taken."]})
 
         no_session = FakeGateway(account=self.account, session_started=False)
-        presenter = SignUpPresenter(lambda: "unused")
-        SignUpInteractor(authentication=no_session, presenter=presenter).execute(
+        output = RecordingOutput()
+
+        SignUpInteractor(authentication=no_session, presenter=output).execute(
             SignUpInputData("ada", "secret")
         )
-        self.assertEqual((no_session.sessions, presenter.status_code), ([7], 503))
-        self.assertIn("could not be completed", str(presenter.response_body))
+
+        self.assertEqual((no_session.sessions, output.output.status_code), ([7], 503))
+        self.assertEqual(output.output.account, None)
+        self.assertIn("could not be completed", output.output.errors["detail"][0])
 
     def test_log_in_matrix(self):
-        for case, gateway, status, sessions in (
-            ("missing account", FakeGateway(), 401, []),
+        for case, gateway, status, account, sessions in (
+            ("missing account", FakeGateway(), 401, None, []),
             (
                 "session start failure",
                 FakeGateway(account=self.account, session_started=False),
                 401,
+                None,
+                [7],
+            ),
+            (
+                "accepted",
+                FakeGateway(account=self.account),
+                200,
+                self.account,
                 [7],
             ),
         ):
             with self.subTest(case=case):
-                presenter = LogInPresenter(lambda: "unused")
-                LogInInteractor(authentication=gateway, presenter=presenter).execute(
+                output = RecordingOutput()
+
+                LogInInteractor(authentication=gateway, presenter=output).execute(
                     LogInInputData("ada", "secret")
                 )
+
                 self.assertEqual(
-                    (presenter.status_code, gateway.sessions), (status, sessions)
+                    (
+                        output.output.status_code,
+                        output.output.account,
+                        gateway.sessions,
+                    ),
+                    (status, account, sessions),
                 )
-                self.assertNotIn("user", presenter.response_body)
 
-        accepted = FakeGateway(account=self.account)
-        presenter = LogInPresenter(lambda: "csrf")
-        LogInInteractor(authentication=accepted, presenter=presenter).execute(
-            LogInInputData("ada", "secret")
-        )
-        self.assertEqual(
-            (
-                accepted.sessions,
-                presenter.status_code,
-                presenter.response_body["user"]["id"],
-                presenter.response_body["csrfToken"],
-            ),
-            ([7], 200, 7, "csrf"),
-        )
-
-    def test_current_user_interactor_and_presenter(self):
+    def test_current_user_uses_the_output_boundary(self):
         accounts = FakeAccounts()
-        tokens = []
-        presenter = GetCurrentUserPresenter(lambda: tokens.append(True) or "token")
-        controller = GetCurrentUserController(
-            GetCurrentUserInteractor(accounts=accounts, presenter=presenter)
-        )
-        controller.execute()
-        self.assertEqual((presenter.status_code, tokens), (401, []))
-        self.assertEqual(
-            presenter.response_body, {"detail": "Authentication required."}
-        )
+        output = RecordingCurrentUserOutput()
+
+        GetCurrentUserInteractor(accounts=accounts, presenter=output).execute()
+
+        self.assertTrue(output.failed)
+        self.assertIsNone(output.success)
+
         accounts.account = GetCurrentUserOutputData(
             7, "ada", "ada@example.com", "spring"
         )
-        controller.execute()
-        self.assertEqual(presenter.status_code, 200)
+        output = RecordingCurrentUserOutput()
+
+        GetCurrentUserInteractor(accounts=accounts, presenter=output).execute()
+
+        self.assertFalse(output.failed)
         self.assertEqual(
-            (
-                presenter.response_body["user"]["id"],
-                presenter.response_body["csrfToken"],
-            ),
-            (7, "token"),
+            output.success,
+            GetCurrentUserOutputData(7, "ada", "ada@example.com", "spring"),
         )
-        self.assertEqual(tokens, [True])

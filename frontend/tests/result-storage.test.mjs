@@ -20,3 +20,11 @@ test('malformed retained results are removed', (t) => {
   assert.equal(resultStorage.load(), null)
   assert.equal(values.size, 0)
 })
+
+test('unavailable session storage degrades safely', (t) => {
+  mockSessionStorage(t, { fail: true })
+
+  assert.equal(resultStorage.load(), null)
+  assert.doesNotThrow(() => resultStorage.save(result()))
+  assert.doesNotThrow(() => resultStorage.clear())
+})
