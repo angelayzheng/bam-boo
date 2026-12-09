@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
-from .audio import AudioValidationError, probe_audio
+from .adapters.audio import AudioValidationError, probe_audio
 from testsupport.challenges import VALID_MP3_PATH
 
 
@@ -22,7 +22,7 @@ class AudioProbeTests(SimpleTestCase):
 
     def test_reports_missing_ffprobe(self):
         with patch(
-            "challenges.audio.subprocess.run",
+            "challenges.adapters.audio.subprocess.run",
             side_effect=FileNotFoundError,
         ):
             with self.assertRaisesMessage(AudioValidationError, "ffprobe is required"):
@@ -34,15 +34,23 @@ class AudioProbeTests(SimpleTestCase):
                 {"streams": [{"codec_name": "mp3", "duration": "1.0", **overrides}]}
             )
 
+        no_duration = json.dumps(
+            {
+                "streams": [{"codec_name": "mp3", "duration": "0"}],
+                "format": {"duration": "N/A"},
+            }
+        )
+
         for result, message in (
             (completed(stderr="invalid data", returncode=1), "invalid data"),
             (completed(stdout="not json"), "invalid JSON"),
             (completed(stdout=json.dumps({"streams": []})), "no audio stream"),
             (completed(stdout=stream(codec_name="aac")), "Expected MP3"),
+            (completed(stdout=no_duration), "duration is missing"),
         ):
             with (
                 self.subTest(message=message),
-                patch("challenges.audio.subprocess.run", return_value=result),
+                patch("challenges.adapters.audio.subprocess.run", return_value=result),
             ):
                 with self.assertRaisesMessage(AudioValidationError, message):
                     probe_audio(VALID_MP3_PATH)

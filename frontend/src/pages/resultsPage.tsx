@@ -45,7 +45,7 @@ export default function ResultsPage({
 
   if (viewModel.status !== 'ready') {
     return (
-      <div className="bg-beige min-h-screen text-black">
+      <div className="bg-beige grow text-black">
         <Header
           compact
           user={user}
@@ -69,7 +69,7 @@ export default function ResultsPage({
   }
 
   return (
-    <div className="bg-beige min-h-screen text-black">
+    <div className="bg-beige grow text-black">
       <Header
         compact
         user={user}

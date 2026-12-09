@@ -7,10 +7,10 @@ from pathlib import Path
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_slug
 
-from .domain.challengePackage import ChallengePackageError
-from .models import Challenge, validate_conversation_tree
+from challenges.domain.challengePackage import ChallengePackageError
+from challenges.models import Challenge, validate_conversation_tree
 
-CHALLENGES_DIR = Path(__file__).resolve().parent / "source_data" / "challenges"
+CHALLENGES_DIR = Path(__file__).resolve().parent.parent / "source_data" / "challenges"
 
 METADATA_FIELDS = (
     "name",

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from challenges.audio import validate_audio_file
+from challenges.adapters.audio import validate_audio_file
 from challenges.useCases.ports import AudioValidator
 
 

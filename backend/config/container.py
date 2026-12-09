@@ -1,6 +1,8 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from challenges.adapters.browseChallenges.Controller import BrowseChallengesController
+from challenges.adapters.browseChallenges.Presenter import BrowseChallengesPresenter
 from challenges.adapters.getChallenge.Controller import GetChallengeController
 from challenges.adapters.getChallenge.Presenter import GetChallengePresenter
 from challenges.adapters.searchChallenges.Controller import SearchChallengesController
@@ -19,12 +21,14 @@ from challenges.adapters.validateChallenges.Presenter import (
 )
 from challenges.useCases.ports import (
     AudioValidator,
+    ChallengeCalendarRepository,
     ChallengeRepository,
     ChallengeValidationGateway,
     MediaStore,
     PackageArchiveExtractor,
     PackageSource,
 )
+from challenges.useCases.browseChallenges.Interactor import BrowseChallengesInteractor
 from challenges.useCases.getChallenge.Interactor import GetChallengeInteractor
 from challenges.useCases.searchChallenges.Interactor import SearchChallengesInteractor
 from challenges.useCases.importChallengePackage.Interactor import (
@@ -59,13 +63,17 @@ from users.adapters.getCurrentUser.Controller import GetCurrentUserController
 from users.adapters.getCurrentUser.Presenter import GetCurrentUserPresenter
 from users.adapters.listAvatars.Controller import ListAvatarsController
 from users.adapters.listAvatars.Presenter import ListAvatarsPresenter
+from users.adapters.listGroups.Controller import ListGroupsController
+from users.adapters.listGroups.Presenter import ListGroupsPresenter
 from users.useCases.getCurrentUser.Interactor import GetCurrentUserInteractor
 from users.useCases.listAvatars.Interactor import ListAvatarsInteractor
+from users.useCases.listGroups.Interactor import ListGroupsInteractor
 from users.useCases.ports import CurrentAccountGateway
 from tone.useCases.ports import ToneVectorRepository
 from users.useCases.ports import ProfileRepository
 from users.useCases.ports import (
     EmailValidator,
+    GroupRepository,
     ProfileDetailsRepository,
     TeamRepository,
 )
@@ -100,6 +108,12 @@ class ListAvatarsUseCase:
 
 
 @dataclass(frozen=True, slots=True)
+class ListGroupsUseCase:
+    controller: ListGroupsController
+    presenter: ListGroupsPresenter
+
+
+@dataclass(frozen=True, slots=True)
 class SignUpUseCase:
     controller: SignUpController
     presenter: SignUpPresenter
@@ -115,6 +129,12 @@ class LogInUseCase:
 class LogOutUseCase:
     controller: LogOutController
     presenter: LogOutPresenter
+
+
+@dataclass(frozen=True, slots=True)
+class BrowseChallengesUseCase:
+    controller: BrowseChallengesController
+    presenter: BrowseChallengesPresenter
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,7 +201,9 @@ class ApplicationContainer:
     tone_vectors: ToneVectorRepository | None = None
     profile_details: ProfileDetailsRepository | None = None
     teams: TeamRepository | None = None
+    groups: GroupRepository | None = None
     email_validator: EmailValidator | None = None
+    calendar: ChallengeCalendarRepository | None = None
 
     def build_get_current_user_use_case(
         self, *, accounts: CurrentAccountGateway, csrf_token: Callable[[], str]
@@ -196,6 +218,13 @@ class ApplicationContainer:
             assets=DjangoAvatarAssetUrlResolver(), presenter=presenter
         )
         return ListAvatarsUseCase(ListAvatarsController(interactor), presenter)
+
+    def build_list_groups_use_case(self) -> ListGroupsUseCase:
+        if self.groups is None:
+            raise RuntimeError("Group repository is required.")
+        presenter = ListGroupsPresenter()
+        interactor = ListGroupsInteractor(groups=self.groups, presenter=presenter)
+        return ListGroupsUseCase(ListGroupsController(interactor), presenter)
 
     def build_sign_up_use_case(
         self, *, authentication: AuthenticationGateway, csrf_token: Callable[[], str]
@@ -229,6 +258,15 @@ class ApplicationContainer:
         )
         return SearchChallengesUseCase(
             SearchChallengesController(interactor, presenter), presenter
+        )
+
+    def build_browse_challenges_use_case(self) -> BrowseChallengesUseCase:
+        if self.calendar is None:
+            raise RuntimeError("Challenge calendar repository is required.")
+        presenter = BrowseChallengesPresenter()
+        interactor = BrowseChallengesInteractor(self.calendar, presenter)
+        return BrowseChallengesUseCase(
+            BrowseChallengesController(interactor, presenter), presenter
         )
 
     def build_get_challenge_use_case(self) -> GetChallengeUseCase:
@@ -274,7 +312,7 @@ class ApplicationContainer:
             presenter=presenter,
         )
         return ManageChallengeRunUseCase(
-            controller=ChallengeRunController(interactor),
+            controller=ChallengeRunController(interactor, presenter),
             presenter=presenter,
         )
 
@@ -350,7 +388,9 @@ def build_container(
     tone_vectors: ToneVectorRepository | None = None,
     profile_details: ProfileDetailsRepository | None = None,
     teams: TeamRepository | None = None,
+    groups: GroupRepository | None = None,
     email_validator: EmailValidator | None = None,
+    calendar: ChallengeCalendarRepository | None = None,
 ) -> ApplicationContainer:
     """Collect infrastructure ports at the application composition boundary."""
     return ApplicationContainer(
@@ -368,7 +408,9 @@ def build_container(
         tone_vectors=tone_vectors,
         profile_details=profile_details,
         teams=teams,
+        groups=groups,
         email_validator=email_validator,
+        calendar=calendar,
     )
 
 
@@ -378,6 +420,9 @@ _container: ApplicationContainer | None = None
 def build_django_container() -> ApplicationContainer:
     from challenges.adapters.archives import ZipPackageArchiveExtractor
     from challenges.adapters.audioValidator import FfprobeAudioValidator
+    from challenges.adapters.calendarRepository import (
+        DjangoChallengeCalendarRepository,
+    )
     from challenges.adapters.challengeValidator import DjangoChallengeValidator
     from challenges.adapters.mediaStore import FileSystemMediaStore
     from challenges.adapters.packageSource import FileSystemPackageSource
@@ -385,12 +430,16 @@ def build_django_container() -> ApplicationContainer:
     from play.adapters.repositories import DjangoAttemptRepository, DjangoRunRepository
     from play.adapters.unitOfWork import DjangoUnitOfWork
     from play.adapters.vectorToneMatcher import VectorToneMatcher
+    from tone.adapters.toneVectorRepository import DjangoToneVectorRepository
     from users.adapters.emailValidator import DjangoEmailValidator
     from users.adapters.repositories import (
+        DjangoGroupRepository,
         DjangoProfileDetailsRepository,
         DjangoProfileRepository,
         DjangoTeamRepository,
     )
+
+    tone_vectors = DjangoToneVectorRepository()
 
     return build_container(
         challenges=DjangoChallengeRepository(),
@@ -403,10 +452,13 @@ def build_django_container() -> ApplicationContainer:
         audio=FfprobeAudioValidator(),
         media=FileSystemMediaStore(),
         validation=DjangoChallengeValidator(),
-        tone_matcher=VectorToneMatcher(),
+        tone_matcher=VectorToneMatcher(tone_vectors),
+        tone_vectors=tone_vectors,
         profile_details=DjangoProfileDetailsRepository(),
         teams=DjangoTeamRepository(),
+        groups=DjangoGroupRepository(),
         email_validator=DjangoEmailValidator(),
+        calendar=DjangoChallengeCalendarRepository(),
     )
 
 

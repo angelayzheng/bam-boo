@@ -1,16 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { AuthUser } from '../entities/types'
 import type { ChallengeSummary } from '../entities/types'
-import {
-  calendarToday,
-  resolveCalendarMonth,
-  shiftMonth,
-} from '../entities/calendarEntry'
+import { resolveCalendarMonth, shiftMonth } from '../entities/calendarEntry'
 import type { CalendarMonth } from '../entities/calendarEntry'
-import { computeStreak } from '../entities/loginStreak'
-import { profileApi } from '../home/dataAccessInterface/profileGatewayApi'
 import { challengeApi } from '../home/dataAccessInterface/challengeApi'
-
 import type {
   CalendarViewModel,
   HomeChallengeViewModel,
@@ -41,6 +34,7 @@ interface UseHomeFlowArgs {
   summaries: ChallengeSummary[]
   user: AuthUser | null
   progressVersion: number
+  streak: number
 }
 
 export function useHomeFlow({
@@ -48,6 +42,7 @@ export function useHomeFlow({
   summaries,
   user,
   progressVersion,
+  streak,
 }: UseHomeFlowArgs): {
   challengeViewModel: HomeChallengeViewModel
   calendarViewModel: CalendarViewModel
@@ -65,14 +60,6 @@ export function useHomeFlow({
     [referenceDate, chosenMonth],
   )
   const [browseResult, setBrowseResult] = useState<BrowseResult | null>(null)
-  const username = user?.username ?? null
-  const [streakState, setStreakState] = useState<{
-    username: string | null
-    value: number
-  }>({ username: null, value: 0 })
-
-  // Derived: a streak loaded for someone else, or before logging out, never shows.
-  const streak = streakState.username === username ? streakState.value : 0
   const { viewModel: leaderboardViewModel } = useLeaderboardFlow(
     user?.id ?? null,
     progressVersion,
@@ -115,24 +102,6 @@ export function useHomeFlow({
     void useCases.browse.execute({ month, signal: controller.signal })
     return () => controller.abort()
   }, [useCases, month, user?.username, progressVersion])
-
-  useEffect(() => {
-    if (!username) return
-    const controller = new AbortController()
-    profileApi
-      .loadProgress(username, controller.signal)
-      .then((progress) => {
-        if (controller.signal.aborted) return
-        setStreakState({
-          username,
-          value: computeStreak(progress.challengeDays, calendarToday()),
-        })
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setStreakState({ username, value: 0 })
-      })
-    return () => controller.abort()
-  }, [username, progressVersion])
 
   return {
     challengeViewModel,

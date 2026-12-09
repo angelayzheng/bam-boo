@@ -73,20 +73,31 @@ test('conversation snapshots map choices, selection, and the continue state', ()
 })
 
 test('pending and error flags are presentation values, not domain objects', () => {
-  const viewModel = viewModelFor(
+  const session = new ChallengeSession(
     snapshot({
       stage: 'conversation',
       conversation: [turn('c1', 'question')],
       choices: [choice('a1', '0')],
     }),
-    (session) => {
-      session.beginChoiceSubmission()
-      session.recordChoiceError('Could not send your response.')
-    },
-  )
-  assert.equal(viewModel.choicePending, false)
-  assert.equal(viewModel.choiceError, 'Could not send your response.')
-  assert.equal('session' in viewModel, false)
+  ).snapshot()
+  const failed = toChallengeViewModel({
+    status: 'ready',
+    session,
+    errors: { choice: 'Could not send your response.' },
+  })
+  assert.equal(failed.choicePending, false)
+  assert.equal(failed.choiceError, 'Could not send your response.')
+  assert.equal('session' in failed, false)
+  assert.equal('challenge' in failed, false)
+  assert.equal('result' in failed, false)
+
+  const pending = toChallengeViewModel({
+    status: 'ready',
+    session,
+    pending: 'choice',
+  })
+  assert.equal(pending.choicePending, true)
+  assert.equal(pending.choiceError, '')
 })
 
 test('action snapshots expose the completion step and draft', () => {

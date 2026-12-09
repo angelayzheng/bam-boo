@@ -40,7 +40,7 @@ test('avatar updates send only the avatar with fresh CSRF and parse the profile 
     assert.equal(options.method, 'POST')
     assert.equal(options.headers['X-CSRFToken'], 'fresh-token')
     assert.deepEqual(JSON.parse(options.body), { avatar: 'spring' })
-    return Response.json({ slug: 'ada', challenge_scores: { demo: 2 }, total_score: 2.0, name: 'Ada', team: '', login_days: [], avatar: 'spring' })
+    return Response.json({ slug: 'ada', challenge_scores: { demo: 2 }, total_score: 2.0, name: 'Ada', team: '', avatar: 'spring' })
   })
   assert.deepEqual(await avatarGateway.updateAvatar('ada', 'spring', controller.signal), { avatar: 'spring' })
   assert.deepEqual(requests, ['/api/users/auth/csrf/', '/api/users/ada/'])

@@ -1,11 +1,10 @@
 from dataclasses import dataclass
-from datetime import date
 
 from users.domain.avatar import is_avatar_id
 
 
 class ProfileCollectionError(ValueError):
-    """Invalid score-map or login-day collection values."""
+    """Invalid score-map collection values."""
 
 
 def validate_scores(value):
@@ -18,24 +17,6 @@ def validate_scores(value):
             raise ProfileCollectionError(f"Score for {key!r} must be a whole number.")
         if not 0 <= score <= 3:
             raise ProfileCollectionError(f"Score for {key!r} must be between 0 and 3.")
-
-
-def validate_login_days(value):
-    if not isinstance(value, list):
-        raise ProfileCollectionError("Login days must be a JSON list.")
-    seen = set()
-    for entry in value:
-        if not isinstance(entry, str):
-            raise ProfileCollectionError("Each login day must be a YYYY-MM-DD string.")
-        try:
-            date.fromisoformat(entry)
-        except ValueError as exc:
-            raise ProfileCollectionError(
-                f"Invalid login day {entry!r}; expected YYYY-MM-DD."
-            ) from exc
-        if entry in seen:
-            raise ProfileCollectionError(f"Duplicate login day: {entry!r}.")
-        seen.add(entry)
 
 
 @dataclass(frozen=True, slots=True)

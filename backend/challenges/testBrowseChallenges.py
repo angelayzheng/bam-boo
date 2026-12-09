@@ -7,15 +7,12 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.test import TestCase as DjangoTestCase
 
-from challenges.useCases.browseChallenges.DataAccessInterface import (
-    BrowseChallengesDataAccessInterface,
-    ChallengeRecord,
-)
 from challenges.useCases.browseChallenges.InputData import BrowseChallengesInputData
 from challenges.useCases.browseChallenges.Interactor import BrowseChallengesInteractor
 from challenges.useCases.browseChallenges.OutputBoundary import (
     BrowseChallengesOutputBoundary,
 )
+from challenges.useCases.ports import ChallengeCalendarRepository, ChallengeRecord
 from testsupport.challenges import make_challenge
 
 TODAY = date(2026, 10, 15)
@@ -33,7 +30,7 @@ def record(record_id, day, slug, playable=True):
     )
 
 
-class FakeDataAccess(BrowseChallengesDataAccessInterface):
+class FakeDataAccess(ChallengeCalendarRepository):
     def __init__(self, records=(), scores=None):
         self.records = list(records)
         self.scores = scores or {}

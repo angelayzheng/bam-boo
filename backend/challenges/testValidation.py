@@ -9,7 +9,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import override_settings
 
-from . import package
+from .adapters import package
 from .models import Challenge
 from testsupport.challenges import MediaTestCase, challenge_manifest, write_package
 

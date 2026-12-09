@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-from challenges.audio import probe_audio
+from challenges.adapters.audio import probe_audio
 from challenges.domain.challengePackage import AudioValidationError
 from play.useCases.ports import AudioDuration
 

@@ -7,14 +7,15 @@ const signal = () => new AbortController().signal
 const mockFetch = (t, handler) => t.mock.method(globalThis, 'fetch', handler)
 
 // prettier-ignore
-test('profile loads scores and login days and rejects malformed payloads', async (t) => {
+test('profile loads scores and challenge days and rejects malformed payloads', async (t) => {
   const controller = new AbortController()
   const mock = mockFetch(t, async (url, { signal: requestSignal }) => {
     assert.deepEqual([url, requestSignal], ['/api/users/kenny/', controller.signal])
-    return Response.json({ challenge_scores: { demo: 3 }, login_days: ['2026-11-17', '2026-11-18'], challenge_days: ['2026-11-18'] })
+    return Response.json({ challenge_scores: { demo: 3 }, challenge_days: ['2026-11-18'] })
   })
-  assert.deepEqual(await profileApi.loadProgress('kenny', controller.signal), { scores: { demo: 3 }, loginDays: ['2026-11-17', '2026-11-18'], challengeDays: ['2026-11-18'] })
-  const invalid = [{}, { challenge_scores: null, login_days: [] }, { challenge_scores: { demo: '3' }, login_days: [] }, { challenge_scores: {}, login_days: '2026-11-18' }, { challenge_scores: {}, login_days: [], challenge_days: '2026-11-18' }]
+  const progress = await profileApi.loadProgress('kenny', controller.signal)
+  assert.deepEqual([progress.scores, progress.challengeDays], [{ demo: 3 }, ['2026-11-18']])
+  const invalid = [{}, { challenge_scores: null, challenge_days: [] }, { challenge_scores: { demo: '3' }, challenge_days: [] }, { challenge_scores: {}, challenge_days: '2026-11-18' }]
   for (const payload of invalid) {
     mock.mock.mockImplementation(async () => Response.json(payload))
     await assert.rejects(profileApi.loadProgress('kenny', signal()), /unexpected format/)

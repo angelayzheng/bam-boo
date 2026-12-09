@@ -5,10 +5,13 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
+from challenges.adapters.calendarRepository import DjangoChallengeCalendarRepository
+from challenges.adapters.repositories import DjangoChallengeRepository
 from challenges.management.commands.seed_challenge_titles import TITLES_PATH
 from challenges.models import Challenge
 from testsupport.challenges import MediaTestCase, challenge_manifest, write_package
@@ -169,6 +172,38 @@ class SeedChallengeTitlesTests(TestCase):
                 ]
             )
         self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_validation_failure_rolls_back_earlier_creations(self):
+        original_save = Challenge.save
+
+        def save_until_second(challenge, *args, **kwargs):
+            if challenge.slug == "second-new":
+                raise ValidationError("Simulated failure")
+            return original_save(challenge, *args, **kwargs)
+
+        with patch.object(Challenge, "save", save_until_second):
+            with self.assertRaisesMessage(CommandError, "Simulated failure"):
+                call_with_entries(
+                    [
+                        self._entry(name="First New", slug="first-new"),
+                        self._entry(
+                            name="Second New",
+                            slug="second-new",
+                            challenge_date="2026-11-02",
+                        ),
+                    ]
+                )
+        self.assertEqual(Challenge.objects.count(), 0)
+
+
+class PlaceholderVisibilityTests(TestCase):
+    def test_seeded_titles_show_on_the_calendar_but_not_as_playable(self):
+        call_command("seed_challenge_titles", stdout=StringIO())
+
+        records = DjangoChallengeCalendarRepository().challenges_in_month(2026, 11)
+        self.assertEqual(len(records), 21)
+        self.assertTrue(all(not record.playable for record in records))
+        self.assertIsNone(DjangoChallengeRepository().get_by_date(date(2026, 11, 2)))
 
 
 class SeedThenImportTests(MediaTestCase):

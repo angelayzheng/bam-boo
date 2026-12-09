@@ -1,54 +1,126 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ChallengeSession } from '../src/entities/challengeSession.ts'
 import {
+  ChallengeSession,
+  normalizeToneInput,
+} from '../src/entities/challengeSession.ts'
+
+const challenge = {
+  name: 'Forgot Password x3',
+  slug: 'forgot-password-x3',
+  challenge_date: '2026-10-15',
+  difficulty: 1,
+  category: 'account',
+}
+
+const turn = (id, type, text = id) => ({
+  id,
+  type,
+  transcriptUrl: `/media/${id}.txt`,
+  audioUrl: `/media/${id}.mp3`,
+  text,
+})
+
+const baseSnapshot = (overrides = {}) => ({
+  attemptId: 'attempt-1',
+  stage: 'tone',
   challenge,
-  choice,
-  completedSnapshot,
-  snapshot,
-  turn,
-} from './support/fixtures.mjs'
+  opening: turn('c1', 'question', 'Customer opening'),
+  conversation: [],
+  choices: [],
+  toneCorrect: null,
+  toneTime: null,
+  toneSpeedCorrect: null,
+  toneSimilarity: null,
+  actionCorrect: null,
+  score: null,
+  requiredAction: null,
+  completedAt: null,
+  ...overrides,
+})
 
-const session = (overrides) => new ChallengeSession(snapshot(overrides))
+const session = (overrides) => new ChallengeSession(baseSnapshot(overrides))
 
-test('tone success starts from the server snapshot and clears pending state', () => {
+test('tone input keeps at most two whitespace-separated words', () => {
+  assert.equal(normalizeToneInput('very calm'), 'very calm')
+  assert.equal(normalizeToneInput('very  calm'), 'very calm')
+  assert.equal(
+    normalizeToneInput('frustrated and tired today'),
+    'frustrated and',
+  )
+  assert.equal(normalizeToneInput(''), '')
+})
+
+test('a session starts from the server snapshot on the tone stage', () => {
+  const state = session().snapshot()
+  assert.equal(state.stage, 'tone')
+  assert.equal(state.attemptId, 'attempt-1')
+  assert.deepEqual(state.conversation, [])
+  assert.equal(state.tone, '')
+  assert.equal('tonePending' in state, false)
+  assert.equal('toneError' in state, false)
+})
+
+test('tone success applies the returned snapshot', () => {
   const current = session()
-  assert.equal(current.snapshot().stage, 'tone')
-  assert.equal(current.snapshot().tonePending, false)
+  const choice = { ...turn('a1', 'response'), choiceId: '0' }
   current.changeTone('very calm')
-  current.beginToneSubmission()
-  assert.equal(current.snapshot().tonePending, true)
-
-  const option = choice('a1', '0')
   current.recordToneSuccess(
-    snapshot({
+    baseSnapshot({
       stage: 'conversation',
       conversation: [turn('c1', 'question', 'Customer opening')],
-      choices: [option],
+      choices: [choice],
       toneCorrect: true,
+      toneTime: 4.2,
+      toneSpeedCorrect: true,
+      toneSimilarity: 0.8,
     }),
   )
   const state = current.snapshot()
-  assert.equal(state.tonePending, false)
   assert.equal(state.stage, 'conversation')
   assert.equal(state.toneCorrect, true)
-  assert.deepEqual(state.choices, [option])
+  assert.equal(state.toneTime, 4.2)
+  assert.deepEqual(state.choices, [choice])
 })
 
-test('choice selection is validated and success appends the branch audio', () => {
-  const option = choice('a1', '0')
+test('presentation flags are not part of the session state', () => {
+  const state = session().snapshot()
+  for (const field of [
+    'tonePending',
+    'toneError',
+    'choicePending',
+    'choiceError',
+    'continuePending',
+    'continueError',
+    'actionPending',
+    'actionError',
+  ]) {
+    assert.equal(field in state, false)
+  }
+})
+
+test('selecting a choice is validated against the current options', () => {
+  const choice = { ...turn('a1', 'response'), choiceId: '0' }
   const current = session({
     stage: 'conversation',
     conversation: [turn('c1', 'question')],
-    choices: [option],
+    choices: [choice],
   })
   assert.throws(() => current.selectChoice('9'), /current conversation turn/)
   current.selectChoice('0')
   assert.equal(current.snapshot().selectedChoiceId, '0')
+})
 
-  current.beginChoiceSubmission()
+test('a choice response appends the branch and chains the response audio', () => {
+  const choice = { ...turn('a1', 'response'), choiceId: '0' }
+  const current = session({
+    stage: 'conversation',
+    conversation: [turn('c1', 'question')],
+    choices: [choice],
+  })
+  current.selectChoice('0')
   current.recordChoiceSuccess(
-    snapshot({
+    baseSnapshot({
       stage: 'conversation',
       conversation: [
         turn('c1', 'question'),
@@ -59,7 +131,6 @@ test('choice selection is validated and success appends the branch audio', () =>
     }),
   )
   const state = current.snapshot()
-  assert.equal(state.choicePending, false)
   assert.deepEqual(
     state.conversation.map(({ id }) => id),
     ['c1', 'a1', 'c2'],
@@ -68,22 +139,59 @@ test('choice selection is validated and success appends the branch audio', () =>
   assert.equal(state.selectedChoiceId, null)
 })
 
-test('a completed snapshot builds the result the results page uses', () => {
+test('audio progress advances through the conversation and clears at the end', () => {
   const current = session({
-    stage: 'action',
+    stage: 'conversation',
     conversation: [turn('c1', 'question'), turn('a1', 'response')],
   })
+  current.advanceAudio('/media/c1.txt')
+  assert.equal(current.snapshot().activeAudio, '/media/a1.txt')
+  current.advanceAudio('/media/a1.txt')
+  assert.equal(current.snapshot().activeAudio, '')
+  current.advanceAudio('/media/unknown.txt')
+  assert.equal(current.snapshot().activeAudio, '')
+})
+
+test('continuing applies the action-stage snapshot and clears audio', () => {
+  const current = session({
+    stage: 'conversation',
+    conversation: [turn('c1', 'question')],
+  })
+  current.recordContinueSuccess(
+    baseSnapshot({
+      stage: 'action',
+      conversation: [turn('c1', 'question')],
+    }),
+  )
+  assert.equal(current.snapshot().stage, 'action')
+  assert.equal(current.snapshot().activeAudio, '')
+})
+
+test('a completed snapshot builds the result the results page uses', () => {
+  const current = session()
   current.changeAction('I will reset the customer’s password.')
-  current.beginActionSubmission()
-  current.recordActionResult(completedSnapshot())
+  current.recordActionResult(
+    baseSnapshot({
+      stage: 'completed',
+      conversation: [turn('c1', 'question'), turn('a1', 'response')],
+      toneCorrect: true,
+      toneTime: 5.4,
+      toneSpeedCorrect: true,
+      toneSimilarity: 0.9,
+      actionCorrect: true,
+      score: 3,
+      requiredAction: 'reset password',
+      completedAt: '2026-11-11T12:00:00+00:00',
+    }),
+  )
   assert.deepEqual(current.buildResult(), {
     attemptId: 'attempt-1',
     challenge,
     completedAt: '2026-11-11T12:00:00+00:00',
     toneCorrect: true,
-    toneTime: 6,
+    toneTime: 5.4,
     toneSpeedCorrect: true,
-    toneSimilarity: 0.8,
+    toneSimilarity: 0.9,
     actionCorrect: true,
     score: 3,
     requiredAction: 'reset password',

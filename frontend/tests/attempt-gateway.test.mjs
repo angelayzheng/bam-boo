@@ -72,6 +72,26 @@ function mockApi(
   })
 }
 
+test('starting a metadata-only challenge loads its public summary', async (t) => {
+  mockBrowser(t)
+  const { challenge } = snapshot()
+  const signal = new AbortController().signal
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url === csrfUrl) return csrf()
+    if (url === `/api/challenges/${challenge.slug}/attempts/`) {
+      assertPost(options, signal)
+      return Response.json({ detail: 'Unavailable.' }, { status: 409 })
+    }
+    assert.equal(url, `/api/challenges/${challenge.slug}/`)
+    assert.equal(options.signal, signal)
+    return Response.json(challenge)
+  })
+  assert.deepEqual(await attemptApi.start(challenge.slug, signal), {
+    stage: 'unimplemented',
+    challenge,
+  })
+})
+
 const apiTurn = (id, type, text) => ({
   ...turn(id, type, text),
   transcriptUrl: media(id),

@@ -4,80 +4,54 @@ from unittest.mock import patch
 from django.contrib.auth.models import Group, User
 from django.test import Client, TestCase
 
-from users.models import UserProfile
+from users.models import ChallengeAttempt, UserProfile
+from testsupport.challenges import make_challenge
+
+from datetime import datetime, timezone
 
 
-class ProfileApiTests(TestCase):
+class UserByUsernameApiTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="ada")
         self.other = User.objects.create_user(username="grace")
         self.url = "/api/users/ada/"
 
-    def post(self, payload, *, url=None, client=None):
-        return (client or self.client).post(
-            url or self.url, json.dumps(payload), content_type="application/json"
-        )
-
-    def csrf_client(self, user=None):
-        client = Client(enforce_csrf_checks=True)
-        if user is not None:
-            client.force_login(user)
-        return client
-
-    def csrf_post(self, client, payload):
-        token = client.get("/api/users/auth/csrf/").json()["csrfToken"]
-        return client.post(
-            self.url,
-            json.dumps(payload),
-            content_type="application/json",
-            HTTP_X_CSRFTOKEN=token,
-        )
-
-    def test_reads_both_schemas_and_hides_private_fields(self):
+    def test_get_returns_profile_schema(self):
         team = Group.objects.create(name="Alpha team")
-        self.user.first_name, self.user.last_name = "Ada", "Lovelace"
+        self.user.first_name = "Ada"
+        self.user.last_name = "Lovelace"
         self.user.email = "ada@example.com"
         self.user.save()
         profile = self.user.profile
-        profile.group, profile.scores, profile.total_score = (
-            team,
-            {"sample-challenge": 2},
-            2,
-        )
-        profile.login_days = ["2026-10-12", "2026-10-10"]
+        profile.group = team
+        profile.scores = {"sample-challenge": 2}
+        profile.total_score = 2
         profile.save()
 
-        body = self.client.get(self.url).json()
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(
-            (body["slug"], body["total_score"], body["name"], body["team"]),
-            ("ada", 2.0, "Ada Lovelace", "alpha-team"),
+            response.json(),
+            {
+                "slug": "ada",
+                "challenge_scores": {"sample-challenge": 2},
+                "total_score": 2.0,
+                "name": "Ada Lovelace",
+                "team": "alpha-team",
+                "avatar": "summer",
+                "challenge_days": [],
+            },
         )
-        self.assertEqual(
-            (body["challenge_scores"], body["login_days"], body["avatar"]),
-            ({"sample-challenge": 2}, ["2026-10-10", "2026-10-12"], "summer"),
-        )
-        self.assertEqual(body["challenge_days"], [])
-        payload = self.client.get(f"/api/users/{self.user.pk}/profile/").json()
-        self.assertEqual(
-            (
-                payload["user_id"],
-                payload["username"],
-                payload["total_score"],
-                payload["completed_challenges"],
-            ),
-            (self.user.pk, "ada", 2, 1),
-        )
-        self.assertEqual(payload["scores"], {"sample-challenge": 2})
-        for reader in (None, self.other, self.user):
-            client = Client()
-            if reader is not None:
-                client.force_login(reader)
-            for url in (self.url, f"/api/users/{self.user.pk}/profile/"):
-                self.assertFalse({"email", "password"} & set(client.get(url).json()))
-        rows = self.client.get("/api/users/leaderboard/").json()["leaderboard"]
-        self.assertEqual([row["total_score"] for row in rows], [2, 0])
+
+    def test_get_unknown_username_returns_404(self):
+        self.assertEqual(self.client.get("/api/users/missing/").status_code, 404)
+
+    def test_missing_profiles_keep_django_404_responses(self):
         for url in ("/api/users/missing/", "/api/users/999999/profile/"):
-            self.assertEqual(self.client.get(url).status_code, 404)
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 404)
+            self.assertTrue(response["Content-Type"].startswith("text/html"))
 
     def test_update_rolls_back_account_changes_when_profile_save_fails(self):
         self.client.force_login(self.user)
@@ -85,145 +59,249 @@ class ProfileApiTests(TestCase):
             UserProfile, "save", side_effect=RuntimeError("write failed")
         ):
             with self.assertRaisesMessage(RuntimeError, "write failed"):
-                self.post({"name": "Ada Lovelace", "avatar": "spring"})
+                self.client.post(
+                    self.url,
+                    data={
+                        "name": "Ada Lovelace",
+                        "avatar": "spring",
+                    },
+                    content_type="application/json",
+                )
         self.user.refresh_from_db()
         self.user.profile.refresh_from_db()
-        self.assertEqual(
-            (self.user.first_name, self.user.email, self.user.profile.avatar),
-            ("", "", "summer"),
-        )
+        self.assertEqual(self.user.first_name, "")
+        self.assertEqual(self.user.email, "")
+        self.assertEqual(self.user.profile.avatar, "summer")
 
-    def test_owner_updates_and_clears_optional_fields_without_touching_progress(self):
+    def test_partial_updates_clear_team_and_email_without_changing_progress(self):
         team = Group.objects.create(name="Alpha team")
         profile = self.user.profile
-        profile.group, profile.scores, profile.total_score = team, {"sample": 2}, 2
-        profile.login_days = ["2026-10-10"]
+        profile.group = team
+        profile.scores = {"sample": 2}
+        profile.total_score = 2
         profile.save()
         self.user.email = "ada@example.com"
         self.user.save()
         self.client.force_login(self.user)
-
-        response = self.post(
-            {
-                "slug": "ada",
-                "name": " Ada Lovelace ",
-                "team": "alpha-team",
-                "avatar": "spring",
-                "email": "ada@example.com",
-            }
+        response = self.client.post(
+            self.url, data={"avatar": "spring"}, content_type="application/json"
         )
         self.assertEqual(response.status_code, 200)
-        body = response.json()
-        self.assertEqual(
-            (
-                body["name"],
-                body["team"],
-                body["avatar"],
-                body["challenge_scores"],
-                body["total_score"],
-                body["login_days"],
-                body["challenge_days"],
-            ),
-            (
-                "Ada Lovelace",
-                "alpha-team",
-                "spring",
-                {"sample": 2},
-                2.0,
-                ["2026-10-10"],
-                [],
-            ),
+        self.assertEqual(response.json()["team"], "alpha-team")
+        response = self.client.post(
+            self.url, data={"team": "", "email": ""}, content_type="application/json"
         )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["team"], "")
+        self.assertNotIn("email", response.json())
         self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "")
+        self.assertEqual(response.json()["challenge_scores"], {"sample": 2})
+        self.assertEqual(response.json()["total_score"], 2.0)
         profile.refresh_from_db()
-        self.assertEqual(
-            (self.user.first_name, self.user.email, profile.group, profile.scores),
-            ("Ada Lovelace", "ada@example.com", team, {"sample": 2}),
-        )
-
-        self.assertEqual(self.post({"avatar": "spring"}).status_code, 200)
-        cleared = self.post({"team": "", "email": ""})
-        self.assertEqual(cleared.status_code, 200)
-        self.assertEqual(
-            (cleared.json()["team"], cleared.json()["challenge_scores"]),
-            ("", {"sample": 2}),
-        )
-        self.assertNotIn("email", cleared.json())
-        self.user.refresh_from_db()
-        profile.refresh_from_db()
-        self.assertEqual(
-            (self.user.email, profile.group_id, profile.login_days),
-            ("", None, ["2026-10-10"]),
-        )
-        me = self.client.get("/api/users/auth/me/").json()["user"]
-        self.assertEqual((me["email"], me["avatar"]), ("", "spring"))
+        self.assertIsNone(profile.group_id)
 
     def test_ambiguous_team_and_invalid_changes_do_not_write_account_fields(self):
         Group.objects.create(name="Alpha team")
         Group.objects.create(name="Alpha-team")
         self.client.force_login(self.user)
-        for changes in ({"team": "alpha-team"}, {"email": "invalid"}):
-            with self.subTest(changes=changes):
-                response = self.post({"name": "Changed", **changes})
-                self.assertEqual(response.status_code, 400)
-                self.user.refresh_from_db()
-                self.assertEqual(self.user.first_name, "")
-
-    def test_updates_require_authentication_ownership_and_csrf(self):
-        self.assertEqual(
-            self.post({"avatar": "spring"}, url="/api/users/missing/").status_code, 401
-        )
-        self.client.force_login(self.other)
-        self.assertEqual(
-            self.post({"avatar": "spring"}, url="/api/users/missing/").status_code, 404
-        )
-        self.assertEqual(self.post({"avatar": "spring"}).status_code, 403)
-        for user, expected in ((None, 401), (self.other, 403)):
-            client = self.csrf_client(user)
-            self.assertEqual(
-                self.csrf_post(client, {"avatar": "spring"}).status_code, expected
+        for changes in (
+            {"team": "alpha-team"},
+            {"email": "invalid"},
+        ):
+            response = self.client.post(
+                self.url,
+                data={"name": "Changed", **changes},
+                content_type="application/json",
             )
-        owner = self.csrf_client(self.user)
-        self.assertEqual(self.post({"avatar": "spring"}, client=owner).status_code, 403)
+            self.assertEqual(response.status_code, 400)
+            self.user.refresh_from_db()
+            self.assertEqual(self.user.first_name, "")
+
+    def test_valid_updates_require_authentication_and_ownership(self):
+        def post(url):
+            return self.client.post(
+                url, data={"avatar": "spring"}, content_type="application/json"
+            )
+
+        self.assertEqual(post("/api/users/missing/").status_code, 401)
+        self.client.force_login(self.other)
+        self.assertEqual(post("/api/users/missing/").status_code, 404)
+        self.assertEqual(post(self.url).status_code, 403)
+        self.client.force_login(self.user)
+        self.assertEqual(post(self.url).status_code, 200)
+
+    def test_post_requires_authentication_owner_and_csrf(self):
+        anonymous = Client(enforce_csrf_checks=True)
+        token = anonymous.get("/api/users/auth/csrf/").json()["csrfToken"]
+        response = anonymous.post(
+            self.url,
+            data=json.dumps({"avatar": "spring"}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.status_code, 401)
+
+        other_client = Client(enforce_csrf_checks=True)
+        other_client.force_login(self.other)
+        token = other_client.get("/api/users/auth/csrf/").json()["csrfToken"]
+        response = other_client.post(
+            self.url,
+            data=json.dumps({"avatar": "spring"}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.status_code, 403)
+
+        owner_client = Client(enforce_csrf_checks=True)
+        owner_client.force_login(self.user)
+        response = owner_client.post(
+            self.url,
+            data=json.dumps({"avatar": "spring"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 403)
         self.user.profile.refresh_from_db()
         self.assertEqual(self.user.profile.avatar, "summer")
-        self.assertEqual(self.csrf_post(owner, {"avatar": "spring"}).status_code, 200)
+
+    def test_owner_can_update_account_details_without_changing_progress(self):
+        team = Group.objects.create(name="Alpha team")
+        profile = self.user.profile
+        profile.scores = {"sample-challenge": 2}
+        profile.total_score = 2
+        profile.save()
+        self.client.force_login(self.user)
+        response = self.client.post(
+            self.url,
+            data={
+                "slug": "ada",
+                "name": " Ada Lovelace ",
+                "team": "alpha-team",
+                "avatar": "spring",
+                "email": "ada@example.com",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "slug": "ada",
+                "challenge_scores": {"sample-challenge": 2},
+                "total_score": 2.0,
+                "name": "Ada Lovelace",
+                "team": "alpha-team",
+                "avatar": "spring",
+                "challenge_days": [],
+            },
+        )
+        self.user.refresh_from_db()
+        profile.refresh_from_db()
+        self.assertEqual(self.user.first_name, "Ada Lovelace")
+        self.assertEqual(self.user.email, "ada@example.com")
+        self.assertEqual(profile.group, team)
+        self.assertEqual(profile.scores, {"sample-challenge": 2})
+        self.assertEqual(
+            self.client.get("/api/users/auth/me/").json()["user"]["email"],
+            "ada@example.com",
+        )
+        self.assertEqual(
+            self.client.get("/api/users/auth/me/").json()["user"]["avatar"], "spring"
+        )
 
     def test_post_rejects_invalid_payloads_and_methods(self):
         client = Client()
         client.force_login(self.user)
-        for body, content_type in (
+        cases = (
             ("not-json", "application/json"),
             ("[]", "application/json"),
             ('{"avatar": "unicorn"}', "application/json"),
             ('{"challenge_scores": {"sample-challenge": 4}}', "application/json"),
+            (
+                '{"challenge_scores": {"sample-challenge": 1}, "total_score": 0}',
+                "application/json",
+            ),
             ('{"total_score": 100}', "application/json"),
             ('{"avatar": "spring"}', "text/plain"),
-        ):
+        )
+        for body, content_type in cases:
             with self.subTest(body=body, content_type=content_type):
                 response = client.post(self.url, data=body, content_type=content_type)
                 self.assertEqual(response.status_code, 400)
+
         self.assertEqual(client.put(self.url).status_code, 405)
 
-    def test_progress_fields_are_read_only(self):
+    def test_public_profile_hides_email_from_anonymous_and_signed_in_readers(self):
+        self.user.email = "ada@example.com"
+        self.user.save()
+        for reader in (None, self.other, self.user):
+            client = Client()
+            if reader is not None:
+                client.force_login(reader)
+            response = client.get(self.url)
+            self.assertEqual(response.status_code, 200)
+            self.assertNotIn("email", response.json())
+
+    def assert_progress_field_is_read_only(self, field, value):
         profile = self.user.profile
-        profile.scores, profile.total_score = {"sample": 2}, 2
-        profile.login_days = ["2026-10-10"]
+        profile.scores = {"sample": 2}
+        profile.total_score = 2
         profile.save()
-        client = self.csrf_client(self.user)
-        for field, value in (
-            ("challenge_scores", {"never-played": 3}),
-            ("total_score", 2),
-            ("login_days", ["2099-01-01"]),
-        ):
-            with self.subTest(field=field):
-                response = self.csrf_post(client, {"name": "Changed", field: value})
-                self.assertEqual(response.status_code, 400)
-                self.user.refresh_from_db()
-                profile.refresh_from_db()
-                self.assertEqual(
-                    (self.user.first_name, profile.scores, profile.total_score),
-                    ("", {"sample": 2}, 2),
-                )
-                self.assertEqual(profile.login_days, ["2026-10-10"])
-                self.assertFalse(profile.attempts.exists())
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        token = client.get("/api/users/auth/csrf/").json()["csrfToken"]
+        response = client.post(
+            self.url,
+            data={"name": "Changed", field: value},
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.user.refresh_from_db()
+        profile.refresh_from_db()
+        self.assertEqual(self.user.first_name, "")
+        self.assertEqual(profile.scores, {"sample": 2})
+        self.assertEqual(profile.total_score, 2)
+        self.assertFalse(profile.attempts.exists())
+        self.assertEqual(
+            client.get("/api/users/leaderboard/").json()["leaderboard"][0][
+                "total_score"
+            ],
+            2,
+        )
+
+    def test_owner_cannot_write_challenge_scores(self):
+        self.assert_progress_field_is_read_only("challenge_scores", {"never-played": 3})
+
+    def test_owner_cannot_write_total_score_even_when_it_matches(self):
+        self.assert_progress_field_is_read_only("total_score", 2)
+
+    def test_owner_cannot_write_login_history(self):
+        self.assert_progress_field_is_read_only("login_days", ["2099-01-01"])
+
+    def test_challenge_days_are_distinct_calendar_days_of_completed_attempts(self):
+        challenge = make_challenge()
+        completions = (
+            # 23:30 on Oct 15 in Toronto, which is already Oct 16 in UTC
+            (self.user, datetime(2026, 10, 16, 3, 30, tzinfo=timezone.utc)),
+            # Another attempt on the same Toronto day, so it appears only once
+            (self.user, datetime(2026, 10, 15, 14, 0, tzinfo=timezone.utc)),
+            (self.user, datetime(2026, 10, 17, 15, 0, tzinfo=timezone.utc)),
+            # Another user's attempt, which must not appear
+            (self.other, datetime(2026, 10, 18, 15, 0, tzinfo=timezone.utc)),
+        )
+        for index, (user, completed_at) in enumerate(completions):
+            ChallengeAttempt.objects.create(
+                submission_id=f"attempt-{index}",
+                profile=user.profile,
+                challenge=challenge,
+                score=1,
+                completed_at=completed_at,
+            )
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["challenge_days"], ["2026-10-15", "2026-10-17"]
+        )
