@@ -85,9 +85,6 @@ class InMemoryProfileRepository:
     def get_by_username(self, username):
         return self.profile if self.profile.username == username else None
 
-    def list_top(self, limit):
-        return [self.profile][:limit]
-
     def save(self, profile):
         self.profile = profile
         return profile

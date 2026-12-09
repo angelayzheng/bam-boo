@@ -71,13 +71,15 @@ from users.useCases.getCurrentUser.Interactor import GetCurrentUserInteractor
 from users.useCases.getLeaderboard.Interactor import GetLeaderboardInteractor
 from users.useCases.listAvatars.Interactor import ListAvatarsInteractor
 from users.useCases.listGroups.Interactor import ListGroupsInteractor
-from users.useCases.ports import CurrentAccountGateway, LeaderboardRepository
 from tone.useCases.ports import ToneVectorRepository
-from users.useCases.ports import ProfileRepository
 from users.useCases.ports import (
+    AuthenticationGateway,
+    CurrentAccountGateway,
     EmailValidator,
     GroupRepository,
+    LeaderboardRepository,
     ProfileDetailsRepository,
+    ProfileRepository,
     TeamRepository,
 )
 from users.adapters.viewProfile.Controller import ViewProfileController
@@ -92,7 +94,6 @@ from users.adapters.logOut.Controller import LogOutController
 from users.adapters.logOut.Presenter import LogOutPresenter
 from users.useCases.viewProfile.Interactor import ViewProfileInteractor
 from users.useCases.updateProfile.Interactor import UpdateProfileInteractor
-from users.useCases.ports import AuthenticationGateway
 from users.useCases.signUp.Interactor import SignUpInteractor
 from users.useCases.logIn.Interactor import LogInInteractor
 from users.useCases.logOut.Interactor import LogOutInteractor
