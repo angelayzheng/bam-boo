@@ -45,7 +45,6 @@ backend/
   media/challenges/          Published challenge media (local, not committed)
   db.sqlite3                 Local database (not committed)
   manage.py  requirements.txt  pyproject.toml (Black config)
-data/sample-scenario.json    Legacy prototype fixture, no longer used
 docs/
   API_ENDPOINTS.md           Backend API reference
   ARCHITECTURE.md            This document
@@ -150,25 +149,26 @@ Routing uses browser history. The `/challenges` and `/leaderboard` routes also a
 
 `app.tsx` does the following on load:
 
-- **Data:** Loads the challenge summaries through `pages/useChallengeSummariesFlow.ts` and restores the session through `/api/users/auth/me/`. It also builds the avatar catalog once through `useAvatarCatalog` and loads the streak once through `useStreak`.
-- **Streak:** Passes the streak to the full header on the home, challenges, leaderboard and profile pages, and reloads it whenever saved progress changes. The challenge and results pages use a compact header that doesn't show the streak.
-- **Failures:** If loading summaries or the account fails, the app shows a small inline notice with a retry button (summary retry calls the hook's `retry`). There's no static-scenario fallback. With no summaries, the home page shows the current month with disabled day cells, an empty leaderboard and an empty recording card.
+- **Data:** Loads the challenge summaries through `pages/useChallengeSummariesFlow.ts` and restores the session through `pages/useSessionFlow.ts`, which calls `/api/users/auth/me/`. It also builds the avatar catalog once through `useAvatarCatalog` and loads the streak once through `useStreak`.
+- **Streak:** `useStreak` runs the `loadStreak` use case (`home/useCases/loadStreak/`) and passes the result to the full header on the home, challenges, leaderboard and profile pages. It reloads whenever the signed-in user or their saved progress changes, cancels stale requests, and falls back to a streak of 0 if loading fails. The challenge and results pages use a compact header that doesn't show the streak.
+- **Failures:** If loading summaries or the account fails, the app shows a small inline notice (`components/connectionNotice.tsx`) with a retry button (summary retry calls the hook's `retry`). There's no static-scenario fallback. With no summaries, the home page shows the current month with disabled day cells, an empty leaderboard and an empty recording card.
 - **Today's challenge:** `useChallengeSummariesFlow` loads summaries through the `loadChallengeSummaries` gateway and hands selection to `LoadTodayChallengeInteractor` (`home/useCases/loadTodayChallenge/`), using a small inline output boundary that returns the raw `ChallengeSummary` instead of the home page's view model. Through `entities/dailyChallenge.ts`, it currently selects `forgot-password-x3` when it exists (otherwise the first challenge). This is intentional until there are enough challenges to match the real day.
 
 ### Home (`home/`)
 
-`useHomeFlow` wires together `loadTodayChallenge` (the same interactor the app shell uses), `browseChallenges` and the shared `useLeaderboardFlow`.
+`useHomeFlow` wires together `loadTodayChallenge` (the same interactor the app shell uses), `browseChallenges` and the shared `useLeaderboardFlow`. It receives the streak from `App` as an argument instead of loading progress a second time.
 
 - **Calendar data:** `browseChallenges` fetches one month from `GET /api/calendar/` through `HomeChallengeGateway` (`home/dataAccessInterface/challengeApi.ts`) and returns one `CalendarEntry` per day (`entities/calendarEntry.ts`). The status and stars on each entry are decided by the server; the frontend only displays them. Months outside 1–12 are rejected before calling the gateway, and a cancelled request presents nothing.
 - **Grid layout:** `homeViewModel.ts` builds the Sunday-first grid from the month itself and places each entry by its date, so a short or unsorted response can't put a day in the wrong cell.
 - **Clickable days:** A day can be clicked when the server status is `available`, `missed` or `completed` (`isPlayableStatus`). Clicking it opens `/challenges/<slug>`, so learners can play today's challenge, catch up on a missed one or replay one. `upcoming` and empty days are disabled.
 - **"Today":** This is `calendarToday()` in `CALENDAR_TIME_ZONE` (America/Toronto), the same time zone the backend uses. The displayed month is derived, not stored: `resolveCalendarMonth` uses the month last chosen with ‹ › (stepped by `shiftMonth`) and otherwise follows `homeReferenceDate`, which returns `calendarToday()`. The Today's Challenge card's date label also uses `calendarToday()`, not the challenge's `challenge_date`.
-- **Streak:** The streak counts consecutive days with at least one completed challenge (`challenge_days`). Logging in without playing doesn't extend it.
+- **Streak:** `entities/challengeStreak.ts` counts consecutive days with at least one completed challenge (`challenge_days`). Logging in without playing doesn't extend it, and profiles don't store login days.
 - **Components:** `home/components/` contains `calendarGrid`, `dailyChallengeCard`, `homeDashboard`, `leaderboardCard`, `stars` and `weekdayStrip`. `weekdayStrip` shows a bamboo stalk circle for each weekday, one stalk per challenge done that day (up to 5). Its data is currently hard-coded in a `WEEK` array.
 
 ### Challenge (`challenge/`)
 
-- **Server-owned state:** The `ChallengeSession` entity wraps the latest server `AttemptSnapshot` plus local drafts and pending and error state. The frontend has no conversation tree, answer matching, timing or star logic.
+- **Server-owned state:** The `ChallengeSession` entity wraps the latest server `AttemptSnapshot` plus local drafts (`tone` and `nextAction`). The frontend has no conversation tree, answer matching, timing or star logic.
+- **Pending and error state:** Held by the use-case interactors, not the entity. Every output update carries the current pending and error flags, which are cleared when a request finishes or is cancelled, and the challenge view model maps them for display. Interactors also ignore duplicate submissions while a request is in flight. Selecting a choice clears the previous choice error; tone and action errors stay visible until the next submission.
 - **Use cases:**
   - `startChallenge`: resumes the attempt ID stored per slug in session storage, or starts a new server run. A stored attempt that is still at the tone stage with no recorded tone time is discarded and replaced, so the timer restarts.
   - `submitTone`: sends the tone answer and applies the returned snapshot.
@@ -253,6 +253,8 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
 
 **`play/`**
 - **`ManageChallengeRun`:** Starts runs, reads snapshots, grades tone and action answers, moves through choices, and completes runs. Its ports are `ChallengeRepository`, `RunRepository`, `AttemptRepository`, `ProfileRepository`, `ToneMatcher`, `AudioDuration` and `UnitOfWork`. On completion, it locks and rechecks the run, then saves the run state, the attempt and the profile best score in one transaction.
+  - **Controller validation:** `play/adapters/manageChallengeRun/Controller.py` checks the request body first and builds typed input data (`SubmitToneInputData`, `ChooseResponseInputData`, `SubmitActionInputData`). Non-object bodies, unexpected or malformed fields, missing or non-string answers, choice IDs that aren't one to four ASCII digits, non-empty start and continue bodies, and tone or action answers over 200 characters return 400. Because this runs before the run lookup, a malformed body returns 400 even for a missing run, another user's run or a run at the wrong stage.
+  - **Interactor rules:** The interactor only enforces ownership, stage order, available choices, tone matching and completion scoring. A challenge with no conversation tree reports `CHALLENGE_UNAVAILABLE`.
 - **`RecordChallengeAttempt`:** Backs the guest-claim endpoint. It works out the attempt from the completed `ChallengeRun` and never trusts metrics sent by the client.
 - **Entities:** `Attempt`, `Run`, `StarRules` and `AnswerMatching`.
 
@@ -260,7 +262,7 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
 - **Use cases:** `GetCurrentUser`, `ListAvatars`, `ViewProfile`, `UpdateProfile`, `SignUp`, `LogIn` and `LogOut`. Request-bound adapters (`DjangoSessionAccountGateway`, `DjangoAuthenticationGateway` and the CSRF supplier) mean the shared container never holds session identity.
 - **`users/adapters/views.py`:** Holds the endpoints. `users/views.py` is kept as a compatibility export.
 - **Profile updates:** Changes come through as a typed `ProfileChanges` object (`name`, `team`, `avatar`, `email`). `UpdateProfile` checks ownership, validates the email through a port and resolves a unique team slug. It then saves the account and profile in one unit of work under a lock.
-- **Validation:** Score and login-day rules live on the domain `Profile`. Django model validators wrap the same pure validators.
+- **Validation:** Score rules live on the domain `Profile`. Django model validators wrap the same pure validators.
 - **Avatar IDs:** Defined once in the framework-free catalog (`domain/avatar.py`). IDs are permanent, so adding one needs no migration.
 - **Command:** `seed_local_superuser`.
 
@@ -284,7 +286,7 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
 
 ### Backend tests
 
-Run `python manage.py test` from `backend/`. Tests need `ffprobe` (FFmpeg), because package validation probes MP3 audio. `BrowseChallenges` is tested with fake boundaries and a fixed clock, and the calendar endpoint is covered through Django's test client.
+Run `python manage.py test` from `backend/`. `play/testChallengeRunController.py` covers payload validation and typed input construction with a fake interactor and presenter, and `play/testManageChallengeRun.py` covers the run workflow with in-memory ports. Tests need `ffprobe` (FFmpeg), because package validation probes MP3 audio. `BrowseChallenges` is tested with fake boundaries and a fixed clock, and the calendar endpoint is covered through Django's test client.
 
 ### Routes
 
@@ -346,8 +348,7 @@ The full request and response reference is in [API_ENDPOINTS.md](API_ENDPOINTS.m
 - **CSRF on POSTs:** Every authentication POST and score claim needs the CSRF cookie plus an `X-CSRFToken` header. Successful signup or login rotates the token, so clients must replace it with the returned `csrfToken`. CSRF and origin failures return Django's standard 403, which may be HTML.
 - **No caching:** Auth and score responses disable caching. Account responses never include passwords or permissions.
 - **Signup groups:** `UserProfile.group` is an optional foreign key to `auth.Group`, used to group users. It isn't the same as `User.groups` and doesn't grant any permissions. Deleting a group sets the link to null. The group isn't shown anywhere in the frontend.
-- **Public profiles:** These never include email. Only the owner sees it, through `/me/`. `challenge_scores`, `total_score`, `login_days` and `challenge_days` are read-only and rejected if sent.
-- **Login days:** Logging in doesn't currently record anything in `login_days`.
+- **Public profiles:** These never include email. Only the owner sees it, through `/me/`. `challenge_scores`, `total_score` and `challenge_days` are read-only and rejected if sent.
 - **Local admin:** `seed_local_superuser` creates `admin` / `admin@example.test` with a password you're prompted for. It requires `DEBUG=True` and never overwrites an existing superuser. In deployed environments, use `createsuperuser` instead.
 
 ## Data and persistence
