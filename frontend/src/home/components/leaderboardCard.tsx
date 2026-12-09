@@ -14,7 +14,7 @@ function LeaderboardRow({
     >
       <span className="flex min-w-0 flex-1 items-center gap-2">
         <span
-          className={`z-10 -mr-4 min-w-[2ch] shrink-0 text-right text-4xl leading-none font-bold tabular-nums [-webkit-text-stroke:4px_var(--row-color)] [paint-order:stroke_fill] ${isYou ? 'text-orange' : 'text-green-dark'}`}
+          className={`z-10 -mr-4 min-w-[2ch] shrink-0 text-right text-4xl leading-none font-bold tabular-nums [-webkit-text-stroke:4px_var(--row-color)] [paint-order:stroke_fill] ${isYou ? 'text-orange-dark' : 'text-green-dark'}`}
         >
           {rank}
         </span>
