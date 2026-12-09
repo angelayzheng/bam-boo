@@ -1,0 +1,169 @@
+import gzip
+import sys
+import tempfile
+from array import array
+from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
+
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase
+
+from tone.management.commands.load_vectors import Command
+from tone.models import ToneVector
+
+SAMPLE_VECTORS = (
+    ("cat", ["0.1", "-0.2"]),
+    ("dog", ["0.3", "0.4"]),
+    ("bird", ["-0.5", "0.6"]),
+)
+
+
+def _write_vectors_gz(path, vectors=SAMPLE_VECTORS, *, dimension=2, header_count=None):
+    count = header_count if header_count is not None else len(vectors)
+    with gzip.open(path, "wt", encoding="utf-8") as fh:
+        fh.write(f"{count} {dimension}\n")
+        for word, values in vectors:
+            fh.write(f"{word} {' '.join(values)}\n")
+
+
+def _decode(blob):
+    values = array("f")
+    values.frombytes(bytes(blob))
+    if sys.byteorder != "little":
+        values.byteswap()
+    return values
+
+
+class LoadVectorsCommandTests(TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmpdir.cleanup)
+        self.data_file = Path(self.tmpdir.name) / "vectors.txt.gz"
+
+    def _load(self, **kwargs):
+        out = StringIO()
+        err = StringIO()
+        kwargs.setdefault("file", str(self.data_file))
+        call_command("load_vectors", stdout=out, stderr=err, **kwargs)
+        return out.getvalue(), err.getvalue()
+
+    def test_loads_vectors_and_is_idempotent(self):
+        _write_vectors_gz(self.data_file)
+        out, _ = self._load()
+        self.assertEqual(ToneVector.objects.count(), 3)
+        for word, values in SAMPLE_VECTORS:
+            restored = _decode(ToneVector.objects.get(word=word).vector)
+            for index, value in enumerate(values):
+                self.assertAlmostEqual(restored[index], float(value), places=5)
+        self._load()
+        self.assertEqual(ToneVector.objects.count(), 3)
+
+    def test_clear_removes_existing_rows_before_load(self):
+        ToneVector.objects.create(word="old", vector=b"\x00")
+        _write_vectors_gz(self.data_file)
+        out, _ = self._load(clear=True)
+        self.assertIn("Cleared 1 existing rows", out)
+        self.assertEqual(ToneVector.objects.count(), 3)
+        self.assertFalse(ToneVector.objects.filter(word="old").exists())
+
+    @patch("tone.management.commands.load_vectors.BATCH_SIZE", 1)
+    def test_loads_across_batches_and_upserts_duplicate_words(self):
+        _write_vectors_gz(
+            self.data_file,
+            vectors=(
+                ("cat", ["0.1", "-0.2"]),
+                ("dog", ["0.3", "0.4"]),
+                ("cat", ["9.0", "9.0"]),
+            ),
+        )
+        self._load()
+        self.assertEqual(ToneVector.objects.count(), 2)
+        self.assertEqual(
+            list(_decode(ToneVector.objects.get(word="cat").vector)), [9.0, 9.0]
+        )
+
+    def test_corrupt_inputs_raise_and_clear_rolls_back(self):
+        ToneVector.objects.create(word="old", vector=b"\x00")
+        cases = (
+            (b"not a gzip file", True, OSError, None),
+            (b"bad header line\n", True, CommandError, "invalid header"),
+            (b"1 3\nword 0.1 0.2\n", True, CommandError, "Invalid vector on line"),
+            (b"1 2\nword not-a-number 0.2\n", True, ValueError, "could not convert"),
+        )
+        for content, clear, error, message in cases:
+            with self.subTest(content=content):
+                if error is OSError:
+                    self.data_file.write_bytes(content)
+                else:
+                    with gzip.open(self.data_file, "wt", encoding="utf-8") as fh:
+                        fh.write(content.decode())
+                if message is None:
+                    with self.assertRaises(error):
+                        self._load(clear=clear)
+                else:
+                    with self.assertRaisesMessage(error, message):
+                        self._load(clear=clear)
+                self.assertTrue(ToneVector.objects.filter(word="old").exists())
+
+    def test_setup_downloads_a_missing_file_automatically(self):
+        missing = Path(self.tmpdir.name) / "missing.gz"
+        with patch("tone.management.commands.load_vectors.urlretrieve") as retrieve:
+            retrieve.side_effect = lambda url, dest: _write_vectors_gz(Path(dest))
+            out, _ = self._load(file=str(missing))
+        retrieve.assert_called_once()
+        self.assertTrue(missing.is_file())
+        self.assertIn("Download complete", out)
+        self.assertEqual(ToneVector.objects.count(), 3)
+
+    def test_failed_download_removes_partial_file(self):
+        missing = Path(self.tmpdir.name) / "missing.gz"
+        partial = missing.with_name(missing.name + ".part")
+
+        def failed_download(url, destination):
+            Path(destination).write_bytes(b"incomplete download")
+            raise OSError("download failed")
+
+        with patch(
+            "tone.management.commands.load_vectors.urlretrieve",
+            side_effect=failed_download,
+        ):
+            with self.assertRaisesMessage(OSError, "download failed"):
+                self._load(file=str(missing))
+
+        self.assertFalse(missing.exists())
+        self.assertFalse(partial.exists())
+        self.assertEqual(ToneVector.objects.count(), 0)
+
+    def test_missing_file_raises_command_error(self):
+        with self.assertRaisesMessage(
+            CommandError, f"Numberbatch file does not exist: {self.data_file}"
+        ):
+            Command()._load_vectors(self.data_file, clear=False)
+
+    def test_header_count_mismatch_warns(self):
+        _write_vectors_gz(self.data_file, header_count=999)
+
+        _, err = self._load()
+
+        self.assertIn("Header declares 999", err)
+        self.assertIn("read 3", err)
+
+    def test_skips_loading_when_vectors_already_exist(self):
+        _write_vectors_gz(self.data_file)
+        self._load()
+        original = _decode(ToneVector.objects.get(word="cat").vector)
+        _write_vectors_gz(
+            self.data_file,
+            vectors=[
+                ("cat", ["9.0", "-9.0"]),
+                ("dog", ["0.3", "0.4"]),
+                ("bird", ["-0.5", "0.6"]),
+            ],
+        )
+        out, _ = self._load()
+        self.assertEqual(ToneVector.objects.count(), 3)
+        new = _decode(ToneVector.objects.get(word="cat").vector)
+        self.assertIn("Vectors already loaded; skipping.", out)
+        self.assertAlmostEqual(new[0], original[0], places=5)

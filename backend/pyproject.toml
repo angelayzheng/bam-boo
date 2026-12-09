@@ -5,3 +5,17 @@ include = '\.pyi?$'
 exclude = '''
 /(\.git|\.venv|venv|migrations)/
 '''
+
+[tool.coverage.run]
+source = ["challenges", "play", "tone", "users"]
+branch = true
+omit = [
+    "*/migrations/*",
+    "*/__pycache__/*",
+    "*/test*.py",
+    "*/tests.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
