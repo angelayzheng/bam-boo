@@ -4,28 +4,36 @@
 
 Install Git, Node.js 24 with npm, Python 3.14 or newer, and FFmpeg. Run all commands from the repository root unless noted otherwise.
 
-**On Windows, use WSL.** Install every tool inside WSL, and use WSL Bash for setup, development and commits. Keep a single Python environment at `backend/.venv`.
+**On Windows, WSL is recommended.** WSL lets you use the same Bash commands as Linux and matches the Linux environment used by CI. Native Windows development uses the PowerShell commands below. Install Git, Node.js, Python, and FFmpeg in the environment where you’ll run the app. Use a separate checkout for each environment so the Python virtual environment and npm dependencies stay platform-specific.
 
 ### FFmpeg
 
-FFmpeg is a system package, separate from `backend/requirements.txt`. It's needed to:
+The FFmpeg package provides two tools for challenge audio.
 
-- Run the audio normalizer.
-- Import challenges. `ffprobe` checks that every MP3 is playable before publishing.
-- Start a run or grade its first tone answer. The timing star is based on how long the opening dialogue is.
-
-Viewing saved runs and later stages don't touch audio.
+- **Playing challenges locally.** The backend uses `ffprobe` to verify that MP3s are playable when importing challenges and to measure the opening recording for the timing star.
+- **Authoring new challenges.** The audio normalization script uses `ffmpeg` to set recordings to a consistent loudness. See the [challenge authoring guide](CHALLENGES.md).
 
 ```bash
-brew install ffmpeg                          # macOS
-sudo apt update && sudo apt install ffmpeg   # Debian/Ubuntu/WSL
-ffmpeg -version && ffprobe -version          # confirm
+brew install ffmpeg                         # macOS
+sudo apt update && sudo apt install ffmpeg  # Debian/Ubuntu/WSL
+ffmpeg -version && ffprobe -version         # confirm
 ```
+
+**Windows PowerShell (x64, with WinGet)**
+
+```powershell
+winget install --id Gyan.FFmpeg --exact
+```
+
+Open a new PowerShell window and run `ffmpeg -version` and `ffprobe -version` to verify both tools are on your PATH. [WinGet package manifest](https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/Gyan/FFmpeg)
 
 ## First-time setup
 
+**Bash (macOS, Linux, WSL)**
+
 ```bash
-git clone <repository-url> && cd bam-boo
+git clone "<repository-url>" bam-boo
+cd bam-boo
 
 # Frontend dependencies (includes Tailwind)
 (cd frontend && npm ci)
@@ -38,9 +46,11 @@ backend/.venv/bin/python backend/manage.py migrate
 # Local admin account (prompts for a password)
 backend/.venv/bin/python backend/manage.py seed_local_superuser
 
-# Challenges: the demo, every authored package, then the "coming soon" backlog
+# Playable challenges (requires ffprobe)
 backend/.venv/bin/python backend/manage.py seed_kale_demo
 backend/.venv/bin/python backend/manage.py import_challenges
+
+# Catalog placeholders
 backend/.venv/bin/python backend/manage.py seed_challenge_titles
 
 # Word vectors for tone scoring (large download, takes a few minutes)
@@ -49,6 +59,42 @@ backend/.venv/bin/python backend/manage.py load_vectors
 # Pre-commit checks (once per clone)
 git config --local core.hooksPath .githooks
 ```
+
+**Windows PowerShell**
+
+```powershell
+git clone "<repository-url>" bam-boo
+Set-Location bam-boo
+
+# Frontend dependencies (includes Tailwind)
+Push-Location frontend
+npm.cmd ci
+Pop-Location
+
+# Backend environment and database
+py -3.14 -m venv backend/.venv
+./backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
+./backend/.venv/Scripts/python.exe backend/manage.py migrate
+
+# Local admin account (prompts for a password)
+./backend/.venv/Scripts/python.exe backend/manage.py seed_local_superuser
+
+# Playable challenges (requires ffprobe)
+./backend/.venv/Scripts/python.exe backend/manage.py seed_kale_demo
+./backend/.venv/Scripts/python.exe backend/manage.py import_challenges
+
+# Catalog placeholders
+./backend/.venv/Scripts/python.exe backend/manage.py seed_challenge_titles
+
+# Word vectors for tone scoring (large download, takes a few minutes)
+./backend/.venv/Scripts/python.exe backend/manage.py load_vectors
+
+# Pre-commit checks (with Git for Windows)
+$env:BACKEND_PYTHON = (Resolve-Path ./backend/.venv/Scripts/python.exe).Path
+git config --local core.hooksPath .githooks
+```
+
+For future PowerShell sessions, set `BACKEND_PYTHON` again before committing so the Bash hook uses your Windows virtual environment.
 
 The virtual environment, SQLite database and build output stay local and aren't committed.
 
@@ -72,9 +118,22 @@ The virtual environment, SQLite database and build output stay local and aren't 
 
 ## Run the app
 
+**Bash**
+
 ```bash
 backend/.venv/bin/python backend/manage.py runserver   # terminal 1: Django on http://127.0.0.1:8000
-cd frontend && npm run dev                              # terminal 2: Vite on http://localhost:5173
+cd frontend && npm run dev                             # terminal 2: Vite on http://localhost:5173
+```
+
+**Windows PowerShell** (run each block from the repository root in its own terminal)
+
+```powershell
+./backend/.venv/Scripts/python.exe backend/manage.py runserver
+```
+
+```powershell
+Set-Location frontend
+npm.cmd run dev
 ```
 
 Open http://localhost:5173. If the backend seems down, check http://127.0.0.1:8000/api/health/.
@@ -85,18 +144,45 @@ Open http://localhost:5173. If the backend seems down, check http://127.0.0.1:80
 bash .githooks/pre-commit   # both test suites, Django and migration checks, Black, Prettier, lint, production build
 ```
 
-To fix formatting:
+From PowerShell, run the same checks directly.
+
+```powershell
+Push-Location frontend
+npm.cmd test
+npm.cmd run lint
+npm.cmd run lint:js
+npm.cmd run build
+Pop-Location
+
+./backend/.venv/Scripts/python.exe backend/manage.py check
+./backend/.venv/Scripts/python.exe -m black --check backend
+./backend/.venv/Scripts/python.exe backend/manage.py makemigrations --check --dry-run
+./backend/.venv/Scripts/python.exe backend/manage.py test --noinput
+```
+
+To fix formatting in Bash:
 
 ```bash
 backend/.venv/bin/python -m black backend
 (cd frontend && npm run format)
 ```
 
+To fix formatting in PowerShell:
+
+```powershell
+./backend/.venv/Scripts/python.exe -m black backend
+Push-Location frontend
+npm.cmd run format
+Pop-Location
+```
+
 ## Updating an existing clone
 
-After pulling model changes, run `backend/.venv/bin/python backend/manage.py migrate` before you restart Django. For example, the timing-star migration backfills a saved outcome for existing runs. It doesn't read any audio or change any scores.
+After pulling model changes, run `backend/.venv/bin/python backend/manage.py migrate` in Bash or `./backend/.venv/Scripts/python.exe backend/manage.py migrate` in PowerShell before restarting Django. For example, the timing-star migration backfills a saved outcome for existing runs. It doesn't read any audio or change any scores.
 
 ## Admin and database
+
+For the management commands below, use `./backend/.venv/Scripts/python.exe` in PowerShell wherever a Bash example uses `backend/.venv/bin/python`.
 
 - **Database file:** `backend/db.sqlite3`.
 - **Django admin:** At http://127.0.0.1:8000/admin/, with Django running. To add your own superuser, run `backend/.venv/bin/python backend/manage.py createsuperuser`.
@@ -113,26 +199,47 @@ rm -f backend/db.sqlite3 backend/db.sqlite3-journal backend/db.sqlite3-wal backe
 
 backend/.venv/bin/python backend/manage.py migrate
 backend/.venv/bin/python backend/manage.py seed_local_superuser
+# Playable challenges (requires ffprobe)
 backend/.venv/bin/python backend/manage.py seed_kale_demo
 backend/.venv/bin/python backend/manage.py import_challenges
 backend/.venv/bin/python backend/manage.py seed_challenge_titles
 backend/.venv/bin/python backend/manage.py load_vectors
 ```
 
+**Windows PowerShell**
+
+```powershell
+$databaseFiles = @(
+    'backend/db.sqlite3', 'backend/db.sqlite3-journal',
+    'backend/db.sqlite3-wal', 'backend/db.sqlite3-shm'
+)
+foreach ($file in $databaseFiles) {
+    if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -ErrorAction Stop }
+}
+
+./backend/.venv/Scripts/python.exe backend/manage.py migrate
+./backend/.venv/Scripts/python.exe backend/manage.py seed_local_superuser
+# Playable challenges (requires ffprobe)
+./backend/.venv/Scripts/python.exe backend/manage.py seed_kale_demo
+./backend/.venv/Scripts/python.exe backend/manage.py import_challenges
+./backend/.venv/Scripts/python.exe backend/manage.py seed_challenge_titles
+./backend/.venv/Scripts/python.exe backend/manage.py load_vectors
+```
+
 - **Admin password:** Choose a new one when `seed_local_superuser` prompts you.
-- **What survives:** Challenge media and source packages stay on disk. Imports still need FFmpeg; reimport any extra challenges you need.
+- **What survives:** Challenge media and source packages stay on disk. Reimport any extra playable challenges you need.
 - **Vectors:** Reloading reuses the downloaded vector file if it's still there, and downloads a fresh copy if not.
 - **Afterwards:** Recreate any groups or extra accounts, restart Django (see [Run the app](#run-the-app)), and sign in again.
 
 ## Editor
 
-For VS Code on Windows, run `code .` from WSL. Then select `backend/.venv/bin/python` as the interpreter and install the recommended extensions. Format-on-save is already configured.
+Open VS Code from your development terminal with `code .`. Select `backend/.venv/bin/python` in WSL, Linux, or macOS, or `backend/.venv/Scripts/python.exe` on native Windows. Install the recommended extensions. Format-on-save is already configured.
 
-Activating the environment (`source backend/.venv/bin/activate`) is optional, because the commands above call the interpreter directly. The hook uses `backend/.venv/bin/python` too; set `BACKEND_PYTHON` to an absolute path only if you need a different one.
+Activation is optional because the commands call the virtual environment’s Python directly.
 
 ## Troubleshooting
 
 - **Changes don't appear in the browser:** Restart Vite and refresh. If backend changes don't show up, restart Django. Vite polls for file changes, so edits in mounted Windows folders are picked up.
 - **Python can't create the environment:** Install the venv package for your Python version. Or, with uv, run `uv venv --python python3 --seed backend/.venv` and then install the requirements.
-- **Switching from Windows Python:** Recreate `backend/.venv` inside WSL. A Windows environment won't work there.
-- **Missing frontend tools:** From WSL, run `cd frontend && npm ci --include=dev --bin-links=true`. This also replaces packages installed by Windows npm.
+- **Switching between native Windows and WSL:** Create the virtual environment and install npm dependencies in the checkout for your target platform.
+- **Missing frontend tools:** In `frontend/`, run `npm ci --include=dev --bin-links=true` in Bash or `npm.cmd ci --include=dev --bin-links=true` in PowerShell.

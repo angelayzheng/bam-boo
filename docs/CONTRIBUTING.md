@@ -65,7 +65,7 @@ Prefer one logical change per commit. Keep commits small enough to review and av
 
 ## Pre-commit checks
 
-Enable the shared hook once per clone with `git config --local core.hooksPath .githooks`. Before every commit, `.githooks/pre-commit` runs the same frontend tests, formatting, lint, build, Django checks, Black formatting, migration checks, and backend tests as CI. A failed command blocks the commit. Checks cover the entire working tree, including unstaged changes. Install both projects' dependencies first; see [SETUP.md](SETUP.md#enable-pre-commit-checks). To run the hook manually, use `bash .githooks/pre-commit` from the repository root.
+Enable the shared hook once per clone with `git config --local core.hooksPath .githooks`. Before every commit, `.githooks/pre-commit` runs the same frontend tests, formatting, lint, build, Django checks, Black formatting, migration checks, and backend tests as CI. A failed command blocks the commit. Checks cover the entire working tree, including unstaged changes. Install both projects' dependencies first; see [first-time setup](SETUP.md#first-time-setup). To run the hook manually, use `bash .githooks/pre-commit` from the repository root. For native Windows, see the [PowerShell checks](SETUP.md#check-your-changes).
 
 ## Before opening a pull request
 
