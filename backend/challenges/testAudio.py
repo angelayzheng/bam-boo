@@ -5,7 +5,7 @@ from unittest.mock import patch
 from django.test import SimpleTestCase
 
 from .adapters.audio import AudioValidationError, probe_audio
-from .testSupport import VALID_MP3_PATH
+from testsupport.challenges import VALID_MP3_PATH
 
 
 class AudioProbeTests(SimpleTestCase):

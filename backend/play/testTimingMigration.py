@@ -2,7 +2,7 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
 
-from challenges.testSupport import make_challenge
+from testsupport.challenges import make_challenge
 
 
 class TimingOutcomeMigrationTests(TransactionTestCase):

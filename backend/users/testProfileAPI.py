@@ -5,7 +5,7 @@ from django.contrib.auth.models import Group, User
 from django.test import Client, TestCase
 
 from users.models import ChallengeAttempt, UserProfile
-from challenges.testSupport import make_challenge
+from testsupport.challenges import make_challenge
 
 from datetime import datetime, timezone
 
@@ -287,8 +287,8 @@ class UserByUsernameApiTests(TestCase):
     def test_owner_cannot_write_total_score_even_when_it_matches(self):
         self.assert_progress_field_is_read_only("total_score", 2)
 
-    def test_owner_cannot_write_login_history(self):
-        self.assert_progress_field_is_read_only("login_days", ["2099-01-01"])
+    def test_owner_cannot_write_challenge_days(self):
+        self.assert_progress_field_is_read_only("challenge_days", ["2099-01-01"])
 
     def test_challenge_days_are_distinct_calendar_days_of_completed_attempts(self):
         challenge = make_challenge()
@@ -320,6 +320,40 @@ class UserByUsernameApiTests(TestCase):
             response.json()["challenge_day_counts"],
             {"2026-10-15": 2, "2026-10-17": 1},
         )
+
+
+class UserProfileByIdApiTests(TestCase):
+    def test_profile_endpoint_returns_progress_schema(self):
+        user = User.objects.create_user(username="ada", password="s3cure-pass")
+        profile = user.profile
+        profile.scores = {"forgot-password-x3": 3}
+        profile.total_score = 3
+        profile.save()
+
+        response = self.client.get(f"/api/users/{user.id}/profile/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "user_id": user.id,
+                "username": "ada",
+                "avatar": "summer",
+                "total_score": 3,
+                "completed_challenges": 1,
+                "scores": {"forgot-password-x3": 3},
+            },
+        )
+
+    def test_profile_endpoint_hides_private_fields(self):
+        user = User.objects.create_user(
+            username="ada", email="ada@example.com", password="s3cure-pass"
+        )
+
+        payload = self.client.get(f"/api/users/{user.id}/profile/").json()
+
+        self.assertNotIn("email", payload)
+        self.assertNotIn("password", payload)
 
 
 class LeaderboardApiTests(TestCase):

@@ -2,11 +2,8 @@ from dataclasses import dataclass
 
 from django.test import SimpleTestCase
 
-from challenges.adapters.validateChallenges.Controller import (
-    ValidateChallengesController,
-)
-from challenges.adapters.validateChallenges.Presenter import (
-    ValidateChallengesPresenter,
+from challenges.useCases.validateChallenges.InputData import (
+    ValidateChallengesInputData,
 )
 from challenges.useCases.validateChallenges.Interactor import (
     ValidateChallengesInteractor,
@@ -39,93 +36,76 @@ class FakeValidationGateway:
         return self.challenge_errors_result
 
 
+class RecordingOutput:
+    def __init__(self):
+        self.successes = []
+        self.failures = []
+
+    def prepare_success_view(self, output_data):
+        self.successes.append(output_data)
+
+    def prepare_fail_view(self, failure):
+        self.failures.append(failure)
+
+
 class ValidateChallengesInteractorTests(SimpleTestCase):
-    def _run(self, *, validation):
-        presenter = ValidateChallengesPresenter()
+    def _run(self, validation):
+        output = RecordingOutput()
         interactor = ValidateChallengesInteractor(
-            validation=validation,
-            presenter=presenter,
+            validation=validation, presenter=output
         )
-        ValidateChallengesController(interactor).execute()
-        return presenter.view_model
+        interactor.execute(ValidateChallengesInputData())
+        return output
 
-    def test_reports_success_when_all_checks_pass(self):
-        validation = FakeValidationGateway()
-
-        view_model = self._run(validation=validation)
-
-        self.assertTrue(view_model.success)
-        self.assertEqual(view_model.message, "OK")
-        self.assertEqual(view_model.errors, ())
-        self.assertEqual(validation.challenge_calls, 1)
-
-    def test_reports_database_errors_and_skips_challenge_checks(self):
-        validation = FakeValidationGateway(
-            database_errors_result=("Unapplied migrations: tone.0002.",)
-        )
-
-        view_model = self._run(validation=validation)
-
-        self.assertFalse(view_model.success)
-        self.assertEqual(view_model.message, "Challenge validation failed.")
-        self.assertEqual(view_model.errors, ("Unapplied migrations: tone.0002.",))
-        self.assertEqual(validation.challenge_calls, 0)
-
-    def test_reports_database_and_environment_errors_together(self):
-        validation = FakeValidationGateway(
-            database_errors_result=("SQLite integrity_check failed",),
-            environment_errors_result=("MEDIA_ROOT is missing",),
-        )
-
-        view_model = self._run(validation=validation)
-
-        self.assertFalse(view_model.success)
-        self.assertEqual(view_model.message, "Challenge validation failed.")
-        self.assertEqual(
-            view_model.errors,
-            ("SQLite integrity_check failed", "MEDIA_ROOT is missing"),
-        )
-        self.assertEqual(validation.challenge_calls, 0)
-
-    def test_reports_challenge_validation_errors(self):
-        validation = FakeValidationGateway(
-            challenge_errors_result=("greeting: media file is missing.",)
-        )
-
-        view_model = self._run(validation=validation)
-
-        self.assertFalse(view_model.success)
-        self.assertEqual(view_model.message, "Challenge validation failed.")
-        self.assertEqual(view_model.errors, ("greeting: media file is missing.",))
-        self.assertEqual(validation.challenge_calls, 1)
-
-    def test_reports_validation_errors_and_skips_challenge_checks(self):
-        validation = FakeValidationGateway(
-            environment_errors_result=("MEDIA_ROOT is missing",)
-        )
-
-        view_model = self._run(validation=validation)
-
-        self.assertFalse(view_model.success)
-        self.assertEqual(view_model.message, "Challenge validation failed.")
-        self.assertEqual(view_model.errors, ("MEDIA_ROOT is missing",))
-        self.assertEqual(validation.challenge_calls, 0)
-
-    def test_reports_gateway_failure(self):
-        validation = FakeValidationGateway(error=RuntimeError("boom"))
-
-        view_model = self._run(validation=validation)
-
-        self.assertFalse(view_model.success)
-        self.assertEqual(view_model.message, "Could not validate challenges: boom")
-        self.assertEqual(view_model.errors, ())
-        self.assertEqual(validation.challenge_calls, 0)
-
-    def test_reports_challenge_check_failure(self):
-        validation = FakeValidationGateway(challenge_error=RuntimeError("boom"))
-
-        view_model = self._run(validation=validation)
-
-        self.assertFalse(view_model.success)
-        self.assertEqual(view_model.message, "Could not validate challenges: boom")
-        self.assertEqual(view_model.errors, ())
+    def test_reports_success_short_circuits_and_failures(self):
+        for gateway, success, message, errors, calls in (
+            (FakeValidationGateway(), True, "", (), 1),
+            (
+                FakeValidationGateway(database_errors_result=("db error",)),
+                False,
+                "Challenge validation failed.",
+                ("db error",),
+                0,
+            ),
+            (
+                FakeValidationGateway(
+                    database_errors_result=("db error",),
+                    environment_errors_result=("env error",),
+                ),
+                False,
+                "Challenge validation failed.",
+                ("db error", "env error"),
+                0,
+            ),
+            (
+                FakeValidationGateway(challenge_errors_result=("challenge error",)),
+                False,
+                "Challenge validation failed.",
+                ("challenge error",),
+                1,
+            ),
+            (
+                FakeValidationGateway(error=RuntimeError("boom")),
+                False,
+                "Could not validate challenges: boom",
+                (),
+                0,
+            ),
+            (
+                FakeValidationGateway(challenge_error=RuntimeError("boom")),
+                False,
+                "Could not validate challenges: boom",
+                (),
+                1,
+            ),
+        ):
+            with self.subTest(message=message, errors=errors):
+                output = self._run(gateway)
+                self.assertEqual(gateway.challenge_calls, calls)
+                if success:
+                    self.assertEqual(len(output.successes), 1)
+                    self.assertEqual(output.failures, [])
+                    continue
+                self.assertEqual(output.successes, [])
+                self.assertEqual(output.failures[-1].message, message)
+                self.assertEqual(output.failures[-1].errors, errors)
