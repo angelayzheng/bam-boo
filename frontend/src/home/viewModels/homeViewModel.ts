@@ -5,6 +5,11 @@ import {
   monthOfDate,
 } from '../../entities/calendarEntry.ts'
 import { formatChallengeDate } from '../../viewModels/challengeDatePresenter.ts'
+import type {
+  AvatarCatalogViewModel,
+  AvatarViewModel,
+} from '../../viewModels/avatarViewModel.ts'
+import { toAvatarViewModel } from '../../viewModels/avatarViewModel.ts'
 import type { LeaderboardEntry } from '../boundaries/dataAccessInterfaces'
 import type {
   CalendarDayStatus,
@@ -166,33 +171,35 @@ export function toCalendarViewModelFromEntries(
   }
 }
 
-export interface LeaderboardEntryViewModel {
+interface LeaderboardEntryViewModel<Avatar> {
   rank: number
   name: string
+  avatar: Avatar
   points: number
   isYou: boolean
 }
 
-export interface LeaderboardViewModel {
+export interface LeaderboardViewModel<Avatar = AvatarViewModel> {
   status: 'loading' | 'ready' | 'error'
-  entries: LeaderboardEntryViewModel[]
+  entries: LeaderboardEntryViewModel<Avatar>[]
   message: string
 }
 
-export function initialLeaderboardViewModel(): LeaderboardViewModel {
+export function initialLeaderboardViewModel(): LeaderboardViewModel<string> {
   return { status: 'loading', entries: [], message: '' }
 }
 
 export function toLeaderboardViewModel(
   entries: LeaderboardEntry[],
   currentUserId: number | null,
-): LeaderboardViewModel {
+): LeaderboardViewModel<string> {
   return {
     status: 'ready',
     message: '',
     entries: entries.map((entry, index) => ({
       rank: index + 1,
       name: entry.username,
+      avatar: entry.avatar,
       points: entry.totalScore,
       isYou: entry.userId === currentUserId,
     })),
@@ -201,8 +208,21 @@ export function toLeaderboardViewModel(
 
 export function errorLeaderboardViewModel(
   message: string,
-): LeaderboardViewModel {
+): LeaderboardViewModel<string> {
   return { status: 'error', entries: [], message }
+}
+
+export function resolveLeaderboardAvatars(
+  leaderboard: LeaderboardViewModel<string>,
+  catalog: AvatarCatalogViewModel,
+): LeaderboardViewModel {
+  return {
+    ...leaderboard,
+    entries: leaderboard.entries.map((entry) => ({
+      ...entry,
+      avatar: toAvatarViewModel(entry.avatar, catalog),
+    })),
+  }
 }
 
 export function homeReferenceDate(_challenge: ChallengeSummary | null): string {

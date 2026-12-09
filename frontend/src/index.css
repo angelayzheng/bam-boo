@@ -7,8 +7,10 @@
 
   --color-green-light: #abd274;
   --color-green-dark: #639b0b;
+  --color-green-rank: #466b08;
 
   --color-orange: #ee964b;
+  --color-orange-dark: #8c3d06;
 
   --font-sans:
     Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;

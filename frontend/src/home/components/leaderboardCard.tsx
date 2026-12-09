@@ -1,28 +1,28 @@
+import Avatar from '../../components/avatar'
 import type { LeaderboardViewModel } from '../viewModels/homeViewModel'
 
 function LeaderboardRow({
   rank,
   name,
+  avatar,
   points,
-  isYou = false,
-}: {
-  rank: number
-  name: string
-  points: number
-  isYou?: boolean
-}) {
+  isYou,
+}: LeaderboardViewModel['entries'][number]) {
   return (
     <li
-      className={`hover:shadow-card flex items-center gap-4 rounded-xl px-3 py-2.5 shadow-sm transition hover:-translate-y-0.5 ${isYou ? 'bg-orange-light' : 'bg-green-pale/60'}`}
+      className={`hover:shadow-card flex items-center gap-4 rounded-xl bg-(--row-color) px-3 py-2.5 shadow-sm transition hover:-translate-y-0.5 ${isYou ? '[--row-color:var(--color-orange-light)]' : '[--row-color:color-mix(in_srgb,var(--color-green-pale)_60%,var(--color-beige))]'}`}
     >
-      <span
-        className={`grid size-10 shrink-0 place-items-center rounded-full text-lg font-bold text-white ${isYou ? 'bg-orange' : 'bg-green-dark'}`}
-      >
-        {rank}
-      </span>
-      <span className="min-w-0 flex-1 text-xl font-bold wrap-anywhere">
-        {name}
-        {isYou && <span className="sr-only"> (you)</span>}
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <span
+          className={`z-10 -mr-4 min-w-[2ch] shrink-0 text-right text-4xl leading-none font-bold tabular-nums [-webkit-text-stroke:4px_var(--row-color)] [paint-order:stroke_fill] ${isYou ? 'text-orange-dark' : 'text-green-rank'}`}
+        >
+          {rank}
+        </span>
+        <Avatar avatar={avatar} decorative className="size-12 rounded-full" />
+        <span className="min-w-0 text-xl font-bold wrap-anywhere">
+          {name}
+          {isYou && <span className="sr-only"> (you)</span>}
+        </span>
       </span>
       <span className="shrink-0 text-xl font-semibold">{points}pts</span>
     </li>

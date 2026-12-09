@@ -164,7 +164,7 @@ Updates the signed-in user's own account. The body can include any of `name`, `t
 
 ### `GET /api/users/leaderboard/`
 
-Returns the top 10 users by score:
+Returns the top 10 users by score (ties are broken by `user_id`):
 
 ```json
 { "leaderboard": [{ "user_id": 12, "username": "<username>", "avatar": "summer", "total_score": 2 }] }
