@@ -305,6 +305,14 @@ class SearchChallengesInteractorTests(TestCase):
 
 class SearchChallengesEndpointTests(DjangoTestCase):
     def setUp(self):
+        # The demo floats to "today"; pin it to its fixture date for these tests.
+        for target in (
+            "challenges.domain.demoChallenge.calendar_today",
+            "challenges.adapters.repositories.calendar_today",
+        ):
+            patcher = patch(target, return_value=date(2026, 10, 15))
+            patcher.start()
+            self.addCleanup(patcher.stop)
         make_challenge(
             name="Forgot Password x3",
             slug="forgot-password-x3",
