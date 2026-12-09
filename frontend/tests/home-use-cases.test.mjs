@@ -25,7 +25,7 @@ test('loadTodayChallenge presents the selected summary', () => {
 test('loadLeaderboard presents ranked entries with the current user and errors', async () => {
   const views = []
   await new LoadLeaderboardInteractor({ async loadLeaderboard() { return [{ userId: 1, username: 'high', avatar: 'summer', totalScore: 9 }, { userId: 2, username: 'you', avatar: 'spring', totalScore: 5 }] } }, new LoadLeaderboardPresenter((view) => views.push(view))).execute({ currentUserId: 2, signal: new AbortController().signal })
-  assert.deepEqual(views, [{ status: 'ready', entries: [{ rank: 1, name: 'high', points: 9, isYou: false }, { rank: 2, name: 'you', points: 5, isYou: true }], message: '' }])
+  assert.deepEqual(views, [{ status: 'ready', entries: [{ rank: 1, name: 'high', avatar: 'summer', points: 9, isYou: false }, { rank: 2, name: 'you', avatar: 'spring', points: 5, isYou: true }], message: '' }])
   const failed = []
   await new LoadLeaderboardInteractor({ async loadLeaderboard() { throw new Error('leaderboard unavailable') } }, new LoadLeaderboardPresenter((view) => failed.push(view))).execute({ currentUserId: null, signal: new AbortController().signal })
   assert.deepEqual(failed, [{ status: 'error', entries: [], message: 'leaderboard unavailable' }])

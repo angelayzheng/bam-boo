@@ -33,13 +33,17 @@ export default function LeaderboardPage({
   onLeaderboard,
   notice,
 }: LeaderboardPageProps) {
-  const leaderboard = useLeaderboardFlow(user?.id ?? null, progressVersion)
+  const leaderboard = useLeaderboardFlow(
+    user?.id ?? null,
+    progressVersion,
+    avatarCatalog,
+  )
   const headerAvatar = user
     ? toAvatarViewModel(user.avatar, avatarCatalog)
     : undefined
 
   return (
-    <div className="bg-beige min-h-screen text-black">
+    <div className="bg-beige grow text-black">
       <Header
         user={user}
         streak={streak}

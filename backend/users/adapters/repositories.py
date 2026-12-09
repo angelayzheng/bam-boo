@@ -1,5 +1,4 @@
 from collections.abc import Sequence
-from datetime import date
 
 from django.contrib.auth.models import Group
 from django.db.models.functions import TruncDate
@@ -9,12 +8,16 @@ from challenges.domain.calendarClock import CALENDAR_TIME_ZONE
 from users.domain.profile import Profile
 from users.domain.profileChanges import ProfileChanges
 from users.models import ChallengeAttempt, UserProfile
+from users.useCases.groupData import GroupData
 from users.useCases.ports import (
+    GroupRepository,
+    LeaderboardRepository,
     ProfileDetailsRepository,
     ProfileRepository,
     TeamRepository,
 )
 from users.useCases.profileData import ProfileData
+from users.useCases.leaderboardData import LeaderboardEntryData
 
 
 def _to_domain(row: UserProfile) -> Profile:
@@ -25,7 +28,6 @@ def _to_domain(row: UserProfile) -> Profile:
         avatar=row.avatar,
         team=slugify(row.group.name) if row.group_id else None,
         scores=dict(row.scores),
-        login_days=[date.fromisoformat(value) for value in row.login_days],
     )
 
 
@@ -47,12 +49,6 @@ class DjangoProfileRepository(ProfileRepository):
         )
         return None if row is None else _to_domain(row)
 
-    def list_top(self, limit: int) -> Sequence[Profile]:
-        rows = UserProfile.objects.select_related("user", "group").order_by(
-            "-total_score"
-        )[:limit]
-        return [_to_domain(row) for row in rows]
-
     def save(self, profile: Profile) -> Profile:
         row = UserProfile.objects.select_related("user", "group").get(
             user_id=profile.user_id
@@ -60,17 +56,31 @@ class DjangoProfileRepository(ProfileRepository):
         row.avatar = profile.avatar
         row.scores = dict(profile.scores)
         row.total_score = profile.total_score
-        row.login_days = [day.isoformat() for day in profile.login_days]
         row.save(
             update_fields=[
                 "avatar",
                 "scores",
                 "total_score",
-                "login_days",
                 "updated_at",
             ]
         )
         return _to_domain(row)
+
+
+class DjangoLeaderboardRepository(LeaderboardRepository):
+    def list_top(self, limit: int) -> Sequence[LeaderboardEntryData]:
+        rows = UserProfile.objects.select_related("user").order_by(
+            "-total_score", "user_id"
+        )[:limit]
+        return [
+            LeaderboardEntryData(
+                user_id=row.user_id,
+                username=row.user.username,
+                avatar=row.avatar,
+                total_score=row.total_score,
+            )
+            for row in rows
+        ]
 
 
 def _profile_details(row: UserProfile) -> ProfileData:
@@ -83,7 +93,6 @@ def _profile_details(row: UserProfile) -> ProfileData:
         avatar=row.avatar,
         scores=dict(row.scores),
         total_score=row.total_score,
-        login_days=list(row.login_days),
         challenge_days=_challenge_days(row.user_id),
     )
 
@@ -138,6 +147,14 @@ class DjangoTeamRepository(TeamRepository):
             group.pk
             for group in Group.objects.order_by("pk")
             if slugify(group.name) == slug
+        ]
+
+
+class DjangoGroupRepository(GroupRepository):
+    def list_groups(self) -> Sequence[GroupData]:
+        return [
+            GroupData(id=row["id"], name=row["name"])
+            for row in Group.objects.order_by("name", "pk").values("id", "name")
         ]
 
 

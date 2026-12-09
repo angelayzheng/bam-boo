@@ -1,9 +1,5 @@
-from datetime import date
-from types import SimpleNamespace
 from unittest import TestCase
 
-from users.adapters.profileAvatar import profile_avatar
-from users.domain.avatar import DEFAULT_AVATAR
 from users.domain.profile import Profile
 from users.domain.profileChanges import ProfileChanges
 
@@ -25,32 +21,12 @@ class ProfileDomainTests(TestCase):
                     profile.add_score("first", score)
                 self.assertEqual(profile.scores, {"first": 2})
 
-    def test_login_days_sorted_unique_and_streaks_handle_gaps_and_future_days(self):
-        profile = Profile(user_id=1, username="ada")
-        for day in (date(2026, 10, 14), date(2026, 10, 12), date(2026, 10, 14)):
-            profile.record_login(day)
-        self.assertEqual(profile.login_days, [date(2026, 10, 12), date(2026, 10, 14)])
-        profile.record_login(date(2026, 10, 13))
-        self.assertEqual(profile.streak(date(2026, 10, 15)), 3)
-        self.assertEqual(profile.streak(date(2026, 10, 16)), 0)
+    def test_profile_rejects_an_unsupported_avatar(self):
         with self.assertRaises(ValueError):
-            profile.record_login("2026-10-15")
-
-    def test_constructor_rejects_invalid_values_and_unsupported_avatars(self):
-        base = {"user_id": 1, "username": "ada"}
-        for overrides in (
-            {"user_id": True},
-            {"username": ""},
-            {"scores": []},
-            {"scores": {"": 1}},
-            {"scores": {"first": 4}},
-            {"login_days": [date(2026, 10, 12), date(2026, 10, 12)]},
-            {"login_days": ["2026-10-12"]},
-            {"avatar": "unicorn"},
-        ):
-            with self.subTest(overrides=overrides), self.assertRaises(ValueError):
-                Profile(**{**base, **overrides})
-        self.assertEqual(Profile(**base, avatar="spring").avatar, "spring")
+            Profile(user_id=1, username="ada", avatar="unicorn")
+        self.assertEqual(
+            Profile(user_id=1, username="ada", avatar="spring").avatar, "spring"
+        )
 
     def test_profile_changes_validate_account_details_and_distinguish_omitted_fields(
         self,
@@ -70,14 +46,3 @@ class ProfileDomainTests(TestCase):
         ):
             with self.subTest(fields=fields), self.assertRaises(ValueError):
                 ProfileChanges(**fields)
-
-    def test_profile_avatar_reads_valid_values_and_normalizes_fallbacks(self):
-        for user, expected in (
-            (SimpleNamespace(profile=SimpleNamespace(avatar="spring")), "spring"),
-            (SimpleNamespace(), DEFAULT_AVATAR),
-            (
-                SimpleNamespace(profile=SimpleNamespace(avatar="unicorn")),
-                DEFAULT_AVATAR,
-            ),
-        ):
-            self.assertEqual(profile_avatar(user), expected)

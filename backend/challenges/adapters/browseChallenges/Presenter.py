@@ -1,7 +1,7 @@
 """Presenter for the browse-challenges use case.
 
-Turns BrowseChallengesOutputData into a JSON-ready dict (or an error message)
-that the Django view returns. Implements the output boundary.
+Turns BrowseChallengesOutputData into a JSON-ready body and HTTP status.
+Implements the output boundary.
 """
 
 from challenges.useCases.browseChallenges.OutputBoundary import (
@@ -11,11 +11,12 @@ from challenges.useCases.browseChallenges.OutputBoundary import (
 
 class BrowseChallengesPresenter(BrowseChallengesOutputBoundary):
     def __init__(self):
-        self.payload = None
-        self.error = None
+        self.response_body: dict | None = None
+        self.status_code: int = 200
 
     def prepare_success_view(self, output):
-        self.payload = {
+        self.status_code = 200
+        self.response_body = {
             "year": output.year,
             "month": output.month,
             "days": [
@@ -34,4 +35,5 @@ class BrowseChallengesPresenter(BrowseChallengesOutputBoundary):
         }
 
     def prepare_fail_view(self, message):
-        self.error = message
+        self.status_code = 400
+        self.response_body = {"detail": message}

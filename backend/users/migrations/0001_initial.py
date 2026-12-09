@@ -52,7 +52,6 @@ class Migration(migrations.Migration):
                     models.JSONField(
                         blank=True,
                         default=list,
-                        validators=[users.models.validate_login_days],
                     ),
                 ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),

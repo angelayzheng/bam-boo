@@ -1,7 +1,6 @@
 import json
 from uuid import UUID
 
-from django.contrib.auth.models import Group
 from django.http import Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.cache import cache_control, never_cache
@@ -15,7 +14,6 @@ from django.views.decorators.http import (
 from config.container import get_container
 from users.adapters.sessionAccountGateway import DjangoSessionAccountGateway
 from users.adapters.authenticationGateway import DjangoAuthenticationGateway
-from users.models import UserProfile
 
 
 def _auth_payload(request):
@@ -47,8 +45,10 @@ def csrf_token(request):
 @require_GET
 def signup_groups(request):
     """GET /api/users/groups/: return groups available during signup."""
+    use_case = get_container().build_list_groups_use_case()
+    use_case.controller.execute()
     return JsonResponse(
-        {"groups": list(Group.objects.order_by("name", "pk").values("id", "name"))}
+        use_case.presenter.response_body, status=use_case.presenter.status_code
     )
 
 
@@ -210,17 +210,8 @@ def _profile_response(presenter):
 @require_GET
 def leaderboard(request):
     """GET /api/users/leaderboard/: return the ten highest-scoring profiles."""
-    profiles = UserProfile.objects.select_related("user").order_by("-total_score")[:10]
+    use_case = get_container().build_get_leaderboard_use_case()
+    use_case.controller.execute()
     return JsonResponse(
-        {
-            "leaderboard": [
-                {
-                    "user_id": profile.user_id,
-                    "username": profile.user.username,
-                    "avatar": profile.avatar,
-                    "total_score": profile.total_score,
-                }
-                for profile in profiles
-            ]
-        }
+        use_case.presenter.response_body, status=use_case.presenter.status_code
     )

@@ -9,9 +9,9 @@ from django.test import SimpleTestCase, override_settings
 
 from challenges.adapters.archives import extract_challenge_archive
 
-from .importer import import_challenge_archive
+from challenges.adapters.importer import import_challenge_archive
+from challenges.adapters.package import ChallengePackageError
 from .models import Challenge
-from .package import ChallengePackageError
 from testsupport.challenges import (
     MediaTestCase,
     challenge_manifest,
@@ -72,7 +72,9 @@ class ChallengeArchiveImportTests(MediaTestCase):
             ChallengePackageError, "Invalid challenge package"
         ):
             import_challenge_archive(make_zip(audio_bytes=b"not audio"))
-        with patch("challenges.audio.subprocess.run", side_effect=FileNotFoundError):
+        with patch(
+            "challenges.adapters.audio.subprocess.run", side_effect=FileNotFoundError
+        ):
             with self.assertRaisesMessage(ChallengePackageError, "ffprobe is required"):
                 import_challenge_archive(make_zip())
 

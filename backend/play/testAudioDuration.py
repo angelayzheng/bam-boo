@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase, override_settings
 
-from challenges.audio import probe_audio
+from challenges.adapters.audio import probe_audio
 from challenges.domain.challengePackage import AudioValidationError
 from testsupport.challenges import VALID_MP3_BYTES
 from play.adapters.audioDuration import FfprobeAudioDuration, _duration

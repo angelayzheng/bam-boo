@@ -50,13 +50,15 @@ export default function HomePage({
     summaries,
     user,
     progressVersion,
+    avatarCatalog,
+    streak,
   })
   const headerAvatar = user
     ? toAvatarViewModel(user.avatar, avatarCatalog)
     : undefined
 
   return (
-    <div className="bg-beige min-h-screen text-black">
+    <div className="bg-beige grow text-black">
       <Header
         user={user}
         streak={streak}

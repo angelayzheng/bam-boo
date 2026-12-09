@@ -172,6 +172,7 @@ class LoadVectorsCommandTests(TestCase):
 
 class VectorToneMatcherTests(TestCase):
     def setUp(self):
+        from tone.adapters.toneVectorRepository import DjangoToneVectorRepository
         from tone.adapters.vectorToneMatcher import VectorToneMatcher
 
         for word, values in {
@@ -183,7 +184,7 @@ class VectorToneMatcherTests(TestCase):
             "very_calm": [1, 0],
         }.items():
             ToneVector.objects.create(word=word, vector=_vector_bytes(map(str, values)))
-        self.matcher = VectorToneMatcher()
+        self.matcher = VectorToneMatcher(DjangoToneVectorRepository())
 
     def score(self, first, second):
         return self.matcher.similarity(first, second)

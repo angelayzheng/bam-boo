@@ -7,15 +7,15 @@ from django.views.decorators.http import require_GET, require_POST
 
 def _json_body(request, controller):
     if request.content_type != "application/json":
-        controller.reject_input("Expected an application/json body.")
+        controller.invalid_input("Expected an application/json body.")
         return None
     try:
         value = json.loads(request.body)
     except ValueError, UnicodeDecodeError:
-        controller.reject_input("Expected a valid JSON object.")
+        controller.invalid_input("Expected a valid JSON object.")
         return None
     if not isinstance(value, dict):
-        controller.reject_input("Expected a JSON object.")
+        controller.invalid_input("Expected a JSON object.")
         return None
     return value
 

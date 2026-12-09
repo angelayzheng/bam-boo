@@ -1,18 +1,14 @@
-"""Django ORM implementation of the browse-challenges data access interface.
+"""Django ORM implementation of the challenge calendar port.
 
-Reads the challenges in a month and a user's scores from the database. Lives in
-adapters/ because it is the only place allowed to import Django models.
+Reads the challenges in a month and a user's scores from the database.
 """
 
 from challenges import models as challenge_models
-from challenges.useCases.browseChallenges.DataAccessInterface import (
-    BrowseChallengesDataAccessInterface,
-    ChallengeRecord,
-)
+from challenges.useCases.ports import ChallengeCalendarRepository, ChallengeRecord
 from users.models import UserProfile
 
 
-class DjangoBrowseChallengesDataAccess(BrowseChallengesDataAccessInterface):
+class DjangoChallengeCalendarRepository(ChallengeCalendarRepository):
     def challenges_in_month(self, year, month):
         rows = challenge_models.Challenge.objects.filter(
             challenge_date__year=year, challenge_date__month=month

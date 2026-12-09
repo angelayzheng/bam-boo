@@ -4,8 +4,11 @@ export interface ChallengeGateway {
   loadSummaries(signal: AbortSignal): Promise<ChallengeSummary[]>
 }
 
+export type StartChallengeResult =
+  AttemptSnapshot | { stage: 'unimplemented'; challenge: ChallengeSummary }
+
 export interface AttemptGateway {
-  start(slug: string, signal: AbortSignal): Promise<AttemptSnapshot>
+  start(slug: string, signal: AbortSignal): Promise<StartChallengeResult>
   load(attemptId: string, signal: AbortSignal): Promise<AttemptSnapshot | null>
   submitTone(
     attemptId: string,

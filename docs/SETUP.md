@@ -65,11 +65,11 @@ Load the ConceptNet Numberbatch word vectors (a large download, so this takes a 
 backend/.venv/bin/python backend/manage.py load_vectors
 ```
 
-The command downloads the vector file to `data/numberbatch-en-19.08.txt.gz` if needed. If the database contains any vectors, it skips both downloading and loading by default. Use `--clear` to replace existing vectors or `--file` to select a local compressed vector file:
+When a download is needed, the command creates the repository-root `data/` directory and caches `numberbatch-en-19.08.txt.gz` there. Git ignores this download. Tone grading reads the imported vectors from `backend/db.sqlite3`, so you can delete the cache after import. If the database already contains vectors, the command skips both downloading and loading by default. Use `--clear` to replace existing vectors or `--file` to select a local compressed vector file:
 
 ```bash
 backend/.venv/bin/python backend/manage.py load_vectors --clear
-backend/.venv/bin/python backend/manage.py load_vectors --file /play/to/numberbatch-en-19.08.txt.gz
+backend/.venv/bin/python backend/manage.py load_vectors --file /path/to/numberbatch-en-19.08.txt.gz
 ```
 
 Combine `--file` with `--clear` to load a different file when vectors are already present.
@@ -198,7 +198,7 @@ backend/.venv/bin/python backend/manage.py seed_kale_demo
 backend/.venv/bin/python backend/manage.py load_vectors
 ```
 
-Choose a new admin password when prompted. Demo imports require FFmpeg as described above. Reloading vectors takes a few minutes, but reuses `data/numberbatch-en-19.08.txt.gz` if it is already downloaded. Database deletion leaves challenge media and source packages on disk; reimport any additional challenges you need and recreate any groups or other accounts. Restart Django using the command in [Run the app](#run-the-app), then sign in again with the recreated account.
+Choose a new admin password when prompted. Demo imports require FFmpeg as described above. Reloading vectors reuses the cached download if present and downloads a fresh copy if needed. Database deletion leaves challenge media and source packages on disk; reimport any additional challenges you need and recreate any groups or other accounts. Restart Django using the command in [Run the app](#run-the-app), then sign in again with the recreated account.
 
 ## Troubleshooting
 

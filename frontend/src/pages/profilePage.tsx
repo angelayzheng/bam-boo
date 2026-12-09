@@ -60,7 +60,7 @@ export default function ProfilePage({
   })
 
   return (
-    <div className="bg-beige min-h-screen text-black">
+    <div className="bg-beige grow text-black">
       <Header
         user={user}
         streak={streak}

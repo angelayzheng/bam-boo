@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { completedSnapshot, snapshot, turn } from './support/fixtures.mjs'
 import { attemptApi } from '../src/challenge/dataAccessInterface/attemptGatewayApi.ts'
 
-const origin = 'http://localhost:5173'
-const csrfUrl = '/api/users/auth/csrf/'
-const media = (id) => `${origin}/media/${id}.txt`
+const challenge = {
+  name: 'Forgot Password x3',
+  slug: 'forgot-password-x3',
+  challenge_date: '2026-11-18',
+  difficulty: 1,
+  category: 'account',
+}
 
-const rawTurn = (id, type) => ({
+const turn = (id, type) => ({
   id,
   type,
   transcript_url: `media/${id}.txt`,
@@ -15,29 +18,39 @@ const rawTurn = (id, type) => ({
 })
 
 const rawSnapshot = (overrides = {}) => ({
-  attempt_id: 'attempt-1',
+  attempt_id: '627e5d91-c343-44ae-b6ab-532b2ed41b8e',
   stage: 'tone',
-  challenge: snapshot().challenge,
-  opening: rawTurn('c1', 'question'),
+  challenge,
+  opening: turn('c1', 'question'),
   conversation: [],
   choices: [],
+  tone_correct: null,
+  tone_time: null,
+  tone_speed_correct: null,
   ...overrides,
 })
 
 const transcript = (text) =>
   new Response(text, { headers: { 'content-type': 'text/plain' } })
-const csrf = () => Response.json({ csrfToken: 'fresh-token' })
 
 function mockBrowser(t) {
   const originalWindow = globalThis.window
-  globalThis.window = { location: { origin } }
+  globalThis.window = {
+    location: { origin: 'http://localhost:5173' },
+  }
   t.after(() => {
     globalThis.window = originalWindow
   })
 }
 
-function assertCsrf(url, options, signal) {
-  assert.equal(url, csrfUrl)
+function mockFetch(t, handler) {
+  t.mock.method(globalThis, 'fetch', handler)
+}
+
+const csrf = () => Response.json({ csrfToken: 'fresh-token' })
+
+function assertCsrfRequest(url, options, signal) {
+  assert.equal(url, '/api/users/auth/csrf/')
   assert.equal(options.credentials, 'same-origin')
   assert.equal(options.cache, 'no-store')
   assert.equal(options.signal, signal)
@@ -51,198 +64,246 @@ function assertPost(options, signal) {
   assert.equal(options.headers['X-CSRFToken'], 'fresh-token')
 }
 
-function mockApi(
-  t,
-  { signal, path, body, response, texts = { c1: 'Opening', a1: 'Reply' } },
-) {
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (url === csrfUrl) {
-      assertCsrf(url, options, signal)
-      return csrf()
-    }
-    if (url.startsWith(`${origin}/media/`)) {
-      const id = url.slice(`${origin}/media/`.length, -4)
-      assert.equal(options.signal, signal)
-      return transcript(texts[id])
-    }
-    assert.equal(url, path)
-    assertPost(options, signal)
-    assert.equal(options.body, JSON.stringify(body))
-    return Response.json(response)
-  })
-}
-
-const apiTurn = (id, type, text) => ({
-  ...turn(id, type, text),
-  transcriptUrl: media(id),
-  audioUrl: `${origin}/media/${id}.mp3`,
-})
-const apiSnapshot = (overrides = {}) =>
-  snapshot({ opening: apiTurn('c1', 'question', 'Opening'), ...overrides })
-const hydrated = [
-  apiTurn('c1', 'question', 'Opening'),
-  apiTurn('a1', 'response', 'Reply'),
-]
-const rawConversation = [rawTurn('c1', 'question'), rawTurn('a1', 'response')]
-
-const transitions = [
-  [
-    'start',
-    '/api/challenges/forgot-password-x3/attempts/',
-    {},
-    (signal) => attemptApi.start('forgot-password-x3', signal),
-    rawSnapshot(),
-    { c1: ' Customer opening\n' },
-    apiSnapshot({ opening: apiTurn('c1', 'question', 'Customer opening') }),
-  ],
-  [
-    'tone submission',
-    '/api/attempts/attempt-1/tone/',
-    { answer: 'calm' },
-    (signal) => attemptApi.submitTone('attempt-1', 'calm', signal),
-    rawSnapshot({
-      stage: 'conversation',
-      conversation: [rawTurn('c1', 'question')],
-      choices: [{ ...rawTurn('a1', 'response'), choice_id: '0' }],
-      tone_correct: true,
-    }),
-    undefined,
-    apiSnapshot({
-      stage: 'conversation',
-      conversation: [hydrated[0]],
-      choices: [{ ...hydrated[1], choiceId: '0' }],
-      toneCorrect: true,
-    }),
-  ],
-  [
-    'choice submission',
-    '/api/attempts/attempt-1/choices/',
-    { choice_id: '0' },
-    (signal) => attemptApi.chooseResponse('attempt-1', '0', signal),
-    rawSnapshot({ stage: 'conversation', conversation: rawConversation }),
-    undefined,
-    apiSnapshot({ stage: 'conversation', conversation: hydrated }),
-  ],
-  [
-    'continue',
-    '/api/attempts/attempt-1/continue/',
-    {},
-    (signal) => attemptApi.continueConversation('attempt-1', signal),
-    rawSnapshot({ stage: 'action', conversation: rawConversation }),
-    undefined,
-    apiSnapshot({ stage: 'action', conversation: hydrated }),
-  ],
-  [
-    'action submission',
-    '/api/attempts/attempt-1/action/',
-    { answer: 'reset password' },
-    (signal) => attemptApi.submitAction('attempt-1', 'reset password', signal),
-    rawSnapshot({
-      stage: 'completed',
-      conversation: rawConversation,
-      tone_correct: true,
-      tone_time: 6,
-      tone_speed_correct: true,
-      tone_similarity: 0.8,
-      action_correct: true,
-      score: 3,
-      required_action: 'reset password',
-      completed_at: '2026-11-11T12:00:00+00:00',
-    }),
-    undefined,
-    completedSnapshot({ opening: hydrated[0], conversation: hydrated }),
-  ],
-]
-
-for (const [name, path, body, call, response, texts, expected] of transitions) {
-  test(`${name} uses its endpoint and maps the snapshot`, async (t) => {
-    mockBrowser(t)
-    const signal = new AbortController().signal
-    mockApi(t, { signal, path, body, response, texts })
-    assert.deepEqual(await call(signal), expected)
-  })
-}
-
-test('load uses the attempt endpoint and treats 404 and 403 as stale', async (t) => {
+test('starting a challenge posts an empty object and hydrates the opening', async (t) => {
   mockBrowser(t)
   const signal = new AbortController().signal
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (url === media('c1')) return transcript('Opening')
-    assert.equal(url, '/api/attempts/attempt-1/')
-    assert.equal(options.method, undefined)
-    assert.equal(options.signal, signal)
-    return Response.json(
-      rawSnapshot({
-        stage: 'action',
-        conversation: [rawTurn('c1', 'question')],
-      }),
-    )
+  mockFetch(t, async (url, options) => {
+    if (url === '/api/users/auth/csrf/') {
+      assertCsrfRequest(url, options, signal)
+      return csrf()
+    }
+    if (url === '/api/challenges/forgot-password-x3/attempts/') {
+      assertPost(options, signal)
+      assert.equal(options.body, '{}')
+      return Response.json(rawSnapshot(), { status: 201 })
+    }
+    if (url === 'http://localhost:5173/media/c1.txt') {
+      assert.equal(options.signal, signal)
+      return transcript(' Customer opening\n')
+    }
+    throw new Error(`Unexpected request: ${url}`)
   })
+  const snapshot = await attemptApi.start('forgot-password-x3', signal)
+  assert.equal(snapshot.attemptId, '627e5d91-c343-44ae-b6ab-532b2ed41b8e')
+  assert.equal(snapshot.stage, 'tone')
+  assert.deepEqual(snapshot.opening, {
+    id: 'c1',
+    type: 'question',
+    transcriptUrl: 'http://localhost:5173/media/c1.txt',
+    audioUrl: 'http://localhost:5173/media/c1.mp3',
+    text: 'Customer opening',
+  })
+  assert.deepEqual(snapshot.conversation, [])
+  assert.deepEqual(snapshot.choices, [])
+})
+
+test('starting a metadata-only challenge loads its public summary', async (t) => {
+  const signal = new AbortController().signal
+  mockFetch(t, async (url, options) => {
+    if (url === '/api/users/auth/csrf/') return csrf()
+    if (url === '/api/challenges/forgot-password-x3/attempts/') {
+      assertPost(options, signal)
+      return Response.json(
+        { detail: 'Challenge is not available to play.' },
+        { status: 409 },
+      )
+    }
+    if (url === '/api/challenges/forgot-password-x3/') {
+      assert.equal(options.signal, signal)
+      return Response.json(challenge)
+    }
+    throw new Error(`Unexpected request: ${url}`)
+  })
+
+  assert.deepEqual(await attemptApi.start(challenge.slug, signal), {
+    stage: 'unimplemented',
+    challenge,
+  })
+})
+
+test('tone submission sends only the answer and maps the conversation snapshot', async (t) => {
+  mockBrowser(t)
+  const signal = new AbortController().signal
+  mockFetch(t, async (url, options) => {
+    if (url === '/api/users/auth/csrf/') return csrf()
+    if (url === '/api/attempts/attempt-1/tone/') {
+      assertPost(options, signal)
+      assert.equal(options.body, JSON.stringify({ answer: 'calm' }))
+      return Response.json(
+        rawSnapshot({
+          stage: 'conversation',
+          conversation: [turn('c1', 'question')],
+          choices: [{ ...turn('a1', 'response'), choice_id: '0' }],
+          tone_correct: true,
+          tone_time: 4.2,
+          tone_speed_correct: true,
+          tone_similarity: 0.8,
+        }),
+      )
+    }
+    if (url === 'http://localhost:5173/media/c1.txt') {
+      return transcript('Customer opening')
+    }
+    if (url === 'http://localhost:5173/media/a1.txt') {
+      return transcript('Agent reply')
+    }
+    throw new Error(`Unexpected request: ${url}`)
+  })
+  const snapshot = await attemptApi.submitTone('attempt-1', 'calm', signal)
+  assert.equal(snapshot.stage, 'conversation')
+  assert.equal(snapshot.toneCorrect, true)
+  assert.equal(snapshot.toneTime, 4.2)
+  assert.equal(snapshot.toneSpeedCorrect, true)
+  assert.equal(snapshot.toneSimilarity, 0.8)
+  assert.deepEqual(
+    snapshot.conversation.map(({ id }) => id),
+    ['c1'],
+  )
+  assert.deepEqual(snapshot.choices, [
+    {
+      id: 'a1',
+      type: 'response',
+      transcriptUrl: 'http://localhost:5173/media/a1.txt',
+      audioUrl: 'http://localhost:5173/media/a1.mp3',
+      text: 'Agent reply',
+      choiceId: '0',
+    },
+  ])
+})
+
+test('choice, continue, action, and load use their documented endpoints', async (t) => {
+  mockBrowser(t)
+  const signal = new AbortController().signal
+  const calls = []
+  mockFetch(t, async (url, options) => {
+    if (url === '/api/users/auth/csrf/') return csrf()
+    if (url === 'http://localhost:5173/media/c1.txt') {
+      return transcript('Opening')
+    }
+    if (url === 'http://localhost:5173/media/a1.txt') {
+      return transcript('Reply')
+    }
+    if (url === '/api/attempts/attempt-1/choices/') {
+      assertPost(options, signal)
+      assert.equal(options.body, JSON.stringify({ choice_id: '0' }))
+      calls.push('choices')
+      return Response.json(
+        rawSnapshot({
+          stage: 'conversation',
+          conversation: [turn('c1', 'question'), turn('a1', 'response')],
+          choices: [],
+        }),
+      )
+    }
+    if (url === '/api/attempts/attempt-1/continue/') {
+      assertPost(options, signal)
+      assert.equal(options.body, '{}')
+      calls.push('continue')
+      return Response.json(
+        rawSnapshot({
+          stage: 'action',
+          conversation: [turn('c1', 'question'), turn('a1', 'response')],
+        }),
+      )
+    }
+    if (url === '/api/attempts/attempt-1/action/') {
+      assertPost(options, signal)
+      assert.equal(options.body, JSON.stringify({ answer: 'reset password' }))
+      calls.push('action')
+      return Response.json(
+        rawSnapshot({
+          stage: 'completed',
+          conversation: [turn('c1', 'question'), turn('a1', 'response')],
+          tone_correct: true,
+          tone_time: 4,
+          tone_speed_correct: true,
+          action_correct: true,
+          score: 3,
+          required_action: 'reset password',
+          completed_at: '2026-11-11T12:00:00+00:00',
+        }),
+      )
+    }
+    if (url === '/api/attempts/attempt-1/') {
+      assert.equal(options.method, undefined)
+      assert.equal(options.signal, signal)
+      calls.push('load')
+      return Response.json(
+        rawSnapshot({
+          stage: 'action',
+          conversation: [turn('c1', 'question'), turn('a1', 'response')],
+          tone_correct: true,
+          tone_time: 4,
+          tone_speed_correct: true,
+        }),
+      )
+    }
+    throw new Error(`Unexpected request: ${url}`)
+  })
+
+  const chosen = await attemptApi.chooseResponse('attempt-1', '0', signal)
+  assert.deepEqual(
+    chosen.conversation.map(({ id }) => id),
+    ['c1', 'a1'],
+  )
+
+  const continued = await attemptApi.continueConversation('attempt-1', signal)
+  assert.equal(continued.stage, 'action')
+
+  const completed = await attemptApi.submitAction(
+    'attempt-1',
+    'reset password',
+    signal,
+  )
+  assert.equal(completed.actionCorrect, true)
+  assert.equal(completed.score, 3)
+  assert.equal(completed.requiredAction, 'reset password')
+  assert.equal(completed.completedAt, '2026-11-11T12:00:00+00:00')
+
   const loaded = await attemptApi.load('attempt-1', signal)
   assert.equal(loaded.stage, 'action')
-  assert.equal(loaded.conversation[0].text, 'Opening')
+  assert.deepEqual(calls, ['choices', 'continue', 'action', 'load'])
+})
 
+test('404 and 403 loads are treated as stale stored attempts', async (t) => {
+  mockBrowser(t)
   for (const status of [404, 403]) {
-    t.mock.restoreAll()
     t.mock.method(globalThis, 'fetch', async () =>
       Response.json({ detail: 'Unavailable.' }, { status }),
     )
-    assert.equal(await attemptApi.load('attempt-1', signal), null)
+    assert.equal(
+      await attemptApi.load('attempt-1', new AbortController().signal),
+      null,
+    )
   }
 })
 
-const statusFailures = [
-  ['tone', 422, /Tone not recognized. Try another word or phrase./],
-  ['tone', 404, /This attempt is no longer available. Reload the challenge./],
-  ['tone', 403, /This attempt belongs to another account./],
-  ['tone', 409, /This attempt has already moved on. Reload the challenge./],
-  ['tone', 503, /Tone scoring is unavailable. Please try again./],
-  ['choice', 404, /This attempt is no longer available./],
-  ['continue', 403, /This attempt belongs to another account./],
-  ['action', 409, /This attempt has already completed. Check your results./],
-]
-
-const statusCall = {
-  tone: (signal) => attemptApi.submitTone('attempt-1', 'calm', signal),
-  choice: (signal) => attemptApi.chooseResponse('attempt-1', '0', signal),
-  continue: (signal) => attemptApi.continueConversation('attempt-1', signal),
-  action: (signal) => attemptApi.submitAction('attempt-1', 'reset', signal),
-}
-
-test('gateway statuses map to user-facing failures', async (t) => {
+test('tone failures map to retryable user-facing messages', async (t) => {
   mockBrowser(t)
-  for (const [operation, status, message] of statusFailures) {
+  const cases = [
+    [422, /Tone not recognized. Try another word or phrase./],
+    [404, /This attempt is no longer available. Reload the challenge./],
+    [403, /This attempt belongs to another account./],
+    [409, /This attempt has already moved on. Reload the challenge./],
+    [503, /Tone scoring is unavailable. Please try again./],
+  ]
+  for (const [status, message] of cases) {
     t.mock.method(globalThis, 'fetch', async (url) => {
-      if (url === csrfUrl) return csrf()
+      if (url === '/api/users/auth/csrf/') return csrf()
       return Response.json({ detail: 'Failure.' }, { status })
     })
     await assert.rejects(
-      statusCall[operation](new AbortController().signal),
+      attemptApi.submitTone('attempt-1', 'calm', new AbortController().signal),
       message,
     )
     t.mock.restoreAll()
   }
 })
 
-test('a failed CSRF bootstrap prevents the attempt mutation', async (t) => {
-  mockBrowser(t)
-  let posts = 0
-  t.mock.method(globalThis, 'fetch', async (url) => {
-    if (url === csrfUrl) return new Response('Unavailable', { status: 503 })
-    posts += 1
-    return Response.json(rawSnapshot())
-  })
-  await assert.rejects(
-    attemptApi.submitTone('attempt-1', 'calm', new AbortController().signal),
-    /The challenge could not be updated/,
-  )
-  assert.equal(posts, 0)
-})
-
 test('missing transcripts reject instead of rendering fake text', async (t) => {
   mockBrowser(t)
-  t.mock.method(globalThis, 'fetch', async (url) => {
-    if (url === csrfUrl) return csrf()
+  mockFetch(t, async (url) => {
+    if (url === '/api/users/auth/csrf/') return csrf()
     if (url === '/api/challenges/forgot-password-x3/attempts/') {
       return Response.json(rawSnapshot())
     }

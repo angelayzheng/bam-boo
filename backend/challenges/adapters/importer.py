@@ -9,14 +9,14 @@ from dataclasses import dataclass
 
 from config.container import get_container
 
-from .adapters.archives import (
+from challenges.adapters.archives import (
     DEFAULT_MAX_ARCHIVE_BYTES,
     DEFAULT_MAX_FILES,
     DEFAULT_MAX_UNCOMPRESSED_BYTES,
     extract_challenge_archive,
 )
-from .domain.challengePackage import ChallengePackageError
-from .models import Challenge
+from challenges.domain.challengePackage import ChallengePackageError
+from challenges.models import Challenge
 
 
 @dataclass(frozen=True)

@@ -1,12 +1,15 @@
-import type { ChallengeSession } from '../../../entities/challengeSession.ts'
 import type { AttemptSnapshot } from '../../../entities/types'
+import type { ChallengeSession } from '../../../entities/challengeSession.ts'
 import type { SessionStore } from '../sessionStore.ts'
 import type {
   ActionInputData,
   CompleteChallengeInputBoundary,
   CompleteChallengeInputData,
 } from './completeChallengeBoundaries'
-import type { ChallengeOutputBoundary } from '../../boundaries/challengeOutputBoundary'
+import type {
+  ChallengeOutputBoundary,
+  ChallengePending,
+} from '../../boundaries/challengeOutputBoundary'
 import type {
   AttemptGateway,
   AttemptStorage,
@@ -17,6 +20,10 @@ export class CompleteChallengeInteractor implements CompleteChallengeInputBounda
   private readonly gateway: AttemptGateway
   private readonly output: ChallengeOutputBoundary
   private readonly storage: AttemptStorage
+  private submitting = false
+  private pending: ChallengePending | null = null
+  private actionError = ''
+  private attemptId: string | null = null
 
   constructor(
     store: SessionStore,
@@ -33,6 +40,7 @@ export class CompleteChallengeInteractor implements CompleteChallengeInputBounda
   setAction(input: ActionInputData): void {
     const session = this.store.get()
     if (!session) return
+    this.alignToSession(session)
     session.changeAction(input.action)
     this.present(session)
   }
@@ -40,16 +48,19 @@ export class CompleteChallengeInteractor implements CompleteChallengeInputBounda
   async execute(input: CompleteChallengeInputData): Promise<void> {
     const session = this.store.get()
     if (!session) return
+    this.alignToSession(session)
     const state = session.snapshot()
     if (
-      state.actionPending ||
+      this.submitting ||
       state.stage !== 'action' ||
       !state.nextAction.trim()
     ) {
       return
     }
 
-    session.beginActionSubmission()
+    this.submitting = true
+    this.pending = 'action'
+    this.actionError = ''
     this.present(session)
     try {
       const snapshot = await this.gateway.submitAction(
@@ -58,35 +69,40 @@ export class CompleteChallengeInteractor implements CompleteChallengeInputBounda
         input.signal,
       )
       if (input.signal.aborted) return
-      this.complete(session, snapshot)
+      this.complete(snapshot)
     } catch (error) {
       if (input.signal.aborted) return
 
-      // The server may have committed the action even if its response was lost.
-      // Reload the run before showing a retry error so completed work reaches results.
       try {
         const snapshot = await this.gateway.load(state.attemptId, input.signal)
         if (input.signal.aborted) return
         if (snapshot?.stage === 'completed') {
-          this.complete(session, snapshot)
+          this.complete(snapshot)
           return
         }
       } catch {
         if (input.signal.aborted) return
       }
 
-      session.recordActionError(
+      this.pending = null
+      this.actionError =
         error instanceof Error
           ? error.message
-          : 'Could not submit your action. Please try again.',
-      )
+          : 'Could not submit your action. Please try again.'
       this.present(session)
+    } finally {
+      this.submitting = false
+      if (this.pending === 'action') this.pending = null
     }
   }
 
-  private complete(session: ChallengeSession, snapshot: AttemptSnapshot): void {
+  private complete(snapshot: AttemptSnapshot): void {
+    const session = this.store.get()
+    if (!session) return
     session.recordActionResult(snapshot)
     const result = session.buildResult()
+    this.pending = null
+    this.actionError = ''
     this.storage.clear(session.snapshot().challenge.slug)
     this.output.present({
       status: 'complete',
@@ -96,6 +112,19 @@ export class CompleteChallengeInteractor implements CompleteChallengeInputBounda
   }
 
   private present(session: ChallengeSession): void {
-    this.output.present({ status: 'ready', session: session.snapshot() })
+    this.output.present({
+      status: 'ready',
+      session: session.snapshot(),
+      ...(this.pending ? { pending: this.pending } : {}),
+      ...(this.actionError ? { errors: { action: this.actionError } } : {}),
+    })
+  }
+
+  private alignToSession(session: ChallengeSession): void {
+    const attemptId = session.snapshot().attemptId
+    if (attemptId === this.attemptId) return
+    this.attemptId = attemptId
+    this.pending = null
+    this.actionError = ''
   }
 }

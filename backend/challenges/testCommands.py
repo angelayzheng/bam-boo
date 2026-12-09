@@ -28,7 +28,9 @@ class MissingChallengeSourceTests(TestCase):
                 ("seed_kale_demo", {"force": True}),
             ):
                 with self.subTest(command=command, options=options):
-                    with patch("challenges.package.CHALLENGES_DIR", missing_source):
+                    with patch(
+                        "challenges.adapters.package.CHALLENGES_DIR", missing_source
+                    ):
                         with self.assertRaisesMessage(
                             CommandError,
                             f"Challenge source directory not found: {missing_source}",

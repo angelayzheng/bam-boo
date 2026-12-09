@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
-from challenges import package
+from challenges.adapters import package
 from challenges.models import Challenge
 
 VALID_TREE = {
@@ -204,6 +204,8 @@ class MediaTestCase(TestCase):
         source = tempfile.TemporaryDirectory()
         self.addCleanup(source.cleanup)
         self.source = Path(source.name)
-        source_override = patch("challenges.package.CHALLENGES_DIR", self.source)
+        source_override = patch(
+            "challenges.adapters.package.CHALLENGES_DIR", self.source
+        )
         source_override.start()
         self.addCleanup(source_override.stop)
