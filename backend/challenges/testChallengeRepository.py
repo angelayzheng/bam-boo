@@ -25,7 +25,12 @@ class DjangoChallengeRepositoryTests(TestCase):
             category="work",
             difficulty=3,
         )
+        today = date(2026, 10, 17)
         with (
+            patch(
+                "challenges.adapters.repositories.calendar_today", return_value=today
+            ),
+            patch("challenges.domain.demoChallenge.calendar_today", return_value=today),
             CaptureQueriesContext(connection) as queries,
             patch(
                 "challenges.adapters.repositories._to_domain", wraps=_to_domain
@@ -33,12 +38,13 @@ class DjangoChallengeRepositoryTests(TestCase):
         ):
             matches = DjangoChallengeRepository().list_filtered(
                 category="account",
-                challenge_date=date(2026, 10, 15),
+                challenge_date=today,
                 difficulty=2,
             )
         self.assertEqual(
             [challenge.slug for challenge in matches], ["forgot-password-x3"]
         )
+        self.assertEqual(matches[0].challenge_date, today)
         convert.assert_called_once()
         self.assertEqual(len(queries), 1)
         _, where, predicates = queries[0]["sql"].partition(" WHERE ")

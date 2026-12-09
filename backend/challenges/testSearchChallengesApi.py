@@ -1,3 +1,6 @@
+from datetime import date
+from unittest.mock import patch
+
 from django.test import TestCase
 
 from testsupport.challenges import make_challenge
@@ -5,6 +8,14 @@ from testsupport.challenges import make_challenge
 
 class SearchChallengesApiTests(TestCase):
     def setUp(self):
+        # The demo floats to today, so freeze the date used by the API filters.
+        for target in (
+            "challenges.domain.demoChallenge.calendar_today",
+            "challenges.adapters.repositories.calendar_today",
+        ):
+            patcher = patch(target, return_value=date(2026, 10, 15))
+            patcher.start()
+            self.addCleanup(patcher.stop)
         make_challenge(
             name="Forgot Password x3",
             slug="forgot-password-x3",
