@@ -11,19 +11,19 @@
 
 ## The Problem
 
-Contact centre agents are measured on two goals that pull against each other: resolving calls quickly (handle time) and leaving customers satisfied (quality). Most training for this balance is long, passive, and disconnected from real calls, such as slide decks, e-learning modules, or occasional coaching sessions. Agents rarely get a safe, repeatable way to practice reading a customer's tone and choosing the right response under time pressure.
+Contact centres must answer a crucial question: how fast should agents close calls? Resolving calls quickly can come at the cost of quality, while spending too long on a call comes at the cost of efficiency. Team kale realized that an easy way to find the balance is to quickly identify the customer's tone, so the rest of the effort can go toward finding a solution. However, most current training is disconnected from real calls, relying on slide decks, e-learning modules, or occasional coaching sessions. Agents rarely get a safe, repeatable way to practice reading a customer's tone and choosing the right response under time pressure.
 
-**bam-_boo_!** turns that practice into something an agent can do in a couple of minutes a day. Each challenge plays a simulated customer interaction, asks the agent to recognize the customer's tone, and then walks them through a branching conversation where their choices affect the outcome. At the end, agents get immediate feedback as a simple star score for tone recognition, speed, and decision-making. Daily streaks and short challenges keep agents coming back, leading to faster resolutions and improved customer satisfaction.
+**bam-_boo_!** turns that practice into something an agent can do in a couple of minutes a day. Each challenge plays a simulated customer interaction, asks the agent to recognize the customer's tone (under timed conditions), and then walks them through a branching conversation where their choices affect the outcome. At the end, agents get immediate feedback as a simple star score for tone recognition, speed, and decision-making. Daily streaks and short challenges keep agents coming back, leading to faster resolutions and improved customer satisfaction.
 
 ## Built by 🥬 team **kale**
 
 Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technology Leadership](https://www.technologyleadershipinitiative.com/) as part of [CSC207H1](https://artsci.calendar.utoronto.ca/course/csc207h1) Fall 2026.
 
-- 👍 [**K**enny Zheng](https://github.com/PyneKoyne): Built the core challenge system: the slug-based challenge API, validated admin imports, and the frontend challenge flow and results. Also added profile avatars and the tone-before-advancing step, and aligned the test suite with clean architecture while closing coverage gaps.
-- 🧋 [**A**ngela Zheng](https://github.com/angelayzheng): Set up the frontend, CI, and pre-commit hooks, then built user authentication, tone scoring with cosine similarity, challenge search and filtering, and the leaderboard (with user avatars) on top of database-backed challenges. Also added the site footer and deployed the app to Fly.io behind Cloudflare.
-- 🐼 [**A**ngelina Jiang](https://github.com/AngelsandDevsLOL): Added the semantic embeddings behind tone scoring and built the user endpoints. Also set up the backend structure for clean architecture and moved login, logout, signup, and the leaderboard onto it.
-- 🦋 [**L**aavanya Sahay](https://github.com/laavanya-sahay): Built the agent-facing experience: the redesigned homepage and challenge runthrough, the monthly calendar, and daily streaks in the header. Also moved the calendar, today's-challenge selection, and the streak onto clean architecture, removed the unused login-days field, split session restore and the connection notice out of the app shell, moved tone-vector storage behind a repository adapter, renamed files and modules to camelCase, and rewrote the README and docs.
-- 🎧 [**E**qraa Khan](https://github.com/Eqraa-Khan): Owned challenge content and imports: wrote the charged-twice challenge package, normalized the demo audio, and moved package imports, tree validation, and signup groups to clean architecture. Also seeded the catalogue with challenge titles, made unsubmitted tone attempts restart cleanly, and moved challenge-run payload validation into the controller and pending and error state out of the session entity.
+- 👍 [**K**enny Zheng](https://github.com/PyneKoyne): Built the core challenge system: the slug-based challenge API, validated admin imports, and the frontend challenge flow and results. He added profile avatars and the tone-before-advancing step, and aligned the test suite with clean architecture while closing coverage gaps.
+- 🧋 [**A**ngela Zheng](https://github.com/angelayzheng): Set up the frontend, CI, and pre-commit hooks, then built user authentication, tone scoring with cosine similarity, challenge search and filtering, and the leaderboard (with user avatars) on top of database-backed challenges. She deployed the app to Fly.io behind Cloudflare.
+- 🐼 [**A**ngelina Jiang](https://github.com/AngelsandDevsLOL): Added the semantic embeddings behind tone scoring and built the user endpoints. She set up the backend structure for clean architecture and moved login, logout, signup, and the leaderboard onto it.
+- 🦋 [**L**aavanya Sahay](https://github.com/laavanya-sahay): Built the agent-facing experience: the redesigned homepage, challenge runthrough, monthly calendar, and daily streaks. She  split session restore and the connection notice out of the app shell, moved tone-vector storage behind a repository adapter, and condensed the README and docs.
+- 🎧 [**E**qraa Khan](https://github.com/Eqraa-Khan): Owned challenge content and imports: wrote the charged-twice challenge package, normalized the demo audio, and moved package imports, tree validation, and signup groups to clean architecture. She seeded the catalogue with challenge titles, made unsubmitted tone attempts restart cleanly, and moved challenge-run payload validation into the controller and pending and error state out of the session entity.
 
 ## Test the app
 
@@ -38,10 +38,11 @@ Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technol
 
 1. **Open the calendar.** The home screen shows your daily challenge and your current streak. Complete one each day to keep the streak alive.
 2. **Start a challenge.** Pick today's challenge (or any available challenge on the calendar) to begin a simulated customer interaction.
-3. **Listen to the customer.** Play the customer's audio clip. A transcript is available alongside it.
-4. **Recognize the tone.** Decide how the customer is feeling (for example, frustrated, anxious, or neutral). This earns your **tone recognition** star.
-5. **Respond.** Work through the branching conversation by choosing how to reply at each step. Faster, well-judged choices earn the **speed** and **decision-making** stars.
-6. **See your results.** The results screen shows your stars for tone, speed, and decisions, and updates your streak and leaderboard position.
+3. **Listen to the customer.** Play the customer's audio clip. A transcript is available alongside it. Try to input the correct tone while they are talking. This earns your **speed** star. 
+4. **Recognize the tone.** Decide how the customer is feeling (for example, frustrated, anxious, or neutral). This earns your **tone recognition** star. 
+5. **Respond.** Work through the branching conversation by choosing how to reply at each step. Well-judged choices make it easier to guage next steps. 
+6. **Choose Next Steps.** Once the conversation is complete, write the action you need to take to help the customer. This earns your **action** star. 
+7. **See your results.** The results screen shows your stars for tone, speed, and decisions, and updates your streak and leaderboard position.
 
 > **Note:** The "today's challenge" box on the home screen is currently permanently wired to the "forgot password" challenge (set for Dec 3). This is intentional: there aren't yet enough challenges to wire it to the real current day. Other challenges are available from the calendar.
 
@@ -72,8 +73,6 @@ flowchart LR
 See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for service boundaries and [CHALLENGES.md](docs/CHALLENGES.md) for challenge authoring and imports.
 
 ## Code Architecture
-
-The repo is split into a frontend and backend, with the backend organized by Django app (feature) and the frontend following clean architecture (entities, per-feature use cases, gateway interfaces, view models, and UI).
 
 ```text
 backend/
