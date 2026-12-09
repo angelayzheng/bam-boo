@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from tone.management.commands.load_vectors import Command, _vector_bytes
 from tone.models import ToneVector
@@ -196,6 +196,7 @@ class LoadVectorsCommandTests(TestCase):
 
 class VectorToneMatcherTests(TestCase):
     def setUp(self):
+        from tone.adapters.toneVectorRepository import DjangoToneVectorRepository
         from tone.adapters.vectorToneMatcher import VectorToneMatcher
 
         for word, values in {
@@ -207,7 +208,7 @@ class VectorToneMatcherTests(TestCase):
             "very_calm": [1, 0],
         }.items():
             ToneVector.objects.create(word=word, vector=_vector_bytes(map(str, values)))
-        self.matcher = VectorToneMatcher()
+        self.matcher = VectorToneMatcher(DjangoToneVectorRepository())
 
     def score(self, first, second):
         return self.matcher.similarity(first, second)
@@ -291,3 +292,27 @@ class DjangoToneVectorRepositoryTests(TestCase):
         ToneVector.objects.create(word="broken", vector=b"invalid")
         with self.assertRaises(ValueError):
             self.repository.get_vector("broken")
+
+
+class InMemoryToneVectors:
+    def __init__(self, vectors):
+        self.vectors = vectors
+        self.lookups = []
+
+    def has_vectors(self):
+        return bool(self.vectors)
+
+    def get_vector(self, word):
+        self.lookups.append(word)
+        return self.vectors.get(word)
+
+
+class VectorToneMatcherPortTests(SimpleTestCase):
+    def test_scores_through_the_repository_port_without_the_database(self):
+        from tone.adapters.vectorToneMatcher import VectorToneMatcher
+
+        vectors = InMemoryToneVectors({"calm": [2.0, 0.0], "relaxed": [3.0, 4.0]})
+        matcher = VectorToneMatcher(vectors)
+
+        self.assertAlmostEqual(matcher.similarity("calm", "relaxed"), 0.6)
+        self.assertEqual(vectors.lookups, ["calm", "relaxed"])
