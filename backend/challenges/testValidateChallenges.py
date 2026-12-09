@@ -2,11 +2,8 @@ from dataclasses import dataclass
 
 from django.test import SimpleTestCase
 
-from challenges.adapters.validateChallenges.Controller import (
-    ValidateChallengesController,
-)
-from challenges.adapters.validateChallenges.Presenter import (
-    ValidateChallengesPresenter,
+from challenges.useCases.validateChallenges.InputData import (
+    ValidateChallengesInputData,
 )
 from challenges.useCases.validateChallenges.Interactor import (
     ValidateChallengesInteractor,
@@ -39,17 +36,30 @@ class FakeValidationGateway:
         return self.challenge_errors_result
 
 
+class RecordingOutput:
+    def __init__(self):
+        self.successes = []
+        self.failures = []
+
+    def prepare_success_view(self, output_data):
+        self.successes.append(output_data)
+
+    def prepare_fail_view(self, failure):
+        self.failures.append(failure)
+
+
 class ValidateChallengesInteractorTests(SimpleTestCase):
     def _run(self, validation):
-        presenter = ValidateChallengesPresenter()
-        ValidateChallengesController(
-            ValidateChallengesInteractor(validation=validation, presenter=presenter)
-        ).execute()
-        return presenter.view_model
+        output = RecordingOutput()
+        interactor = ValidateChallengesInteractor(
+            validation=validation, presenter=output
+        )
+        interactor.execute(ValidateChallengesInputData())
+        return output
 
     def test_reports_success_short_circuits_and_failures(self):
         for gateway, success, message, errors, calls in (
-            (FakeValidationGateway(), True, "OK", (), 1),
+            (FakeValidationGateway(), True, "", (), 1),
             (
                 FakeValidationGateway(database_errors_result=("db error",)),
                 False,
@@ -90,8 +100,12 @@ class ValidateChallengesInteractorTests(SimpleTestCase):
             ),
         ):
             with self.subTest(message=message, errors=errors):
-                view_model = self._run(gateway)
-                self.assertEqual(view_model.success, success)
-                self.assertEqual(view_model.message, message)
-                self.assertEqual(view_model.errors, errors)
+                output = self._run(gateway)
                 self.assertEqual(gateway.challenge_calls, calls)
+                if success:
+                    self.assertEqual(len(output.successes), 1)
+                    self.assertEqual(output.failures, [])
+                    continue
+                self.assertEqual(output.successes, [])
+                self.assertEqual(output.failures[-1].message, message)
+                self.assertEqual(output.failures[-1].errors, errors)

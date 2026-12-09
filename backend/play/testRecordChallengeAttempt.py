@@ -3,9 +3,6 @@ from datetime import datetime, timezone
 
 from django.test import SimpleTestCase
 
-from play.adapters.recordChallengeAttempt.Presenter import (
-    RecordChallengeAttemptPresenter,
-)
 from play.domain.run import Run
 from play.domain.attempt import Attempt
 from play.useCases.recordChallengeAttempt.InputData import (
@@ -108,16 +105,16 @@ class RecordingOutputBoundary:
 
 
 class RecordChallengeAttemptInteractorTests(SimpleTestCase):
-    def build_interactor(self, runs, attempts, profiles, presenter=None):
-        presenter = presenter or RecordChallengeAttemptPresenter()
+    def build_interactor(self, runs, attempts, profiles):
+        output = RecordingOutputBoundary()
         interactor = RecordChallengeAttemptInteractor(
             runs=runs,
             attempts=attempts,
             profiles=profiles,
             unit_of_work=InMemoryUnitOfWork(),
-            presenter=presenter,
+            presenter=output,
         )
-        return interactor, presenter
+        return interactor, output
 
     def input_data(self, **overrides):
         values = {
@@ -145,8 +142,8 @@ class RecordChallengeAttemptInteractorTests(SimpleTestCase):
             setattr(run, field, value)
         return run
 
-    def test_success_records_completed_run_and_prepares_201_view(self):
-        interactor, presenter = self.build_interactor(
+    def test_success_records_completed_run(self):
+        interactor, output = self.build_interactor(
             InMemoryRunRepository([self.completed_run()]),
             InMemoryAttemptRepository(),
             InMemoryProfileRepository(),
@@ -154,14 +151,17 @@ class RecordChallengeAttemptInteractorTests(SimpleTestCase):
 
         interactor.execute(self.input_data())
 
-        self.assertEqual(presenter.status_code, 201)
-        self.assertEqual(presenter.response_body["attempt"]["score"], 3)
-        self.assertEqual(presenter.response_body["total_score"], 3)
-        self.assertEqual(presenter.response_body["completed_challenges"], 1)
+        self.assertIsNone(output.failure)
+        self.assertTrue(output.success.created)
+        self.assertEqual(output.success.attempt.score, 3)
+        self.assertEqual(output.success.attempt.challenge_slug, "greeting")
+        self.assertEqual(output.success.total_score, 3)
+        self.assertEqual(output.success.scores, {"greeting": 3})
+        self.assertEqual(output.success.username, "tester")
 
-    def test_repeated_submission_prepares_200_view(self):
+    def test_repeated_submission_returns_non_created_output(self):
         attempts = InMemoryAttemptRepository()
-        interactor, presenter = self.build_interactor(
+        interactor, output = self.build_interactor(
             InMemoryRunRepository([self.completed_run()]),
             attempts,
             InMemoryProfileRepository(),
@@ -170,11 +170,12 @@ class RecordChallengeAttemptInteractorTests(SimpleTestCase):
 
         interactor.execute(self.input_data())
 
-        self.assertEqual(presenter.status_code, 200)
+        self.assertFalse(output.success.created)
         self.assertEqual(attempts.get_or_create_calls, 2)
         self.assertEqual(len(attempts.records), 1)
+        self.assertEqual(output.success.total_score, 3)
 
-    def test_conflicting_submission_prepares_409_view(self):
+    def test_conflicting_submission_reports_semantic_failure(self):
         attempts = InMemoryAttemptRepository()
         attempts.records[SUBMISSION_ID] = Attempt(
             submission_id=SUBMISSION_ID,
@@ -185,23 +186,25 @@ class RecordChallengeAttemptInteractorTests(SimpleTestCase):
             received_at=COMPLETED_AT,
             record_id=1,
         )
-        interactor, presenter = self.build_interactor(
+        interactor, output = self.build_interactor(
             InMemoryRunRepository([self.completed_run()]),
             attempts,
             InMemoryProfileRepository(),
         )
         interactor.execute(self.input_data())
 
-        self.assertEqual(presenter.status_code, 409)
+        self.assertIsNone(output.success)
         self.assertEqual(
-            presenter.response_body,
-            {
-                "detail": "This attempt ID has already been used for a different completion."
-            },
+            output.failure.reason,
+            RecordChallengeAttemptFailureReason.ATTEMPT_CONFLICT,
+        )
+        self.assertEqual(
+            output.failure.message,
+            "This attempt ID has already been used for a different completion.",
         )
 
-    def test_missing_challenge_prepares_404_view(self):
-        interactor, presenter = self.build_interactor(
+    def test_missing_challenge_reports_not_found(self):
+        interactor, output = self.build_interactor(
             InMemoryRunRepository(),
             InMemoryAttemptRepository(),
             InMemoryProfileRepository(),
@@ -209,13 +212,15 @@ class RecordChallengeAttemptInteractorTests(SimpleTestCase):
 
         interactor.execute(self.input_data())
 
-        self.assertEqual(presenter.status_code, 404)
+        self.assertIsNone(output.success)
         self.assertEqual(
-            presenter.response_body, {"detail": "Completed attempt not found."}
+            output.failure.reason,
+            RecordChallengeAttemptFailureReason.RUN_NOT_FOUND,
         )
+        self.assertEqual(output.failure.message, "Completed attempt not found.")
 
     def test_missing_completion_time_is_rejected(self):
-        interactor, presenter = self.build_interactor(
+        interactor, output = self.build_interactor(
             InMemoryRunRepository(
                 [self.completed_run(completed_at=datetime(2026, 11, 19, 12))]
             ),
@@ -225,10 +230,13 @@ class RecordChallengeAttemptInteractorTests(SimpleTestCase):
 
         interactor.execute(self.input_data())
 
-        self.assertEqual(presenter.status_code, 409)
+        self.assertEqual(
+            output.failure.reason,
+            RecordChallengeAttemptFailureReason.RUN_INCOMPLETE,
+        )
 
     def test_uncompleted_run_is_rejected(self):
-        interactor, presenter = self.build_interactor(
+        interactor, output = self.build_interactor(
             InMemoryRunRepository([self.completed_run(stage="action")]),
             InMemoryAttemptRepository(),
             InMemoryProfileRepository(),
@@ -236,24 +244,23 @@ class RecordChallengeAttemptInteractorTests(SimpleTestCase):
 
         interactor.execute(self.input_data())
 
-        self.assertEqual(presenter.status_code, 409)
         self.assertEqual(
-            presenter.response_body, {"detail": "The attempt is not complete."}
+            output.failure.reason,
+            RecordChallengeAttemptFailureReason.RUN_INCOMPLETE,
         )
+        self.assertEqual(output.failure.message, "The attempt is not complete.")
 
     def test_failure_carries_semantic_reason_without_status_code(self):
-        output_boundary = RecordingOutputBoundary()
-        interactor, _ = self.build_interactor(
+        interactor, output = self.build_interactor(
             InMemoryRunRepository(),
             InMemoryAttemptRepository(),
             InMemoryProfileRepository(),
-            presenter=output_boundary,
         )
 
         interactor.execute(self.input_data())
 
         self.assertEqual(
-            output_boundary.failure.reason,
+            output.failure.reason,
             RecordChallengeAttemptFailureReason.RUN_NOT_FOUND,
         )
-        self.assertFalse(hasattr(output_boundary.failure, "status_code"))
+        self.assertFalse(hasattr(output.failure, "status_code"))

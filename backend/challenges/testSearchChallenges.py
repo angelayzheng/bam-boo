@@ -2,12 +2,7 @@ from dataclasses import asdict, replace
 from datetime import date
 from unittest import TestCase
 
-from django.test import TestCase as DjangoTestCase
-
-from challenges.adapters.repositories import DjangoChallengeRepository
 from challenges.domain.challenge import Challenge
-from challenges.domain.challengeSearch import name_match_score
-from testsupport.challenges import make_challenge
 from challenges.useCases.searchChallenges.InputData import SearchChallengesInputData
 from challenges.useCases.searchChallenges.Interactor import SearchChallengesInteractor
 
@@ -38,32 +33,6 @@ class RecordingOutput:
 
     def prepare_fail_view(self, failure):
         self.failures.append(failure)
-
-
-class ChallengeNameMatchingTests(TestCase):
-    def test_matching_and_non_matching_queries(self):
-        for name, query, expected in (
-            ("Forgot Password x3", "pass", True),
-            ("Forgot Password x3", "WORD", True),
-            ("Forgot Password x3", "forgot password", True),
-            ("Forgot Password x3", "password forgot", True),
-            ("Forgot Password x3", "password, forgot", True),
-            ("Forgot Password x3", "passwrd", True),
-            ("Forgot Password x3", "forgotpassword", True),
-            ("Forgot Password x3", "a password", True),
-            ("Working Together", "work", True),
-            ("Card Payment", "card payment", True),
-            ("Forgot Password x3", "outage", False),
-            ("Forgot Password x3", "password emergency", False),
-            ("Forgot Password x3", "zzzzzz", False),
-            ("Forgot Password x3", "password foo", False),
-            ("Morning Greeting", "in a", False),
-            ("Fork", "work", False),
-            ("Hard Payment", "card payment", False),
-        ):
-            with self.subTest(name=name, query=query):
-                score = name_match_score(name, query)
-                self.assertEqual(score is not None, expected)
 
 
 class SearchChallengesInteractorTests(TestCase):
@@ -166,96 +135,3 @@ class SearchChallengesInteractorTests(TestCase):
         ]
         self.interactor.execute(SearchChallengesInputData(name="password reset"))
         self.assertEqual(self.slugs(), ["newer", "older"])
-
-
-class SearchChallengesEndpointTests(DjangoTestCase):
-    def setUp(self):
-        make_challenge(
-            name="Forgot Password x3",
-            slug="forgot-password-x3",
-            challenge_date="2026-10-15",
-            category="account",
-            difficulty=2,
-        )
-        make_challenge(
-            name="Charged Twice",
-            slug="charged-twice",
-            challenge_date="2026-10-16",
-            category="work",
-            difficulty=3,
-        )
-
-    def test_search_filters_and_public_json_contract(self):
-        response = self.client.get(
-            "/api/challenges/",
-            {
-                "name": "word",
-                "category": "account",
-                "difficulty": "2",
-                "date": "2026-10-15",
-            },
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            [item["slug"] for item in response.json()["challenges"]],
-            ["forgot-password-x3"],
-        )
-        for filters in ({}, {"name": "   "}):
-            response = self.client.get("/api/challenges/", filters)
-            self.assertEqual(len(response.json()["challenges"]), 2)
-            for item in response.json()["challenges"]:
-                self.assertEqual(
-                    set(item),
-                    {"name", "slug", "challenge_date", "difficulty", "category"},
-                )
-
-    def test_invalid_filters_fail_before_querying(self):
-        for query, message in (
-            (
-                {"difficulty": "hard"},
-                "Invalid difficulty filter; expected an integer from 1 to 5.",
-            ),
-            (
-                {"difficulty": "0"},
-                "Invalid difficulty filter; expected an integer from 1 to 5.",
-            ),
-            (
-                {"difficulty": "6"},
-                "Invalid difficulty filter; expected an integer from 1 to 5.",
-            ),
-            ({"category": "invalid"}, "Invalid category filter."),
-        ):
-            with self.subTest(query=query), self.assertNumQueries(0):
-                response = self.client.get("/api/challenges/", query)
-                self.assertEqual(response.status_code, 400)
-                self.assertEqual(response.json(), {"detail": message})
-        for raw_date in (
-            "20261015",
-            "2026-1-5",
-            "2026-10-15 ",
-            "2026-02-29",
-            "0000-01-01",
-        ):
-            with self.subTest(raw_date=raw_date), self.assertNumQueries(0):
-                response = self.client.get("/api/challenges/", {"date": raw_date})
-                self.assertEqual(response.status_code, 400)
-                self.assertEqual(
-                    response.json(),
-                    {"detail": "Invalid date filter; expected YYYY-MM-DD."},
-                )
-
-    def test_search_is_get_only_and_repository_filters_before_loading(self):
-        for method in ("post", "put", "patch", "delete", "head"):
-            with self.subTest(method=method):
-                self.assertEqual(
-                    getattr(self.client, method)("/api/challenges/").status_code, 405
-                )
-        with self.assertNumQueries(1):
-            matches = DjangoChallengeRepository().list_filtered(
-                category="account",
-                challenge_date=date(2026, 10, 15),
-                difficulty=2,
-            )
-        self.assertEqual(
-            [challenge.slug for challenge in matches], ["forgot-password-x3"]
-        )

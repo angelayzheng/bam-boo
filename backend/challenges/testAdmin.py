@@ -8,6 +8,7 @@ from .models import Challenge
 from testsupport.challenges import (
     MediaTestCase,
     challenge_manifest,
+    make_challenge,
     make_corrupt_zip,
     make_zip,
 )
@@ -72,6 +73,52 @@ class ChallengeAdminImportTests(MediaTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Could not extract")
         self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_non_zip_upload_is_rejected(self):
+        upload = SimpleUploadedFile(
+            "challenge.txt", b"not a zip", content_type="text/plain"
+        )
+
+        response = self.client.post(self.url, {"package": upload})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Upload a .zip file.")
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_oversized_upload_is_rejected(self):
+        with self.settings(CHALLENGE_IMPORT_MAX_ARCHIVE_BYTES=1):
+            response = self.client.post(self.url, {"package": make_zip()})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "or smaller.")
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_missing_package_is_rejected(self):
+        response = self.client.post(self.url, {})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required.")
+        self.assertEqual(Challenge.objects.count(), 0)
+
+    def test_empty_conversation_tree_is_displayed(self):
+        challenge = make_challenge(conversation_tree={})
+
+        response = self.client.get(
+            reverse("admin:challenges_challenge_change", args=[challenge.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No conversation tree.")
+
+    def test_conversation_tree_is_rendered(self):
+        challenge = make_challenge()
+
+        response = self.client.get(
+            reverse("admin:challenges_challenge_change", args=[challenge.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "node_key")
 
     def test_existing_slug_requires_replace(self):
         self.client.post(self.url, {"package": make_zip()})
