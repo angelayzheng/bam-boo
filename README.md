@@ -19,11 +19,34 @@ Contact centres must answer a crucial question: how fast should agents close cal
 
 Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technology Leadership](https://www.technologyleadershipinitiative.com/) as part of [CSC207H1](https://artsci.calendar.utoronto.ca/course/csc207h1) Fall 2026.
 
-- 👍 [**K**enny Zheng](https://github.com/PyneKoyne): Built the core challenge system: the slug-based challenge API, validated admin imports, and the frontend challenge flow and results. He added profile avatars and the tone-before-advancing step, and aligned the test suite with clean architecture while closing coverage gaps.
-- 🧋 [**A**ngela Zheng](https://github.com/angelayzheng): Set up the frontend, CI, and pre-commit hooks, then built user authentication, tone scoring with cosine similarity, challenge search and filtering, and the leaderboard (with user avatars) on top of database-backed challenges. She deployed the app to Fly.io behind Cloudflare.
-- 🐼 [**A**ngelina Jiang](https://github.com/AngelsandDevsLOL): Added the semantic embeddings behind tone scoring and built the user endpoints. She set up the backend structure for clean architecture and moved login, logout, signup, and the leaderboard onto it.
-- 🦋 [**L**aavanya Sahay](https://github.com/laavanya-sahay): Built the agent-facing experience: the redesigned homepage, challenge runthrough, monthly calendar, and daily streaks. She  split session restore and the connection notice out of the app shell, moved tone-vector storage behind a repository adapter, and condensed the README and docs.
-- 🎧 [**E**qraa Khan](https://github.com/Eqraa-Khan): Owned challenge content and imports: wrote the charged-twice challenge package, normalized the demo audio, and moved package imports, tree validation, and signup groups to clean architecture. She seeded the catalogue with challenge titles, made unsubmitted tone attempts restart cleanly, and moved challenge-run payload validation into the controller and pending and error state out of the session entity.
+Each of us owned one use case from the Django backend through to the React frontend, and also contributed across the rest of the app.
+
+### 👍 [Kenny Zheng](https://github.com/PyneKoyne)
+- **Role:** core challenge system, backend API endpoints
+- **Owned end to end:** play a challenge, from the slug-based challenge API to the frontend flow
+- **Also:** validated admin imports, profile avatars, tone-before-advancing, test-suite alignment with clean architecture
+
+### 🧋 [Angela Zheng](https://github.com/angelayzheng) (project manager)
+- **Role:** frontend setup, CI, authentication, tone scoring with cosine similarity, leaderboard
+- **Owned end to end:** search and filter challenges, from backend search to the All Challenges page
+- **Also:** leaderboard page, user avatars, Fly.io and Cloudflare deployment
+
+### 🐼 [Angelina Jiang](https://github.com/AngelsandDevsLOL)
+- **Role:** user endpoints, semantic embeddings behind tone scoring
+- **Owned end to end:** log in, sign up and log out, from backend use cases to the frontend auth screens
+- **Also:** backend clean-architecture structure, tone-vector loading, leaderboard use case
+
+### 🦋 [Laavanya Sahay](https://github.com/laavanya-sahay)
+- **Role:** agent-facing UI, redesigned homepage, challenge runthrough, monthly calendar
+- **Owned end to end:** browse challenges and the calendar, from the calendar endpoint to daily streaks and opening a day's challenge
+- **Also:** session restore and connection notice split from the app shell, tone-vector repository adapter, condensed README and docs
+
+### 🎧 [Eqraa Khan](https://github.com/Eqraa-Khan)
+- **Role:** challenge content and tooling, charged-twice challenge package
+- **Owned end to end:** record a challenge attempt, from backend run and attempt validation to restarting unsubmitted tone attempts on the frontend
+- **Also:** demo audio normalization, challenge-title seeding, clean-architecture moves for imports, tree validation and signup groups
+
+Our honourable VAs: Kenny, Angelina, and Kenny's friend from Waterloo.
 
 ## Test the app
 
