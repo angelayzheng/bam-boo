@@ -53,9 +53,18 @@ class AuthenticationApiTests(TestCase):
         self.assertFalse(Session.objects.filter(session_key=old_key).exists())
         self.assertEqual(self.client.session["anonymous_data"], "retained")
         self.assertEqual(self.client.session["_auth_user_id"], str(user.pk))
-        body = response.json()["user"]
-        self.assertEqual((body["id"], body["avatar"]), (user.pk, "summer"))
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertEqual(
+            response.json()["user"],
+            {
+                "id": user.pk,
+                "username": "ada",
+                "email": "Ada@example.com",
+                "avatar": "summer",
+            },
+        )
         self.token = response.json()["csrfToken"]
+        self.assertEqual(self.client.get(self.base_url + "me/").status_code, 200)
         self.assertEqual(self.post("logout").status_code, 200)
 
         other = Client(enforce_csrf_checks=True)
@@ -160,7 +169,7 @@ class AuthenticationApiTests(TestCase):
 
     def test_signup_and_login_reject_malformed_payloads(self):
         for action in ("signup", "login"):
-            for body in ("{", "[]", "null", b"\xff"):
+            for body in ("{", "[]", "null", '"text"', "{}", b"\xff"):
                 response = self.client.post(
                     self.base_url + action + "/",
                     data=body,
@@ -168,13 +177,15 @@ class AuthenticationApiTests(TestCase):
                     HTTP_X_CSRFTOKEN=self.token,
                 )
                 self.assertEqual(response.status_code, 400)
-            for field, value in (
-                ("username", None),
-                ("password", []),
-                ("email", {}),
-            ):
-                payload = {"username": "ada", "password": self.password, field: value}
-                self.assertEqual(self.post(action, payload).status_code, 400)
+            for field in ("username", "password", "email"):
+                for value in (None, 12, [], {}):
+                    payload = {
+                        "username": "ada",
+                        "password": self.password,
+                        field: value,
+                    }
+                    with self.subTest(action=action, field=field, value=value):
+                        self.assertEqual(self.post(action, payload).status_code, 400)
             response = self.client.post(
                 self.base_url + action + "/",
                 data={"username": "ada", "password": self.password},
@@ -193,6 +204,15 @@ class AuthenticationApiTests(TestCase):
                 self.post(action, HTTP_ORIGIN="https://untrusted.example").status_code,
                 403,
             )
+
+    def test_anonymous_current_user_and_http_methods(self):
+        self.assertEqual(self.client.get(self.base_url + "me/").status_code, 401)
+        for action in ("signup", "login", "logout"):
+            self.assertEqual(
+                self.client.get(self.base_url + action + "/").status_code, 405
+            )
+        for action in ("csrf", "me"):
+            self.assertEqual(self.post(action).status_code, 405)
 
     def test_current_user_contract_cache_and_csrf(self):
         users = [

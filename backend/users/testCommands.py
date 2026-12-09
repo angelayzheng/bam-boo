@@ -1,5 +1,5 @@
 from io import StringIO
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
@@ -28,6 +28,10 @@ class LocalSuperuserCommandTests(TestCase):
 
     def test_creates_superuser_with_hashed_password_and_usable_auth(self):
         output = self.seed()
+        self.assertEqual(
+            self.prompt.call_args_list,
+            [call("Password: "), call("Password (again): ")],
+        )
         self.assertNotIn(self.password, output)
         user = User.objects.get(username="admin")
         self.assertEqual(
@@ -49,11 +53,13 @@ class LocalSuperuserCommandTests(TestCase):
             (response.status_code, response.json()["user"]["username"]),
             (200, "admin"),
         )
+        self.assertEqual(client.get("/admin/").status_code, 200)
 
     def test_rerun_preserves_existing_password_and_profile(self):
         self.seed()
         user = User.objects.get(username="admin")
         user.set_password("ChangedLocalPassword!2026")
+        user.email = "custom@example.test"
         user.save()
         profile = user.profile
         profile.avatar, profile.scores, profile.total_score = (
@@ -69,11 +75,32 @@ class LocalSuperuserCommandTests(TestCase):
         profile.refresh_from_db()
         self.assertIn("already exists", output)
         self.assertTrue(user.check_password("ChangedLocalPassword!2026"))
+        self.assertEqual(user.email, "custom@example.test")
         self.assertEqual(
             (profile.avatar, profile.scores),
             ("spring", {"forgot-password-x3": 2}),
         )
         self.assertEqual((User.objects.count(), UserProfile.objects.count()), (1, 1))
+
+    def test_conflicting_accounts_are_not_promoted_or_reactivated(self):
+        for flags in (
+            {},
+            {"is_staff": True},
+            {"is_staff": True, "is_superuser": True, "is_active": False},
+        ):
+            with self.subTest(flags=flags):
+                user = User.objects.create_user(
+                    username="admin", password="ExistingPassword!2026", **flags
+                )
+                with self.assertRaisesMessage(CommandError, "No account was changed"):
+                    self.seed()
+                self.prompt.assert_not_called()
+                user.refresh_from_db()
+                self.assertTrue(user.check_password("ExistingPassword!2026"))
+                self.assertEqual(user.is_superuser, flags.get("is_superuser", False))
+                self.assertEqual(user.is_staff, flags.get("is_staff", False))
+                self.assertEqual(user.is_active, flags.get("is_active", True))
+                user.delete()
 
     def test_invalid_or_cancelled_passwords_create_nothing(self):
         for password, confirmation, error in (

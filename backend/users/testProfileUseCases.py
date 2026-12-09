@@ -237,7 +237,7 @@ class UpdateProfileTests(TestCase):
             (b"[]", "application/json"),
             (b'{"challenge_scores": {"sample": 3}}', "application/json"),
             (b'{"total_score": 2}', "application/json"),
-            (b'{"login_days": []}', "application/json"),
+            (b'{"challenge_days": []}', "application/json"),
             (b'{"email": null}', "application/json"),
             (b'{"avatar": "unicorn"}', "application/json"),
             (b'{"slug": "other"}', "application/json"),

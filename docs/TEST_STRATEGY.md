@@ -1,10 +1,10 @@
 # Test Strategy and Phase 0 Baseline
 
-**Status:** P0 and P1 complete; suite consolidated to ~7.9k LOC
-**Date:** 2026-12-02
+**Status:** P0 and P1 complete; suite updated for current `main`
+**Date:** 2026-12-09
 **Scope:** Backend Django tests and frontend Node tests
-**Baseline commit:** `11acc96` (`fix: dynamic header streak (#46)`)
-**Metrics captured:** after the Phase 0–2 commits on `refactor_tests`
+**Baseline commit:** `f2b8b02` (`feat: get leaderboard use case (#62)`)
+**Metrics captured:** after merging current `main` and reapplying the test architecture
 
 ## 1. Purpose
 
@@ -26,20 +26,22 @@ deterministic hazards that would make the later refactor unreliable.
 
 | Area | Test files | Tests | Test LOC | Production LOC |
 |---|---:|---:|---:|---:|
-| Backend | 32 modules + `testsupport/` | 161 | 5,172 | 7,482 |
-| Frontend | 31 + `tests/support/` | 130 | 2,758 | 8,381 |
-| **Total** | **63 + support** | **291** | **7,930** | **15,863** |
+| Backend | 42 modules + `testsupport/` | 273 | 6,470 | 7,742 |
+| Frontend | 33 + `tests/support/` | 184 | 4,391 | 8,681 |
+| **Total** | **75 + support** | **457** | **10,861** | **16,423** |
 
-Backend test counts by app: challenges 64, play 30, tone 13, users 52,
-architecture 2. Frontend tests are split across entities, use cases, view
-models, gateways, storage adapters, routing, and a compact route-shell suite.
+Backend test counts by app: challenges 111, play 55, tone 23, users 82,
+architecture 2. The suite grew after adopting all new `main` tests for timing,
+leaderboard, groups, streak, and tone-vector repository behavior. Frontend tests
+are split across entities, use cases, view models, gateways, storage adapters,
+routing, and a compact route-shell suite.
 
 ### 2.2 Runtime
 
 | Area | Plain tests | With coverage | Notes |
 |---|---:|---:|---|
-| Backend | ~10s | ~10.4s | Fast test password hasher; real `ffprobe` remains |
-| Frontend | ~1.5s | ~2.3s | No browser process; Node test runner |
+| Backend | ~13s | ~12.4s | Fast test password hasher; real `ffprobe` remains |
+| Frontend | ~2.5s | ~4.1s | No browser process; Node test runner |
 
 CI has a 10-minute timeout per job. Current runtimes fit, but backend feedback is
 slower than needed for a suite of this size. Slow tests observed with
@@ -53,10 +55,10 @@ Coverage is report-only in Phase 0. No CI threshold is enforced yet.
 
 | Area | Line | Branch | Combined/function |
 |---|---:|---:|---:|
-| Backend | 93.44% | 86.10% | 92.01% combined |
-| Frontend | 97.00% | 87.71% | 98.05% functions |
+| Backend | 94.08% | 86.23% | 92.63% combined |
+| Frontend | 95.59% | 88.29% | 96.15% functions |
 
-Backend totals: 3,478 statements, 228 missed; 842 branches, 117 partial.
+Backend totals: 3,533 statements, 209 missed; 806 branches, 111 partial.
 Frontend totals: all loaded source files included; `index.css` and generated
 files are outside the measurement.
 
@@ -65,17 +67,17 @@ files are outside the measurement.
 | Module | Cover | Why it matters |
 |---|---:|---|
 | `challenges/forms.py` | 0% | Admin form path is not exercised |
-| `challenges/serialization.py` | 40% | Media URL serialization has untested branches |
-| `challenges/importer.py` | 73% | Compatibility import facade |
-| `challenges/audio.py` | 80% | FFprobe fallback/timeout branches |
+| `challenges/adapters/serialization.py` | 40% | Media URL serialization has untested branches |
+| `challenges/adapters/importer.py` | 73% | Compatibility import facade |
+| `users/domain/profile.py` | 78% | Remaining profile validation branches |
+| `challenges/adapters/validation.py` | 78% | Remaining media path/MIME branches |
 | `challenges/domain/challengePackage.py` | 80% | Package metadata invariants |
-| `challenges/validation.py` | 80% | Remaining media path/MIME branches |
 | `play/adapters/views.py` | 81% | View-layer error branches |
-| `challenges/management/commands/validate_challenges.py` | 82% | CLI error output |
-| `challenges/management/commands/seed_challenge_titles.py` | 83% | Placeholder seeding conflicts |
 | `challenges/adapters/archives.py` | 83% | Remaining archive path variants |
-| `users/domain/profileChanges.py` | 84% | Profile-change normalization branches |
-| `challenges/adapters/repositories.py` | 84% | Repository error branches |
+| `challenges/management/commands/seed_challenge_titles.py` | 84% | Placeholder seeding conflicts |
+| `play/useCases/recordChallengeAttempt/Interactor.py` | 85% | Remaining claim branches |
+| `challenges/useCases/importChallengePackage/InputData.py` | 86% | Input validation branches |
+| `challenges/domain/conversationNode.py` | 87% | Remaining tree-shape branches |
 
 Protocol-only files (`InputBoundary.py`) report 0% because they are never
 imported at runtime by the tests. They are noise and should be excluded or
@@ -87,14 +89,15 @@ treated as interface definitions in a later coverage configuration.
 |---|---:|---:|---|
 | `attemptStorage.ts` | 77.78% | 75.00% | Storage failure/clearing branches |
 | `resultStorageService.ts` | 82.86% | 80.00% | Stored-result corruption branches |
-| `startChallengeInteractor.ts` | 84.62% | 80.00% | Start/resume/restart branches |
 | `claimChallengeResultInteractor.ts` | 85.23% | 72.73% | Claim idempotency/eligibility branch |
 | `leaderboardGatewayApi.ts` | 86.89% | 60.00% | Leaderboard parsing and failure paths |
 | `avatarCatalogApi.ts` | 88.28% | 81.25% | Catalog transport failures |
 | `challengeDatePresenter.ts` | 88.89% | 100.00% | Date formatting branches |
-| `profileGatewayApi.ts` | 90.48% | 85.71% | Profile/avatar transport failures |
-| `submitToneInteractor.ts` | 92.42% | 85.71% | Tone orchestration branches |
-| `advanceConversationInteractor.ts` | 92.86% | 88.89% | Conversation orchestration branches |
+| `profileGatewayApi.ts` | 90.00% | 85.71% | Profile/avatar transport failures |
+| `attemptGatewayApi.ts` | 90.91% | 85.71% | Attempt transport failures |
+| `challengeStreak.ts` | 95.74% | 75.00% | Streak edge cases |
+| `completeChallengeInteractor.ts` | 96.92% | 85.71% | Recovery and duplicate-submit branches |
+| `resultsViewModel.ts` | 97.06% | 92.00% | Partial result states |
 
 Frontend line coverage is strong. The gaps are concentrated in branch-heavy
 presenter mapping, gateway failure paths, leaderboard loading, and claim/abort
@@ -149,9 +152,9 @@ feature expansion; P2 is quality or developer-experience work.
 | R2 | Completion persistence or recorder failure leaves inconsistent state | `manageChallengeRun/Interactor.py` 92%; recorder mapping at lines 215–220 untested | No failure/rollback test for recorder or UoW | P0 | `play/testManageChallengeRun.py` |
 | R3 | A user can claim another user’s attempt or corrupt a score | `recordChallengeAttempt/Interactor.py` 85%; invalid UUID lines 44–51 and forbidden owner line 72 untested | No ownership, challenge mismatch, profile-missing, or conflict rollback tests | P0 | `play/testRecordChallengeAttempt.py` |
 | R4 | Claim endpoint bypasses auth, CSRF, or transaction rules | `users/adapters/views.py` 94%; claim branches 157–173 partially covered | No 401/403/400/CSRF/rollback HTTP tests | P0 | `users/testScoreClaimApi.py` |
-| R5 | Signup or session flow grants unintended privilege | `users/tests.py` covers CSRF, session rotation, inactive users | No `is_staff` injection, signup rotation, or login/logout cache-header tests | P1 | `users/testAuthApi.py` |
+| R5 | Signup or session flow grants unintended privilege | `users/testAuthApi.py` covers CSRF, session rotation, inactive users, and privilege rejection | Login/logout cache-header assertions are not exhaustive | P1 | `users/testAuthApi.py` |
 | R6 | Profile update leaks email or overwrites progress | `testProfileAPI.py` covers privacy and read-only progress; `profile.py` 80% | Missing domain invariants and email privacy after update | P1 | `users/testDomain.py`, `users/testProfileApi.py` |
-| R7 | Content import leaves partial database or media state | Legacy “rollback” tests fail before media install; `mediaStore.py` 91% | No true install-failure rollback after DB save; brittle `Path.rename` test | P0 | `challenges/testImportChallengePackage.py`, `testChallengesAdapters.py` |
+| R7 | Content import leaves partial database or media state | Real SQLite rollback test plus media-store rollback coverage | A brittle `Path.rename` adapter test remains | P0 | `challenges/testImportChallengePackage.py`, `challenges/testArchiveImport.py` |
 | R8 | Archive import can be abused | `archives.py` 82%; traversal/symlink/limits covered | Missing encrypted, duplicate/casefold, empty, top-level-file, reserved-name cases | P1 | `challenges/testChallengesAdapters.py` |
 | R9 | Production validation misses unsafe media | `validation.py` 78% | Missing symlink, path escape, MIME, URL retrieval failure branches | P1 | `challenges/testValidation.py` |
 | R10 | Tone vector load can clear data or batch incorrectly | `load_vectors.py` 91%; lines 137–147 untested | No clear-plus-failure rollback, batching, duplicate upsert, corrupt gzip | P1 | `tone/testTone.py` |
@@ -162,7 +165,7 @@ feature expansion; P2 is quality or developer-experience work.
 | R15 | Route parsing rejects valid or accepts invalid slugs | `routes.test.mjs` passes; parser regex excludes encoded characters | No trailing-slash, encoded, non-ASCII, query/hash tests | P2 | `routes.test.mjs` |
 | R16 | Accessibility or international formatting regresses | Some aria strings in `offline-layout` | No role/label/keyboard tests; fixed `en-CA`; no locale matrix | P2 | `components.test.mjs`, `entities-home.test.mjs` |
 | R17 | Flaky or slow tests mask real failures | Phase 0 froze the existing calendar/home clock tests | Exact call-order assertions and real `ffprobe` remain | P1 | Phases 1–2 |
-| R18 | Tests drift away from Clean Architecture | Legacy `tests.py`, discovered helpers, duplicate layer assertions | No architecture guard; mixed layers in several files | P1 | Phases 1–3 |
+| R18 | Tests drift away from Clean Architecture | Catch-all suites split; backend import guard in place | Frontend architecture guard is not implemented | P1 | Phases 1–3 |
 | R19 | Placeholder/demo history shows the wrong calendar state | `testDemoHistory.py` and `testSeedChallengeTitles.py` exist; placeholder endpoint test now freezes the clock | `seed_challenge_titles.py` 84%; no demo-pattern boundary or timezone tests | P2 | `challenges/testDomain.py`, `testCommands.py` |
 | R20 | Leaderboard page or ranking display regresses | Leaderboard route and offline smoke coverage exist | `leaderboardGatewayApi.ts` 86.89%; no dedicated view-model/state suite | P2 | `home-view-model.test.mjs`, `home-gateways.test.mjs` |
 
@@ -255,9 +258,13 @@ guard, coverage thresholds, and documentation consistency.
 - Added auth/profile safety coverage: signup privilege rejection, signup session
   rotation, leaderboard cap/order, and real avatar model validation.
 - Added frontend completion-recovery, claim persistence, abort-after-response,
-  and route edge tests. Route parsing now accepts trailing slashes and encoded
-  slugs.
-- Added a Clean Architecture import guard in `backend/testArchitecture.py`.
+  and route edge tests. Route parsing accepts valid slugs plus an optional
+  trailing slash.
+- Added a Clean Architecture import guard in `backend/testArchitecture.py`,
+  including relative-import resolution through `node.level`.
+- Merged current `main` and adopted its new timing, leaderboard, list-groups,
+  streak, and tone-vector repository tests; removed the remaining catch-all
+  `tests.py` suites and split mixed use-case/presenter files.
 
 ### 5.5 Phase 3 changes
 
@@ -294,7 +301,7 @@ guard, coverage thresholds, and documentation consistency.
 | Coverage tooling | `coverage.py` backend, Node built-in frontend | No extra frontend dependency |
 | Test organization | Per-use-case/per-layer modules | Preserves CA boundaries and failure localization |
 | Slice tests | Additive later | Critical wiring only, not a replacement for tier tests |
-| Production testability seams | Test runner and route parsing only | Fast hasher stays test-only; route fix accepts encoded/trailing slugs |
+| Production testability seams | Test runner and route parsing only | Fast hasher stays test-only; route parser accepts only valid slugs plus an optional trailing slash |
 | Component testing | Deferred | Needs a dependency decision; keep SSR route smoke for now |
 | Helper modules | Moved to `testsupport/` and `tests/support/` | Keeps helpers out of discovery |
 | File-count reduction | Not a goal | LOC and duplication reduction matter, not fewer files |
