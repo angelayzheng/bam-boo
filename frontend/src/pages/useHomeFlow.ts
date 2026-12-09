@@ -35,6 +35,7 @@ interface UseHomeFlowArgs {
   challenge: ChallengeSummary | null
   summaries: ChallengeSummary[]
   user: AuthUser | null
+  accountLoading: boolean
   progressVersion: number
   avatarCatalog: AvatarCatalogViewModel
   streak: number
@@ -45,6 +46,7 @@ export function useHomeFlow({
   challenge,
   summaries,
   user,
+  accountLoading,
   progressVersion,
   avatarCatalog,
   streak,
@@ -58,8 +60,9 @@ export function useHomeFlow({
   nextMonth: () => void
 } {
   const referenceDate = homeReferenceDate(challenge)
+  const weekdayCounts = !accountLoading && !user ? {} : challengeDayCounts
   const weekdayStreakViewModel = toWeekdayStreakViewModel(
-    challengeDayCounts,
+    weekdayCounts,
     referenceDate,
   )
   const [challengeViewModel, setChallengeViewModel] = useState(() =>

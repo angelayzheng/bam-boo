@@ -31,6 +31,13 @@ test('weekday streak view model maps current week counts and caps at five', () =
   )
 })
 
+test('an empty progress record marks elapsed weekdays as missed', () => {
+  assert.deepEqual(
+    toWeekdayStreakViewModel({}, '2026-10-15').map(({ count }) => count),
+    [0, 0, 0, 0, null],
+  )
+})
+
 const summary = {
   name: 'Forgot Password x3',
   slug: 'forgot-password-x3',

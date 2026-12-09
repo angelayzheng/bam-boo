@@ -52,6 +52,7 @@ export default function HomePage({
     challenge,
     summaries,
     user,
+    accountLoading,
     progressVersion,
     avatarCatalog,
     streak,
