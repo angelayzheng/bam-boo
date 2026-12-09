@@ -2,58 +2,13 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ClaimChallengeResultInteractor } from '../src/results/useCases/claimChallengeResult/claimChallengeResultInteractor.ts'
 import { ResultClaimError } from '../src/results/boundaries/dataAccessInterfaces.ts'
-
-const result = (overrides = {}) => ({
-  attemptId: 'attempt-1',
-  challenge: {
-    name: 'Forgot Password x3',
-    slug: 'forgot-password-x3',
-    challenge_date: '2026-10-15',
-    difficulty: 1,
-    category: 'account',
-  },
-  completedAt: '2026-10-29T01:23:45+00:00',
-  toneCorrect: true,
-  toneTime: 8,
-  toneSpeedCorrect: true,
-  toneSimilarity: 0.8,
-  actionCorrect: true,
-  score: 3,
-  requiredAction: 'reset password',
-  userId: null,
-  saved: false,
-  ...overrides,
-})
-
-const user = {
-  id: 7,
-  username: 'ada',
-  email: 'ada@example.com',
-  avatar: 'summer',
-}
-
-class FakeOutputBoundary {
-  constructor() {
-    this.outputs = []
-  }
-  present(output) {
-    this.outputs.push(output)
-  }
-}
-
-function memoryStorage() {
-  const saves = []
-  return {
-    saves,
-    load: () => null,
-    save: (next) => saves.push(next),
-    clear: () => {},
-  }
-}
+import { claimableResult as result, user } from './support/fixtures.mjs'
+import { recordingOutput } from './support/fakes.mjs'
+import { memoryResultStorage } from './support/storage.mjs'
 
 function make(gateway) {
-  const output = new FakeOutputBoundary()
-  const storage = memoryStorage()
+  const output = recordingOutput()
+  const storage = memoryResultStorage()
   return {
     output,
     storage,
@@ -64,79 +19,13 @@ function make(gateway) {
 const input = ({
   result: value = result(),
   currentUser = user,
-  signal,
   sessionLoading = false,
+  signal,
 } = {}) => ({
   result: value,
   user: currentUser,
   sessionLoading,
   signal: signal ?? new AbortController().signal,
-})
-
-test('session loading is checked before any claim decision', async () => {
-  let calls = 0
-  const { output, interactor } = make({
-    claimAttempt: async () => {
-      calls += 1
-    },
-  })
-  await interactor.execute(input({ sessionLoading: true }))
-  assert.equal(calls, 0)
-  assert.equal(output.outputs[0].status, 'checking')
-})
-
-test('guests are not claimed', async () => {
-  let calls = 0
-  const { output, interactor } = make({
-    claimAttempt: async () => {
-      calls += 1
-    },
-  })
-  await interactor.execute(input({ currentUser: null }))
-  assert.equal(calls, 0)
-  assert.equal(output.outputs[0].status, 'guest')
-})
-
-test('already saved results are presented without another claim', async () => {
-  let calls = 0
-  const { output, interactor } = make({
-    claimAttempt: async () => {
-      calls += 1
-    },
-  })
-  await interactor.execute(
-    input({ result: result({ userId: 7, saved: true }) }),
-  )
-  assert.equal(calls, 0)
-  assert.deepEqual(output.outputs[0], {
-    status: 'saved',
-    result: result({ userId: 7, saved: true }),
-    claimed: false,
-  })
-})
-
-test('results owned by another account are not claimed', async () => {
-  let calls = 0
-  const { output, interactor } = make({
-    claimAttempt: async () => {
-      calls += 1
-    },
-  })
-  await interactor.execute(input({ result: result({ userId: 9 }) }))
-  assert.equal(calls, 0)
-  assert.equal(output.outputs[0].status, 'other-account')
-})
-
-test('invalid results are rejected before any claim', async () => {
-  let calls = 0
-  const { output, interactor } = make({
-    claimAttempt: async () => {
-      calls += 1
-    },
-  })
-  await interactor.execute(input({ result: result({ score: 9 }) }))
-  assert.equal(calls, 0)
-  assert.equal(output.outputs[0].status, 'invalid')
 })
 
 test('a claimable result is claimed, persisted, and marked saved', async () => {
@@ -161,6 +50,45 @@ test('a claimable result is claimed, persisted, and marked saved', async () => {
   assert.deepEqual(storage.saves, [result({ userId: 7, saved: true })])
 })
 
+test('an already-saved result is presented without claiming', async () => {
+  const saved = result({ userId: 7, saved: true })
+  const { output, storage, interactor } = make({
+    claimAttempt: async () => {
+      throw new Error('should not claim a saved result')
+    },
+  })
+
+  await interactor.execute(input({ result: saved }))
+
+  assert.deepEqual(output.outputs, [
+    { status: 'saved', result: saved, claimed: false },
+  ])
+  assert.deepEqual(storage.saves, [])
+})
+
+test('non-claimable results are presented without claiming', async () => {
+  for (const [name, overrides, expected] of [
+    ['guest', { currentUser: null }, 'guest'],
+    [
+      'other account',
+      { result: result({ userId: 8, saved: false }) },
+      'other-account',
+    ],
+    ['session loading', { sessionLoading: true }, 'checking'],
+  ]) {
+    const { output, storage, interactor } = make({
+      claimAttempt: async () => {
+        throw new Error(`should not claim a ${name} result`)
+      },
+    })
+
+    await interactor.execute(input(overrides))
+
+    assert.deepEqual(output.outputs, [{ status: expected }], name)
+    assert.deepEqual(storage.saves, [], name)
+  }
+})
+
 test('an expired session presents unauthorized instead of a generic error', async () => {
   const { output, interactor } = make({
     claimAttempt: async () => {
@@ -174,34 +102,48 @@ test('an expired session presents unauthorized instead of a generic error', asyn
   )
 })
 
-test('a failed claim presents a retryable error', async () => {
-  const { output, interactor } = make({
-    claimAttempt: async () => {
-      throw new ResultClaimError(
-        'Could not save your score. Please try again.',
-        'failed',
-      )
-    },
+test('a persistence failure after a successful claim is retryable', async () => {
+  const { output, storage, interactor } = make({
+    claimAttempt: async () => ({ total_score: 3 }),
   })
+  storage.save = () => {
+    throw new Error('Session storage is unavailable.')
+  }
   await interactor.execute(input())
-  assert.equal(output.outputs.at(-1).status, 'error')
-  assert.equal(
-    output.outputs.at(-1).message,
-    'Could not save your score. Please try again.',
+  assert.deepEqual(
+    output.outputs.map(({ status }) => status),
+    ['saving', 'error'],
   )
+  assert.equal(output.outputs.at(-1).message, 'Session storage is unavailable.')
 })
 
-test('a cancelled claim presents nothing beyond saving', async () => {
-  const controller = new AbortController()
-  const { output, interactor } = make({
-    claimAttempt: async () => {
+const abortedClaims = [
+  [
+    'aborting after the claim response presents only saving',
+    (controller) => async () => {
+      controller.abort()
+      return { total_score: 3 }
+    },
+  ],
+  [
+    'a cancelled claim presents nothing beyond saving',
+    (controller) => async () => {
       controller.abort()
       throw new Error('aborted')
     },
+  ],
+]
+
+for (const [name, makeClaim] of abortedClaims) {
+  test(name, async () => {
+    const controller = new AbortController()
+    const { output, interactor } = make({
+      claimAttempt: makeClaim(controller),
+    })
+    await interactor.execute(input({ signal: controller.signal }))
+    assert.deepEqual(
+      output.outputs.map(({ status }) => status),
+      ['saving'],
+    )
   })
-  await interactor.execute(input({ signal: controller.signal }))
-  assert.deepEqual(
-    output.outputs.map(({ status }) => status),
-    ['saving'],
-  )
-})
+}

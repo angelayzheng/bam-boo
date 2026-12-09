@@ -1,4 +1,4 @@
-const challengePattern = /^\/challenges\/([A-Za-z0-9_-]+)(\/complete)?$/
+const challengePattern = /^\/challenges\/([A-Za-z0-9_-]+)(\/complete)?\/?$/
 
 export interface ChallengeRoute {
   slug: string

@@ -10,7 +10,7 @@ from challenges.adapters.calendarRepository import DjangoChallengeCalendarReposi
 from challenges.adapters.repositories import DjangoChallengeRepository
 from challenges.domain.calendarClock import calendar_today
 from challenges.domain.demoChallenge import DEMO_SLUG, effective_challenge_date
-from challenges.testSupport import make_challenge
+from testsupport.challenges import make_challenge
 from users.models import ChallengeAttempt
 
 
