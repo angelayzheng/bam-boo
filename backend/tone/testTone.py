@@ -9,7 +9,7 @@ from unittest.mock import patch
 from tone.adapters.toneVectorRepository import DjangoToneVectorRepository
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from tone.adapters.errors import ToneAnswerUnknown, ToneUnavailable
 from tone.management.commands.load_vectors import Command, _vector_bytes
@@ -224,3 +224,64 @@ class VectorToneMatcherTests(TestCase):
         ToneVector.objects.filter(word="calm").update(vector=b"invalid")
         with self.assertRaises(ToneUnavailable):
             self.score("calm", "neutral")
+
+
+class DjangoToneVectorRepositoryTests(TestCase):
+    def setUp(self):
+        from tone.adapters.toneVectorRepository import DjangoToneVectorRepository
+
+        self.repository = DjangoToneVectorRepository()
+
+    def test_reports_whether_any_vectors_are_loaded(self):
+        self.assertFalse(self.repository.has_vectors())
+        ToneVector.objects.create(word="calm", vector=_vector_bytes(["1", "0"]))
+        self.assertTrue(self.repository.has_vectors())
+
+    def test_decodes_stored_vectors_and_returns_none_for_unknown_words(self):
+        ToneVector.objects.create(word="calm", vector=_vector_bytes(["1.5", "-2"]))
+        self.assertEqual(list(self.repository.get_vector("calm")), [1.5, -2.0])
+        self.assertIsNone(self.repository.get_vector("unknown"))
+
+    def test_undecodable_blob_raises_value_error(self):
+        ToneVector.objects.create(word="broken", vector=b"invalid")
+        with self.assertRaises(ValueError):
+            self.repository.get_vector("broken")
+
+
+class InMemoryToneVectors:
+    def __init__(self, vectors):
+        self.vectors = vectors
+        self.lookups = []
+
+    def has_vectors(self):
+        return bool(self.vectors)
+
+    def get_vector(self, word):
+        self.lookups.append(word)
+        return self.vectors.get(word)
+
+
+class VectorToneMatcherPortTests(SimpleTestCase):
+    def test_scores_through_the_repository_port_without_the_database(self):
+        from tone.adapters.vectorToneMatcher import VectorToneMatcher
+
+        vectors = InMemoryToneVectors({"calm": [2.0, 0.0], "relaxed": [3.0, 4.0]})
+        matcher = VectorToneMatcher(vectors)
+
+        self.assertAlmostEqual(matcher.similarity("calm", "relaxed"), 0.6)
+        self.assertEqual(vectors.lookups, ["calm", "relaxed"])
+
+
+class EncodeVectorTests(TestCase):
+    def test_encoded_vectors_round_trip_through_the_repository(self):
+        from tone.adapters.toneVectorRepository import (
+            DjangoToneVectorRepository,
+            encode_vector,
+        )
+
+        blob = encode_vector([1.5, -2.0])
+        self.assertEqual(blob, _vector_bytes(["1.5", "-2.0"]))
+        ToneVector.objects.create(word="calm", vector=blob)
+        self.assertEqual(
+            list(DjangoToneVectorRepository().get_vector("calm")), [1.5, -2.0]
+        )
