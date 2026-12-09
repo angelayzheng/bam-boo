@@ -8,7 +8,6 @@ from play.domain.answerMatching import AnswerMatching
 from play.domain.attempt import Attempt
 from play.domain.run import Run
 from play.domain.starRules import StarRules
-from users.domain.profile import Profile
 
 
 class DomainEntityTests(SimpleTestCase):
@@ -52,17 +51,6 @@ class DomainEntityTests(SimpleTestCase):
                     "audio_file": "audio/customer.mp3",
                 }
             )
-
-    def test_profile_keeps_best_score_and_calculates_streak(self):
-        profile = Profile(user_id=3, username="ada")
-        profile.add_score("day-one", 3)
-        profile.add_score("day-one", 1)
-        profile.record_login(date(2026, 11, 17))
-        profile.record_login(date(2026, 11, 18))
-
-        self.assertEqual(profile.scores, {"day-one": 3})
-        self.assertEqual(profile.total_score, 3)
-        self.assertEqual(profile.streak(date(2026, 11, 19)), 2)
 
     def test_attempt_requires_aware_completion_time_and_matches_retry(self):
         completed_at = datetime(2026, 11, 19, 12, tzinfo=timezone.utc)

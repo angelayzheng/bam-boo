@@ -26,7 +26,6 @@ class UserByUsernameApiTests(TestCase):
         profile.group = team
         profile.scores = {"sample-challenge": 2}
         profile.total_score = 2
-        profile.login_days = ["2026-10-12", "2026-10-10"]
         profile.save()
 
         response = self.client.get(self.url)
@@ -40,7 +39,6 @@ class UserByUsernameApiTests(TestCase):
                 "total_score": 2.0,
                 "name": "Ada Lovelace",
                 "team": "alpha-team",
-                "login_days": ["2026-10-10", "2026-10-12"],
                 "avatar": "summer",
                 "challenge_days": [],
             },
@@ -171,7 +169,6 @@ class UserByUsernameApiTests(TestCase):
         profile = self.user.profile
         profile.scores = {"sample-challenge": 2}
         profile.total_score = 2
-        profile.login_days = ["2026-10-10"]
         profile.save()
         self.client.force_login(self.user)
         response = self.client.post(
@@ -194,7 +191,6 @@ class UserByUsernameApiTests(TestCase):
                 "total_score": 2.0,
                 "name": "Ada Lovelace",
                 "team": "alpha-team",
-                "login_days": ["2026-10-10"],
                 "avatar": "spring",
                 "challenge_days": [],
             },
@@ -205,7 +201,6 @@ class UserByUsernameApiTests(TestCase):
         self.assertEqual(self.user.email, "ada@example.com")
         self.assertEqual(profile.group, team)
         self.assertEqual(profile.scores, {"sample-challenge": 2})
-        self.assertEqual(profile.login_days, ["2026-10-10"])
         self.assertEqual(
             self.client.get("/api/users/auth/me/").json()["user"]["email"],
             "ada@example.com",
@@ -251,7 +246,6 @@ class UserByUsernameApiTests(TestCase):
         profile = self.user.profile
         profile.scores = {"sample": 2}
         profile.total_score = 2
-        profile.login_days = ["2026-10-10"]
         profile.save()
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.user)
@@ -268,7 +262,6 @@ class UserByUsernameApiTests(TestCase):
         self.assertEqual(self.user.first_name, "")
         self.assertEqual(profile.scores, {"sample": 2})
         self.assertEqual(profile.total_score, 2)
-        self.assertEqual(profile.login_days, ["2026-10-10"])
         self.assertFalse(profile.attempts.exists())
         self.assertEqual(
             client.get("/api/users/leaderboard/").json()["leaderboard"][0][

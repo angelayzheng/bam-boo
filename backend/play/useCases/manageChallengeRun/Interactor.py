@@ -1,4 +1,3 @@
-import re
 from datetime import datetime, timezone
 from typing import NoReturn
 from uuid import uuid4
@@ -18,11 +17,15 @@ from play.useCases.ports import (
 )
 from .Errors import ToneAnswerUnknown, ToneUnavailable
 from .InputBoundary import ManageChallengeRunInputBoundary
-from .InputData import ChallengeRunInputData, StartChallengeRunInputData
+from .InputData import (
+    ChallengeRunInputData,
+    ChooseResponseInputData,
+    StartChallengeRunInputData,
+    SubmitActionInputData,
+    SubmitToneInputData,
+)
 from .OutputBoundary import ManageChallengeRunOutputBoundary
 from .OutputData import PlayFailureData, PlayFailureReason, PlaySuccessData
-
-MAX_TONE_ANSWER_LENGTH = 200
 
 
 class _PlayFailure(Exception):
@@ -55,13 +58,8 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
         self._audio_duration = audio_duration
         self._now = now or (lambda: datetime.now(timezone.utc))
 
-    def reject_input(self, message: str) -> None:
-        self._fail(PlayFailureReason.INVALID_INPUT, message)
-
     def start_challenge(self, input_data: StartChallengeRunInputData) -> None:
         try:
-            if input_data.payload:
-                self._reject("Expected an empty JSON object.")
             with self._unit_of_work.atomic():
                 challenge = self._challenges.get_by_slug(input_data.challenge_slug)
                 if challenge is None:
@@ -98,17 +96,10 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
         except _PlayFailure as exc:
             self._presenter.prepare_fail_view(exc.failure)
 
-    def submit_tone(self, input_data: ChallengeRunInputData) -> None:
-        payload = input_data.payload
+    def submit_tone(self, input_data: SubmitToneInputData) -> None:
         submitted_at = self._now()
 
         def transition(run, challenge):
-            if set(payload) != {"answer"} or not isinstance(payload["answer"], str):
-                self._reject("answer must be a string.")
-            if len(payload["answer"]) > MAX_TONE_ANSWER_LENGTH:
-                self._reject(
-                    f"answer must be at most {MAX_TONE_ANSWER_LENGTH} characters."
-                )
             if self._tone_matcher is None:
                 raise ToneUnavailable("Tone vectors are unavailable.")
             elapsed = max(0.0, (submitted_at - run.created_at).total_seconds())
@@ -116,7 +107,7 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
             if speed_correct is None:
                 speed_correct = self._rules(challenge).tone_is_in_time(elapsed)
             similarity = self._tone_matcher.similarity(
-                payload["answer"], challenge.tone
+                input_data.answer, challenge.tone
             )
             root = challenge.conversation_tree
             run.record_tone(
@@ -127,47 +118,31 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
                 speed_correct,
             )
 
-        self._transition(
-            input_data.run_id, input_data.user_id, "tone", payload, transition
-        )
+        self._transition(input_data.run_id, input_data.user_id, "tone", transition)
 
-    def choose_response(self, input_data: ChallengeRunInputData) -> None:
-        payload = input_data.payload
-
+    def choose_response(self, input_data: ChooseResponseInputData) -> None:
         def transition(run, challenge):
-            if set(payload) != {"choice_id"} or not isinstance(
-                payload["choice_id"], str
-            ):
-                self._reject("choice_id must be a string.")
-            nodes = _node_map(challenge.conversation_tree)
+            nodes = _node_map(self._require_conversation_tree(challenge))
             current = nodes.get(run.current_node)
             choices = (
                 [node for node in current.children if node.kind == "response"]
                 if current is not None
                 else []
             )
-            choice_id = payload["choice_id"]
-            if not re.fullmatch(r"\d+", choice_id) or int(choice_id) >= len(choices):
+            choice_index = int(input_data.choice_id)
+            if choice_index >= len(choices):
                 self._reject("The selected choice is unavailable.")
-            response = choices[int(choice_id)]
+            response = choices[choice_index]
             followups = [node for node in response.children if node.kind == "question"]
             run.choose_response(response, followups[0] if followups else None)
 
         self._transition(
-            input_data.run_id,
-            input_data.user_id,
-            "conversation",
-            payload,
-            transition,
+            input_data.run_id, input_data.user_id, "conversation", transition
         )
 
     def continue_conversation(self, input_data: ChallengeRunInputData) -> None:
-        payload = input_data.payload
-
         def transition(run, challenge):
-            if payload:
-                self._reject("Expected an empty JSON object.")
-            nodes = _node_map(challenge.conversation_tree)
+            nodes = _node_map(self._require_conversation_tree(challenge))
             current = nodes.get(run.current_node)
             if current is None:
                 self._reject("The current conversation turn is unavailable.")
@@ -176,32 +151,22 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
             run.continue_conversation()
 
         self._transition(
-            input_data.run_id,
-            input_data.user_id,
-            "conversation",
-            payload,
-            transition,
+            input_data.run_id, input_data.user_id, "conversation", transition
         )
 
-    def submit_action(self, input_data: ChallengeRunInputData) -> None:
-        payload = input_data.payload
-
+    def submit_action(self, input_data: SubmitActionInputData) -> None:
         def transition(run, challenge):
-            if set(payload) != {"answer"} or not isinstance(payload["answer"], str):
-                self._reject("answer must be a string.")
             action_correct = AnswerMatching.action_is_correct(
-                challenge.required_action, payload["answer"]
+                challenge.required_action, input_data.answer
             )
             score = StarRules.score(
                 run.tone_correct, run.tone_speed_correct, action_correct
             )
             run.complete(action_correct, score, self._now())
 
-        self._transition(
-            input_data.run_id, input_data.user_id, "action", payload, transition
-        )
+        self._transition(input_data.run_id, input_data.user_id, "action", transition)
 
-    def _transition(self, run_id, user_id, expected_stage, payload, transition):
+    def _transition(self, run_id, user_id, expected_stage, transition):
         try:
             with self._unit_of_work.atomic():
                 run = self._get_run(run_id, user_id, for_update=True)
@@ -272,6 +237,15 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
 
     def _fail(self, reason, message):
         self._presenter.prepare_fail_view(PlayFailureData(reason, message))
+
+    def _require_conversation_tree(self, challenge):
+        root = challenge.conversation_tree
+        if root is None:
+            self._reject(
+                "Challenge is not available to play.",
+                PlayFailureReason.CHALLENGE_UNAVAILABLE,
+            )
+        return root
 
     @staticmethod
     def _reject(message, reason=PlayFailureReason.INVALID_INPUT) -> NoReturn:

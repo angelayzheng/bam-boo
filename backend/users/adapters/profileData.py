@@ -26,7 +26,6 @@ def username_profile_data(profile: ProfileData) -> dict:
         "total_score": float(profile.total_score),
         "name": profile.name or profile.username,
         "team": profile.team,
-        "login_days": sorted(profile.login_days),
         "avatar": profile.avatar,
         "challenge_days": sorted(profile.challenge_days),
     }

@@ -76,14 +76,15 @@ test('grades the tone through the attempt and applies the conversation snapshot'
     signal: new AbortController().signal,
   })
   assert.deepEqual(
-    output.outputs.map(({ session }) => session.tonePending),
-    [true, false],
+    output.outputs.map((output) => output.pending),
+    ['tone', undefined],
   )
   const final = output.outputs.at(-1).session
   assert.equal(final.stage, 'conversation')
   assert.equal(final.toneCorrect, true)
   assert.equal(final.toneTime, 3.4)
   assert.equal(final.toneSpeedCorrect, true)
+  assert.equal(output.outputs.at(-1).errors, undefined)
   assert.equal(store.get().snapshot().stage, 'conversation')
 })
 
@@ -104,9 +105,9 @@ test('an incorrect tone keeps the session on the tone step for retry', async () 
   })
   const final = output.outputs.at(-1).session
   assert.equal(final.stage, 'tone')
-  assert.equal(final.tonePending, false)
+  assert.equal(output.outputs.at(-1).pending, undefined)
   assert.equal(final.toneCorrect, false)
-  assert.equal(final.toneError, '')
+  assert.equal(output.outputs.at(-1).errors, undefined)
   assert.equal(store.get().snapshot().stage, 'tone')
 })
 
@@ -122,9 +123,9 @@ test('a scoring failure stays on the tone step with a retryable message', async 
   })
   const final = output.outputs.at(-1).session
   assert.equal(final.stage, 'tone')
-  assert.equal(final.tonePending, false)
+  assert.equal(output.outputs.at(-1).pending, undefined)
   assert.equal(
-    final.toneError,
+    output.outputs.at(-1).errors.tone,
     'Tone scoring is unavailable. Please try again.',
   )
 })
@@ -140,7 +141,7 @@ test('unknown errors fall back to the generic tone message', async () => {
     signal: new AbortController().signal,
   })
   assert.equal(
-    output.outputs.at(-1).session.toneError,
+    output.outputs.at(-1).errors.tone,
     'Tone scoring failed. Please try again.',
   )
 })
@@ -155,7 +156,22 @@ test('a cancelled request presents nothing beyond the pending state', async () =
   })
   await interactor.execute({ answer: 'calm', signal: controller.signal })
   assert.equal(output.outputs.length, 1)
-  assert.equal(output.outputs[0].session.tonePending, true)
+  assert.equal(output.outputs[0].pending, 'tone')
+})
+
+test('a cancelled submission does not keep the pending state on later updates', async () => {
+  const controller = new AbortController()
+  const { output, interactor } = make({
+    submitTone: async () => {
+      controller.abort()
+      throw new Error('aborted')
+    },
+  })
+  await interactor.execute({ answer: 'calm', signal: controller.signal })
+  assert.equal(output.outputs.at(-1).pending, 'tone')
+
+  interactor.setTone({ answer: 'calm again' })
+  assert.equal(output.outputs.at(-1).pending, undefined)
 })
 
 test('setTone normalizes the answer through the entity', () => {
@@ -164,6 +180,68 @@ test('setTone normalizes the answer through the entity', () => {
   })
   interactor.setTone({ answer: 'frustrated and tired today' })
   assert.equal(output.outputs.at(-1).session.tone, 'frustrated and')
+})
+
+test('typing during a pending tone submission preserves the pending state', async () => {
+  let release
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
+  const { output, interactor } = make({
+    submitTone: async () => {
+      await pending
+      return snapshot({ stage: 'conversation', conversation: [opening] })
+    },
+  })
+  const request = interactor.execute({
+    answer: 'calm',
+    signal: new AbortController().signal,
+  })
+  interactor.setTone({ answer: 'concerned' })
+
+  const latest = output.outputs.at(-1)
+  assert.equal(latest.pending, 'tone')
+  assert.equal(latest.session.tone, 'concerned')
+
+  release()
+  await request
+  assert.equal(output.outputs.at(-1).pending, undefined)
+})
+
+test('a tone error stays visible until the next submission', async () => {
+  const { output, interactor } = make({
+    submitTone: async () => {
+      throw new Error('Tone scoring is unavailable. Please try again.')
+    },
+  })
+  await interactor.execute({
+    answer: 'calm',
+    signal: new AbortController().signal,
+  })
+
+  interactor.setTone({ answer: 'calm again' })
+  assert.equal(output.outputs.at(-1).pending, undefined)
+  assert.equal(
+    output.outputs.at(-1).errors.tone,
+    'Tone scoring is unavailable. Please try again.',
+  )
+})
+
+test('a new attempt starts without the previous tone error', async () => {
+  const { output, store, interactor } = make({
+    submitTone: async () => {
+      throw new Error('Tone scoring is unavailable. Please try again.')
+    },
+  })
+  await interactor.execute({
+    answer: 'calm',
+    signal: new AbortController().signal,
+  })
+
+  store.set(new ChallengeSession(snapshot({ attemptId: 'attempt-2' })))
+  interactor.setTone({ answer: 'calm' })
+  assert.equal(output.outputs.at(-1).pending, undefined)
+  assert.equal(output.outputs.at(-1).errors, undefined)
 })
 
 test('a pending submission cannot be started twice', async () => {
