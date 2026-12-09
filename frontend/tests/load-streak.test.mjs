@@ -19,7 +19,7 @@ function gatewayWith(challengeDays) {
     calls: [],
     async loadProgress(username, signal) {
       this.calls.push({ username, signal })
-      return { scores: {}, challengeDays }
+      return { scores: {}, challengeDays, challengeDayCounts: {} }
     },
   }
 }
@@ -33,7 +33,14 @@ test('loadStreak counts consecutive challenge days through today', async () => {
     signal,
   })
   assert.deepEqual(gateway.calls, [{ username: 'kenny', signal }])
-  assert.deepEqual(outputs, [{ status: 'ready', username: 'kenny', streak: 3 }])
+  assert.deepEqual(outputs, [
+    {
+      status: 'ready',
+      username: 'kenny',
+      streak: 3,
+      challengeDayCounts: {},
+    },
+  ])
 })
 
 test('loadStreak keeps a streak that ended yesterday and resets after a gap', async () => {
@@ -89,7 +96,7 @@ test('loadStreak ignores aborted requests', async () => {
     {
       async loadProgress() {
         during.abort()
-        return { scores: {}, challengeDays: days }
+        return { scores: {}, challengeDays: days, challengeDayCounts: {} }
       },
     },
     { username: 'kenny', today: '2026-11-18', signal: during.signal },
@@ -102,10 +109,19 @@ test('loadStreak presenter maps errors to a zero streak for that user', () => {
   const presenter = new LoadStreakPresenter((viewModel) =>
     viewModels.push(viewModel),
   )
-  presenter.present({ status: 'ready', username: 'kenny', streak: 4 })
+  presenter.present({
+    status: 'ready',
+    username: 'kenny',
+    streak: 4,
+    challengeDayCounts: { '2026-11-18': 2 },
+  })
   presenter.present({ status: 'error', username: 'kenny', message: 'Nope.' })
   assert.deepEqual(viewModels, [
-    { username: 'kenny', value: 4 },
-    { username: 'kenny', value: 0 },
+    {
+      username: 'kenny',
+      value: 4,
+      challengeDayCounts: { '2026-11-18': 2 },
+    },
+    { username: 'kenny', value: 0, challengeDayCounts: null },
   ])
 })

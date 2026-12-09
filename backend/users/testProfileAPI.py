@@ -41,6 +41,7 @@ class UserByUsernameApiTests(TestCase):
                 "team": "alpha-team",
                 "avatar": "summer",
                 "challenge_days": [],
+                "challenge_day_counts": {},
             },
         )
 
@@ -193,6 +194,7 @@ class UserByUsernameApiTests(TestCase):
                 "team": "alpha-team",
                 "avatar": "spring",
                 "challenge_days": [],
+                "challenge_day_counts": {},
             },
         )
         self.user.refresh_from_db()
@@ -304,6 +306,10 @@ class UserByUsernameApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.json()["challenge_days"], ["2026-10-15", "2026-10-17"]
+        )
+        self.assertEqual(
+            response.json()["challenge_day_counts"],
+            {"2026-10-15": 2, "2026-10-17": 1},
         )
 
 

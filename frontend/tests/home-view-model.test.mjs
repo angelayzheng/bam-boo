@@ -6,12 +6,33 @@ import {
   homeReferenceDate,
   toHomeChallengeViewModel,
   dayClickHandler,
+  toWeekdayStreakViewModel,
 } from '../src/home/viewModels/homeViewModel.ts'
 import { calendarToday } from '../src/entities/calendarEntry.ts'
 import { formatChallengeDate } from '../src/viewModels/challengeDatePresenter.ts'
 
 const OCTOBER = { year: 2026, month: 10 }
 const dayOf = (vm, number) => vm.days.find((d) => d.day === number)
+
+test('weekday streak view model maps current week counts and caps at five', () => {
+  assert.deepEqual(
+    toWeekdayStreakViewModel(
+      {
+        '2026-10-12': 0,
+        '2026-10-13': 1,
+        '2026-10-14': 7,
+      },
+      '2026-10-14',
+    ),
+    [
+      { day: 'Mon', date: '2026-10-12', count: 0 },
+      { day: 'Tue', date: '2026-10-13', count: 1 },
+      { day: 'Wed', date: '2026-10-14', count: 5 },
+      { day: 'Thu', date: '2026-10-15', count: null },
+      { day: 'Fri', date: '2026-10-16', count: null },
+    ],
+  )
+})
 
 const summary = {
   name: 'Forgot Password x3',

@@ -15,6 +15,7 @@ import {
   initialCalendarViewModel,
   toCalendarViewModelFromEntries,
   toHomeChallengeViewModel,
+  toWeekdayStreakViewModel,
 } from '../home/viewModels/homeViewModel'
 import type { BrowseChallengesInputBoundary } from '../home/useCases/browseChallenges/browseChallengesBoundaries'
 import { BrowseChallengesInteractor } from '../home/useCases/browseChallenges/browseChallengesInteractor'
@@ -37,6 +38,7 @@ interface UseHomeFlowArgs {
   progressVersion: number
   avatarCatalog: AvatarCatalogViewModel
   streak: number
+  challengeDayCounts: Record<string, number> | null
 }
 
 export function useHomeFlow({
@@ -46,14 +48,20 @@ export function useHomeFlow({
   progressVersion,
   avatarCatalog,
   streak,
+  challengeDayCounts,
 }: UseHomeFlowArgs): {
   challengeViewModel: HomeChallengeViewModel
   calendarViewModel: CalendarViewModel
   leaderboardViewModel: LeaderboardViewModel
+  weekdayStreakViewModel: ReturnType<typeof toWeekdayStreakViewModel>
   previousMonth: () => void
   nextMonth: () => void
 } {
   const referenceDate = homeReferenceDate(challenge)
+  const weekdayStreakViewModel = toWeekdayStreakViewModel(
+    challengeDayCounts,
+    referenceDate,
+  )
   const [challengeViewModel, setChallengeViewModel] = useState(() =>
     toHomeChallengeViewModel(challenge),
   )
@@ -111,6 +119,7 @@ export function useHomeFlow({
     challengeViewModel,
     calendarViewModel,
     leaderboardViewModel,
+    weekdayStreakViewModel,
     previousMonth: () => setChosenMonth(shiftMonth(month, -1)),
     nextMonth: () => setChosenMonth(shiftMonth(month, 1)),
   }

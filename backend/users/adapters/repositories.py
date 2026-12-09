@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 
 from django.contrib.auth.models import Group
+from django.db.models import Count
 from django.db.models.functions import TruncDate
 from django.utils.text import slugify
 
@@ -94,6 +95,7 @@ def _profile_details(row: UserProfile) -> ProfileData:
         scores=dict(row.scores),
         total_score=row.total_score,
         challenge_days=_challenge_days(row.user_id),
+        challenge_day_counts=_challenge_day_counts(row.user_id),
     )
 
 
@@ -167,3 +169,14 @@ def _challenge_days(user_id: int) -> list[str]:
         .distinct()
     )
     return sorted(day.isoformat() for day in days)
+
+
+def _challenge_day_counts(user_id: int) -> dict[str, int]:
+    counts = (
+        ChallengeAttempt.objects.filter(profile__user_id=user_id)
+        .annotate(day=TruncDate("completed_at", tzinfo=CALENDAR_TIME_ZONE))
+        .values("day")
+        .annotate(count=Count("pk"))
+        .order_by("day")
+    )
+    return {row["day"].isoformat(): row["count"] for row in counts}
