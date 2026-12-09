@@ -316,3 +316,18 @@ class VectorToneMatcherPortTests(SimpleTestCase):
 
         self.assertAlmostEqual(matcher.similarity("calm", "relaxed"), 0.6)
         self.assertEqual(vectors.lookups, ["calm", "relaxed"])
+
+
+class EncodeVectorTests(TestCase):
+    def test_encoded_vectors_round_trip_through_the_repository(self):
+        from tone.adapters.toneVectorRepository import (
+            DjangoToneVectorRepository,
+            encode_vector,
+        )
+
+        blob = encode_vector([1.5, -2.0])
+        self.assertEqual(blob, _vector_bytes(["1.5", "-2.0"]))
+        ToneVector.objects.create(word="calm", vector=blob)
+        self.assertEqual(
+            list(DjangoToneVectorRepository().get_vector("calm")), [1.5, -2.0]
+        )

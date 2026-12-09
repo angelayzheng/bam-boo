@@ -1,8 +1,6 @@
 """Load ConceptNet Numberbatch word embeddings into the tone table."""
 
 import gzip
-import sys
-from array import array
 from pathlib import Path
 from urllib.request import urlretrieve
 
@@ -10,6 +8,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from tone.adapters.toneVectorRepository import encode_vector
 from tone.models import ToneVector
 
 VECTORS_URL = "https://conceptnet.s3.amazonaws.com/downloads/2019/numberbatch/numberbatch-en-19.08.txt.gz"
@@ -19,10 +18,7 @@ BATCH_SIZE = 5_000
 
 def _vector_bytes(values: list[str]) -> bytes:
     """Convert a list of float strings to a little-endian binary blob."""
-    vector = array("f", (float(value) for value in values))
-    if sys.byteorder != "little":
-        vector.byteswap()
-    return vector.tobytes()
+    return encode_vector(values)
 
 
 class Command(BaseCommand):
