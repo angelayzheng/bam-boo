@@ -26,8 +26,8 @@ Each of us owned one use case from the Django backend through to the React front
 - **Owned end to end:** play a challenge, from the slug-based challenge API to the frontend flow
 - **Also:** validated admin imports, profile avatars, tone-before-advancing, test-suite alignment with clean architecture
 
-### 🧋 [Angela Zheng](https://github.com/angelayzheng) (project manager)
-- **Role:** frontend setup, CI, authentication, tone scoring with cosine similarity, leaderboard
+### 🧋 [Angela Zheng](https://github.com/angelayzheng) 
+- **Role (Project Manager):** frontend setup, CI, authentication, tone scoring with cosine similarity, leaderboard
 - **Owned end to end:** search and filter challenges, from backend search to the All Challenges page
 - **Also:** leaderboard page, user avatars, Fly.io and Cloudflare deployment
 
