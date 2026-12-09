@@ -86,6 +86,7 @@ function App() {
   }
 
   const completeChallenge = (nextResult: ResultData) => {
+    if (nextResult.saved) handleProgressSaved()
     results.acceptCompletedResult(nextResult)
     navigate(resultsPath(nextResult.challenge.slug))
   }

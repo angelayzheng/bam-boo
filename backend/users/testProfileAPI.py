@@ -48,6 +48,15 @@ class UserByUsernameApiTests(TestCase):
     def test_get_unknown_username_returns_404(self):
         self.assertEqual(self.client.get("/api/users/missing/").status_code, 404)
 
+    def test_get_accepts_username_containing_at_sign(self):
+        user = User.objects.create_user(username="ada@example.com")
+
+        response = self.client.get("/api/users/ada%40example.com/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["slug"], user.username)
+        self.assertEqual(response.json()["challenge_day_counts"], {})
+
     def test_missing_profiles_keep_django_404_responses(self):
         for url in ("/api/users/missing/", "/api/users/999999/profile/"):
             response = self.client.get(url)
