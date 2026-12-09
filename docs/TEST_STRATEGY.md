@@ -26,12 +26,12 @@ deterministic hazards that would make the later refactor unreliable.
 
 | Area | Test files | Tests | Test LOC | Production LOC |
 |---|---:|---:|---:|---:|
-| Backend | 59 modules + `testsupport/` | 292 | 6,601 | 7,742 |
-| Frontend | 34 + `tests/support/` | 186 | 4,409 | 8,681 |
-| **Total** | **93 + support** | **478** | **11,010** | **16,423** |
+| Backend | 60 modules + `testsupport/` | 297 | 6,697 | 7,742 |
+| Frontend | 34 + `tests/support/` | 188 | 4,449 | 8,681 |
+| **Total** | **94 + support** | **485** | **11,146** | **16,423** |
 
-Backend test counts by app: challenges 121, play 57, tone 23, users 86,
-architecture 5. The suite grew after adopting all new `main` tests for timing,
+Backend test counts by app: challenges 122, play 57, tone 23, users 89,
+architecture 6. The suite grew after adopting all new `main` tests for timing,
 leaderboard, groups, streak, and tone-vector repository behavior, then splitting
 mixed-tier modules into focused interactor, presenter, adapter, domain, and API
 tests. Frontend tests are split across entities, use cases, view models,
@@ -41,7 +41,7 @@ gateways, storage adapters, routing, and a compact route-shell suite.
 
 | Area | Plain tests | With coverage | Notes |
 |---|---:|---:|---|
-| Backend | ~10s | ~11.5s | Fast test password hasher; real `ffprobe` remains |
+| Backend | ~12s | ~12.5s | Fast test password hasher; real `ffprobe` remains |
 | Frontend | ~2s | ~2s | No browser process; Node test runner |
 
 CI has a 10-minute timeout per job. Current runtimes fit, but backend feedback is
@@ -56,10 +56,10 @@ Coverage is report-only in Phase 0. No CI threshold is enforced yet.
 
 | Area | Line | Branch | Combined/function |
 |---|---:|---:|---:|
-| Backend | 94.23% | 86.60% | 92.81% combined |
-| Frontend | 95.90% | 89.33% | 96.15% functions |
+| Backend | 94.40% | 86.85% | 92.99% combined |
+| Frontend | 96.16% | 89.67% | 96.15% functions |
 
-Backend totals: 3,533 statements, 204 missed; 806 branches, 108 partial.
+Backend totals: 3,533 statements, 198 missed; 806 branches, 106 partial.
 Frontend totals: all loaded source files included; `index.css` and generated
 files are outside the measurement.
 
@@ -88,13 +88,13 @@ treated as interface definitions in a later coverage configuration.
 
 | Module | Line | Branch | Why it matters |
 |---|---:|---:|---|
-| `claimChallengeResultInteractor.ts` | 85.23% | 72.22% | Claim idempotency/eligibility branch |
 | `leaderboardGatewayApi.ts` | 86.89% | 60.00% | Leaderboard parsing and failure paths |
 | `avatarCatalogApi.ts` | 88.28% | 86.67% | Catalog transport failures |
 | `challengeDatePresenter.ts` | 88.89% | 100.00% | Date formatting branches |
 | `profileGatewayApi.ts` | 90.00% | 88.24% | Profile/avatar transport failures |
 | `attemptGatewayApi.ts` | 90.91% | 85.71% | Attempt transport failures |
 | `challengeStreak.ts` | 95.74% | 75.00% | Streak edge cases |
+| `claimChallengeResultInteractor.ts` | 96.59% | 86.36% | Claim idempotency/eligibility branch |
 | `completeChallengeInteractor.ts` | 96.92% | 85.71% | Recovery and duplicate-submit branches |
 | `resultsViewModel.ts` | 97.06% | 92.00% | Partial result states |
 

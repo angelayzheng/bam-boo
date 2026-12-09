@@ -30,7 +30,7 @@ def imported_modules(path, source=None):
 
 def _forbidden(module, *, domain):
     parts = module.split(".")
-    if parts[0] == "django":
+    if parts[0] in {"config", "django"}:
         return True
     if "adapters" in parts or "models" in parts:
         return True
@@ -96,3 +96,16 @@ class CleanArchitectureImportTests(SimpleTestCase):
         self.assertIn("challenges.models", modules)
         self.assertTrue(_forbidden("challenges.useCases", domain=True))
         self.assertTrue(_forbidden("challenges.models", domain=True))
+
+    def test_composition_root_imports_are_forbidden(self):
+        modules = list(
+            imported_modules(
+                BACKEND_ROOT / "users/useCases/demo/Interactor.py",
+                "from config import container\n",
+            )
+        )
+
+        self.assertIn("config", modules)
+        self.assertIn("config.container", modules)
+        self.assertTrue(_forbidden("config.container", domain=False))
+        self.assertTrue(_forbidden("config.container", domain=True))

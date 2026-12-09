@@ -19,11 +19,12 @@ function make(gateway) {
 const input = ({
   result: value = result(),
   currentUser = user,
+  sessionLoading = false,
   signal,
 } = {}) => ({
   result: value,
   user: currentUser,
-  sessionLoading: false,
+  sessionLoading,
   signal: signal ?? new AbortController().signal,
 })
 
@@ -47,6 +48,45 @@ test('a claimable result is claimed, persisted, and marked saved', async () => {
     claimed: true,
   })
   assert.deepEqual(storage.saves, [result({ userId: 7, saved: true })])
+})
+
+test('an already-saved result is presented without claiming', async () => {
+  const saved = result({ userId: 7, saved: true })
+  const { output, storage, interactor } = make({
+    claimAttempt: async () => {
+      throw new Error('should not claim a saved result')
+    },
+  })
+
+  await interactor.execute(input({ result: saved }))
+
+  assert.deepEqual(output.outputs, [
+    { status: 'saved', result: saved, claimed: false },
+  ])
+  assert.deepEqual(storage.saves, [])
+})
+
+test('non-claimable results are presented without claiming', async () => {
+  for (const [name, overrides, expected] of [
+    ['guest', { currentUser: null }, 'guest'],
+    [
+      'other account',
+      { result: result({ userId: 8, saved: false }) },
+      'other-account',
+    ],
+    ['session loading', { sessionLoading: true }, 'checking'],
+  ]) {
+    const { output, storage, interactor } = make({
+      claimAttempt: async () => {
+        throw new Error(`should not claim a ${name} result`)
+      },
+    })
+
+    await interactor.execute(input(overrides))
+
+    assert.deepEqual(output.outputs, [{ status: expected }], name)
+    assert.deepEqual(storage.saves, [], name)
+  }
 })
 
 test('an expired session presents unauthorized instead of a generic error', async () => {

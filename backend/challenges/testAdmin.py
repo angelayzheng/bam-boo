@@ -36,6 +36,10 @@ class ChallengeAdminImportTests(MediaTestCase):
     def test_import_page_requires_challenge_permissions(self):
         self.assertEqual(self.client.get(self.url).status_code, 200)
         self.assertContains(self.client.get(self.url), "Import challenge package")
+        self.assertEqual(
+            self.client.get(reverse("admin:challenges_challenge_add")).status_code,
+            403,
+        )
         viewer = User.objects.create_user("viewer", password="password", is_staff=True)
         self.client.force_login(viewer)
         self.assertEqual(self.client.get(self.url).status_code, 403)
@@ -43,6 +47,19 @@ class ChallengeAdminImportTests(MediaTestCase):
             self.client.get(reverse("admin:challenges_challenge_add")).status_code,
             403,
         )
+
+    def test_change_form_keeps_challenge_fields_read_only(self):
+        challenge = make_challenge()
+
+        response = self.client.get(
+            reverse("admin:challenges_challenge_change", args=[challenge.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'name="name"')
+        self.assertNotContains(response, 'name="slug"')
+        self.assertNotContains(response, 'name="conversation_tree"')
+        self.assertNotContains(response, 'name="challenge_date"')
 
     def test_valid_upload_imports_challenge(self):
         response = self.client.post(self.url, {"package": make_zip()})
