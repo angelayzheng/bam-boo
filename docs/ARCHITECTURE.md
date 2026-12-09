@@ -46,13 +46,11 @@ backend/
   db.sqlite3                 Local database (not committed)
   manage.py  requirements.txt  pyproject.toml (Black config)
 docs/
-  API_ENDPOINTS.md           Backend API reference
   ARCHITECTURE.md            This document
   CHALLENGES.md              Challenge package format and import workflow
   CONTRIBUTING.md            Naming, commit, and PR guidelines
   DEPLOYMENT.md              Fly.io setup and maintenance
   SETUP.md                   Local setup and run instructions
-  CLEAN_ARCHITECTURE_MIGRATION_PLAN_{BACKEND,FRONTEND}.md
 frontend/
   src/
     main.tsx  app.tsx  routes.ts  index.css
@@ -215,7 +213,7 @@ Tests import gateways, storage, interactors, entities and view models directly. 
 
 ## Backend
 
-The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATION_PLAN_BACKEND.md](CLEAN_ARCHITECTURE_MIGRATION_PLAN_BACKEND.md)). Each app follows this layout:
+Backend apps follow this Clean Architecture layout:
 
 - **`domain/`:** framework-free entities.
 - **`useCases/<useCase>/`:** the interactor, input and output data, boundaries and ports.
@@ -291,8 +289,6 @@ The backend is migrating to Clean Architecture (see [CLEAN_ARCHITECTURE_MIGRATIO
 Run `python manage.py test` from `backend/`. `play/testChallengeRunController.py` covers payload validation and typed input construction with a fake interactor and presenter, and `play/testManageChallengeRun.py` covers the run workflow with in-memory ports. Tests need `ffprobe` (FFmpeg), because package validation probes MP3 audio. `BrowseChallenges` is tested with fake boundaries and a fixed clock, and the calendar endpoint is covered through Django's test client.
 
 ### Routes
-
-The full request and response reference is in [API_ENDPOINTS.md](API_ENDPOINTS.md).
 
 | Route | Purpose |
 | --- | --- |

@@ -1,11 +1,11 @@
 # bam-_boo_! 🎋
 
-![React](https://img.shields.io/badge/React-%2320232a.svg?logo=react&logoColor=%2361DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=fff)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-%2338B2AC.svg?logo=tailwind-css&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=fff)
-![Django](https://img.shields.io/badge/Django-%23092E20.svg?logo=django&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-%2307405e.svg?logo=sqlite&logoColor=white)
+![React](https://img.shields.io/badge/React-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=fff)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=fff)
+![Django](https://img.shields.io/badge/Django-%23092E20.svg?style=for-the-badge&logo=django&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-%2307405e.svg?style=for-the-badge&logo=sqlite&logoColor=white)
 
 **bam-_boo_!** is an interactive self-training application that helps contact centre agents master the balance between speed and quality through simulated customer interactions.
 
@@ -13,7 +13,7 @@
 
 Contact centres must answer a crucial question: how fast should agents close calls? Resolving calls quickly can come at the cost of quality, while spending too long on a call comes at the cost of efficiency. We at **team kale** realized that an easy way to find the balance is to quickly identify the customer's tone, so the rest of the effort can go toward finding a solution. However, most current training is disconnected from real calls, relying on slide decks, e-learning modules, or occasional coaching sessions. Agents rarely get a safe, repeatable way to practice reading a customer's tone and choosing the right response under time pressure.
 
-**bam-_boo_!** turns that practice into something an agent can do in a couple of minutes a day. Each challenge plays a simulated customer interaction, asks the agent to recognize the customer's tone (under timed conditions), and then walks them through a branching conversation where their choices affect the outcome. At the end, agents get immediate feedback as a simple star score for tone recognition, speed, and decision-making. Daily streaks and short challenges keep agents coming back, leading to faster resolutions and improved customer satisfaction.
+**bam-_boo_!** turns that practice into something an agent can do in a couple of minutes a day. Each challenge plays a simulated customer interaction, asks the agent to recognize the customer's tone (under timed conditions), and then walks them through a branching conversation where their choices affect the outcome. At the end, agents get immediate feedback in the form of a simple star score for tone recognition, speed, and decision-making. Daily streaks and short challenges keep agents coming back, leading to faster resolutions and improved customer satisfaction.
 
 ## Built by 🥬 team **kale**
 
@@ -27,16 +27,19 @@ Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technol
 
 ## Test the app
 
-1. Open the hosted **bam-*boo***! app in your browser: https://bam-boo.uoftexplorer.ca/
-2. On the home page, select **Start Today’s Challenge** to open the **Forgot Password x3** demo. You can play as a guest.
-3. Play the customer’s audio, enter a word for their tone, choose your responses, and submit your final action.
-4. Check the results screen for your tone, speed, and decision-making stars. To test saving your score, log in or sign up from the results screen, then open your profile to check your progress.
+1. Open the hosted **bam-*boo***! app in your browser: https://bam-boo.uoftexplorer.ca/. Alternatively, for local hosting, follow the [setup instructions](docs/SETUP.md).
+2. Sign up for a new account on the profile page.
+3. On the home page, explore the different sections, such as the leaderboard and calendar (which contains hardcoded values). Select **Start Today’s Challenge** to open the **Forgot Password x3** demo.
+4. Play the customer’s audio. First, enter a word for the customer's tone (note that you cannot move forward with the challenge until you enter the correct answer). Then, choose your responses, and submit your final action.
+5. Check the results screen for your tone, speed, and decision-making stars. Your score is saved to your profile.
+6. Take a look at the leaderboard to see where you stand against other users!
+7. Check out the "All Challenges" page to browse and filter through sample challenges. Note that the only two challenges with implemented contents are "Forgot Password x3" and "Charged Twice".
 
 ## User Guide
 
 **Meet Marco**, a new contact centre agent with a few minutes between calls. Here is what a session looks like:
 
-1. **Open the calendar.** The home screen shows your daily challenge and your current streak. Complete one each day to keep the streak alive.
+1. **Open the calendar.** The home screen shows your daily challenge and your streak of consecutive days with a completed challenge. The weekday bamboo display shows sample daily completion counts.
 2. **Start a challenge.** Pick today's challenge (or any available challenge on the calendar) to begin a simulated customer interaction.
 3. **Listen to the customer.** Play the customer's audio clip. A transcript is available alongside it. Try to input the correct tone while they are talking. This earns your **speed** star. 
 4. **Recognize the tone.** Decide how the customer is feeling (for example, frustrated, anxious, or neutral). This earns your **tone recognition** star. 
@@ -45,14 +48,6 @@ Partnered with [**Genesys**](https://www.genesys.com/) for the [Focus in Technol
 7. **See your results.** The results screen shows your stars for tone, speed, and decisions, and updates your streak and leaderboard position.
 
 > **Note:** The "today's challenge" box on the home screen is currently permanently wired to the "forgot password" challenge (set for Dec 3). This is intentional: there aren't yet enough challenges to wire it to the real current day. Other challenges are available from the calendar.
-
-## Development
-
-To run bam-_boo_! locally, follow [SETUP.md](docs/SETUP.md). It covers the prerequisites (Node 24, Python 3.14+ and FFmpeg), seeding the demo data, importing challenges and loading tone vectors. Read [CONTRIBUTING.md](docs/CONTRIBUTING.md) for naming, commit and pull request guidelines, and enable the pre-commit hook with `git config --local core.hooksPath .githooks`.
-
-## Deployment
-
-See [DEPLOYMENT.md](docs/DEPLOYMENT.md) to set up Fly.io, automatic deploys from `main`, and a Cloudflare custom domain.
 
 ## System Architecture
 
@@ -87,13 +82,11 @@ backend/
   pyproject.toml    Python tooling configuration
   requirements.txt  Python dependencies
 docs/
-  API_ENDPOINTS.md  Backend API reference
   ARCHITECTURE.md   System design and service boundaries
   CHALLENGES.md     Challenge package format and import workflow
   CONTRIBUTING.md   Development guidelines
   DEPLOYMENT.md     Fly.io and Cloudflare deployment
   SETUP.md          Local development setup
-  CLEAN_ARCHITECTURE_MIGRATION_PLAN_*.md  Backend and frontend migration plans
 frontend/
   public/           Static assets served as-is
   src/
@@ -113,4 +106,10 @@ Dockerfile          Production image (frontend build, Django, nginx)
 fly.toml            Fly.io app configuration
 ```
 
-**Conventions:** Folders and most files use camelCase. Backend files inside a use-case folder are PascalCase and named by role (`Interactor.py`, `InputBoundary.py`, `Controller.py`, `Presenter.py`), and management commands use snake_case. See [CONTRIBUTING.md](docs/CONTRIBUTING.md#backend-naming) for the full rules.
+## Development
+
+To run bam-_boo_! locally, follow [SETUP.md](docs/SETUP.md). It covers the prerequisites (Node 24 & Python 3.14+), seeding the demo data, importing challenges and loading tone vectors. Read [CONTRIBUTING.md](docs/CONTRIBUTING.md) for naming, commit and pull request guidelines, and enable the pre-commit hook with `git config --local core.hooksPath .githooks`.
+
+## Deployment
+
+See [DEPLOYMENT.md](docs/DEPLOYMENT.md) to set up Fly.io, automatic deploys from `main`, and a Cloudflare custom domain.
