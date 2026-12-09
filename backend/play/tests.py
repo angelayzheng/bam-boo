@@ -92,8 +92,10 @@ class DomainEntityTests(SimpleTestCase):
         self.assertEqual(rules.score(False, False, True), 1)
 
     def test_answer_matching_uses_a_similarity_threshold_and_whole_words(self):
-        self.assertTrue(AnswerMatching.tone_is_correct(0.65))
-        self.assertFalse(AnswerMatching.tone_is_correct(0.649))
+        threshold = AnswerMatching.TONE_SIMILARITY_THRESHOLD
+        self.assertEqual(threshold, 0.65)
+        self.assertTrue(AnswerMatching.tone_is_correct(threshold))
+        self.assertFalse(AnswerMatching.tone_is_correct(threshold - 0.001))
         self.assertTrue(
             AnswerMatching.action_is_correct("reset password", "Please reset password.")
         )

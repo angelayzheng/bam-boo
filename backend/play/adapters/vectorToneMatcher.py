@@ -12,7 +12,11 @@ def _normalized_words(text):
 
 
 class VectorToneMatcher:
-    threshold = 0.65
+    """Reports raw cosine similarity in [-1, 1].
+
+    Whether a similarity counts as correct is decided only by
+    ``AnswerMatching.TONE_SIMILARITY_THRESHOLD`` in the play domain.
+    """
 
     def __init__(self, vectors: ToneVectorRepository):
         self._vectors = vectors
