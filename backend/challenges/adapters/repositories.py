@@ -2,10 +2,13 @@ from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 
 from challenges import models as challenge_models
 from challenges.domain.challengePackage import ChallengePackageError
+from challenges.domain.calendarClock import calendar_today
 from challenges.domain.challenge import Challenge
+from challenges.domain.demoChallenge import DEMO_SLUG, effective_challenge_date
 from challenges.useCases.ports import ChallengeRepository
 
 
@@ -13,7 +16,7 @@ def _to_domain(row: challenge_models.Challenge) -> Challenge:
     return Challenge(
         name=row.name,
         slug=row.slug,
-        challenge_date=row.challenge_date,
+        challenge_date=effective_challenge_date(row.slug, row.challenge_date),
         difficulty=row.difficulty,
         category=row.category,
         tone=row.tone,
@@ -33,17 +36,18 @@ class DjangoChallengeRepository(ChallengeRepository):
         challenge_date: date | None = None,
         difficulty: int | None = None,
     ):
-        filters = {}
+        queryset = challenge_models.Challenge.objects.all()
         if category is not None:
-            filters["category"] = category
-        if challenge_date is not None:
-            filters["challenge_date"] = challenge_date
+            queryset = queryset.filter(category=category)
         if difficulty is not None:
-            filters["difficulty"] = difficulty
-        return [
-            _to_domain(row)
-            for row in challenge_models.Challenge.objects.filter(**filters)
-        ]
+            queryset = queryset.filter(difficulty=difficulty)
+        if challenge_date is not None:
+            # Filter on the date shown to users: the demo floats to today.
+            on_date = Q(challenge_date=challenge_date) & ~Q(slug=DEMO_SLUG)
+            if challenge_date == calendar_today():
+                on_date |= Q(slug=DEMO_SLUG)
+            queryset = queryset.filter(on_date)
+        return [_to_domain(row) for row in queryset]
 
     def get_by_slug(self, slug: str) -> Challenge | None:
         row = challenge_models.Challenge.objects.filter(slug=slug).first()
@@ -54,9 +58,14 @@ class DjangoChallengeRepository(ChallengeRepository):
         return None if row is None else _to_domain(row)
 
     def get_by_date(self, challenge_date):
+        published = challenge_models.Challenge.objects.published()
+        if challenge_date == calendar_today():
+            row = published.filter(slug=DEMO_SLUG).first()
+            if row is not None:
+                return _to_domain(row)
         row = (
-            challenge_models.Challenge.objects.published()
-            .filter(challenge_date=challenge_date)
+            published.filter(challenge_date=challenge_date)
+            .exclude(slug=DEMO_SLUG)
             .first()
         )
         return None if row is None else _to_domain(row)

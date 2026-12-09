@@ -148,7 +148,7 @@ Admin imports publish to both `backend/media/challenges/<slug>/` and `backend/ch
 
 The default admin add form is disabled because a valid challenge requires a complete media package. Challenge fields are read-only after import; to change metadata or content, upload an updated package and select **Replace**. This keeps the database, published media, and source package synchronized.
 
-`seed_kale_demo` remains a shortcut for importing `forgot-password-x3`; its `--force` flag delegates to `--replace`. The bundled demo uses a fixed date and slug. Django assigns its numeric ID on first import, so IDs can differ across databases; replacement preserves the existing ID within a database. Use the slug to identify the same challenge across machines.
+`seed_kale_demo` remains a shortcut for importing `forgot-password-x3`; its `--force` flag delegates to `--replace`. The bundled demo uses a fixed slug, and its date floats: the API always reports `forgot-password-x3` on the current calendar day (America/Toronto), so the calendar, home card and streak can be demonstrated on any day. Its `challenge_date` in the manifest only reserves a unique slot in the database. It counts as done only on the day it was completed, so it can be played again each day. See `challenges/domain/demoChallenge.py`. Django assigns its numeric ID on first import, so IDs can differ across databases; replacement preserves the existing ID within a database. Use the slug to identify the same challenge across machines.
 
 ## Validate production challenge data
 
