@@ -430,6 +430,7 @@ def build_django_container() -> ApplicationContainer:
     from play.adapters.repositories import DjangoAttemptRepository, DjangoRunRepository
     from play.adapters.unitOfWork import DjangoUnitOfWork
     from play.adapters.vectorToneMatcher import VectorToneMatcher
+    from tone.adapters.toneVectorRepository import DjangoToneVectorRepository
     from users.adapters.emailValidator import DjangoEmailValidator
     from users.adapters.repositories import (
         DjangoGroupRepository,
@@ -437,6 +438,8 @@ def build_django_container() -> ApplicationContainer:
         DjangoProfileRepository,
         DjangoTeamRepository,
     )
+
+    tone_vectors = DjangoToneVectorRepository()
 
     return build_container(
         challenges=DjangoChallengeRepository(),
@@ -449,7 +452,8 @@ def build_django_container() -> ApplicationContainer:
         audio=FfprobeAudioValidator(),
         media=FileSystemMediaStore(),
         validation=DjangoChallengeValidator(),
-        tone_matcher=VectorToneMatcher(),
+        tone_matcher=VectorToneMatcher(tone_vectors),
+        tone_vectors=tone_vectors,
         profile_details=DjangoProfileDetailsRepository(),
         teams=DjangoTeamRepository(),
         groups=DjangoGroupRepository(),
