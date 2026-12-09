@@ -5,6 +5,11 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { build } from 'vite'
 import react from '@vitejs/plugin-react'
+import {
+  resolveLeaderboardAvatars,
+  toLeaderboardViewModel,
+} from '../src/home/viewModels/homeViewModel.ts'
+import { toAvatarCatalogViewModel } from '../src/viewModels/avatarViewModel.ts'
 
 const appPath = fileURLToPath(new URL('../src/app.tsx', import.meta.url))
 
@@ -173,16 +178,31 @@ test('navbar links use callbacks for normal clicks and preserve native modified 
 })
 
 test('leaderboard renders rankings, empty results, and a working retry action', () => {
+  const catalog = toAvatarCatalogViewModel({
+    version: '1',
+    defaultAvatarId: 'spring',
+    avatars: [
+      { id: 'spring', label: 'Spring', assetUrl: '/avatars/spring.svg' },
+    ],
+    fallback: { label: 'Default', assetUrl: '/avatars/default.svg' },
+  })
   const props = {
     variant: 'page',
-    viewModel: {
-      status: 'ready',
-      entries: [
-        { rank: 1, name: 'Top learner', points: 12, isYou: false },
-        { rank: 2, name: 'Current learner', points: 9, isYou: true },
-      ],
-      message: '',
-    },
+    viewModel: resolveLeaderboardAvatars(
+      toLeaderboardViewModel(
+        [
+          {
+            userId: 1,
+            username: 'Top learner',
+            avatar: 'spring',
+            totalScore: 12,
+          },
+          { userId: 2, username: 'Current learner', avatar: '', totalScore: 9 },
+        ],
+        2,
+      ),
+      catalog,
+    ),
   }
   const ready = renderToStaticMarkup(createElement(LeaderboardCard, props))
   assert.match(ready, /Top learner/)
@@ -191,6 +211,19 @@ test('leaderboard renders rankings, empty results, and a working retry action', 
   assert.match(ready, /12pts/)
   assert.match(ready, /9pts/)
   assert.match(ready, /\(you\)/)
+  for (const variant of ['card', 'page']) {
+    const html = renderToStaticMarkup(
+      createElement(LeaderboardCard, { ...props, variant }),
+    )
+    assert.match(
+      html,
+      /<img[^>]*src="\/avatars\/spring\.svg"[^>]*alt=""[^>]*>[^<]*<span[^>]*>Top learner/,
+    )
+    assert.match(
+      html,
+      /<img[^>]*src="\/avatars\/default\.svg"[^>]*>[^<]*<span[^>]*>Current learner/,
+    )
+  }
   const empty = renderToStaticMarkup(
     createElement(LeaderboardCard, {
       ...props,

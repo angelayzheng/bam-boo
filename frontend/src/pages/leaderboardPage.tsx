@@ -33,7 +33,11 @@ export default function LeaderboardPage({
   onLeaderboard,
   notice,
 }: LeaderboardPageProps) {
-  const leaderboard = useLeaderboardFlow(user?.id ?? null, progressVersion)
+  const leaderboard = useLeaderboardFlow(
+    user?.id ?? null,
+    progressVersion,
+    avatarCatalog,
+  )
   const headerAvatar = user
     ? toAvatarViewModel(user.avatar, avatarCatalog)
     : undefined
