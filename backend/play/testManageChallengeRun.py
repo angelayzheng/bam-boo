@@ -10,6 +10,7 @@ from uuid import UUID
 
 from challenges.domain.challenge import Challenge
 from challenges.domain.conversationNode import ConversationNode
+from play.domain.answerMatching import AnswerMatching
 from play.domain.run import Run
 from play.useCases.manageChallengeRun.Errors import ToneAnswerUnknown, ToneUnavailable
 from play.useCases.manageChallengeRun.InputData import (
@@ -373,9 +374,10 @@ class ManageChallengeRunInteractorTests(TestCase):
     def test_tone_uses_the_private_reference_and_server_clock_and_persists_feedback(
         self,
     ):
+        threshold = AnswerMatching.TONE_SIMILARITY_THRESHOLD
         for similarity, correct in (
-            (0.65, True),
-            (0.6499, False),
+            (threshold, True),
+            (threshold - 0.0001, False),
             (-0.4, False),
             (1.0, True),
         ):
