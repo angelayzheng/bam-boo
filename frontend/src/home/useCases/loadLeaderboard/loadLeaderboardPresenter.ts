@@ -9,9 +9,9 @@ import type {
 } from './loadLeaderboardBoundaries'
 
 export class LoadLeaderboardPresenter implements LoadLeaderboardOutputBoundary {
-  private readonly onChange: (viewModel: LeaderboardViewModel) => void
+  private readonly onChange: (viewModel: LeaderboardViewModel<string>) => void
 
-  constructor(onChange: (viewModel: LeaderboardViewModel) => void) {
+  constructor(onChange: (viewModel: LeaderboardViewModel<string>) => void) {
     this.onChange = onChange
   }
 

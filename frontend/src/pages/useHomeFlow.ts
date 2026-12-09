@@ -8,6 +8,7 @@ import {
 } from '../entities/calendarEntry'
 import type { CalendarMonth } from '../entities/calendarEntry'
 import { computeStreak } from '../entities/loginStreak'
+import type { AvatarCatalogViewModel } from '../viewModels/avatarViewModel'
 import { profileApi } from '../home/dataAccessInterface/profileGatewayApi'
 import { challengeApi } from '../home/dataAccessInterface/challengeApi'
 
@@ -41,6 +42,7 @@ interface UseHomeFlowArgs {
   summaries: ChallengeSummary[]
   user: AuthUser | null
   progressVersion: number
+  avatarCatalog: AvatarCatalogViewModel
 }
 
 export function useHomeFlow({
@@ -48,6 +50,7 @@ export function useHomeFlow({
   summaries,
   user,
   progressVersion,
+  avatarCatalog,
 }: UseHomeFlowArgs): {
   challengeViewModel: HomeChallengeViewModel
   calendarViewModel: CalendarViewModel
@@ -76,6 +79,7 @@ export function useHomeFlow({
   const { viewModel: leaderboardViewModel } = useLeaderboardFlow(
     user?.id ?? null,
     progressVersion,
+    avatarCatalog,
   )
 
   const calendarViewModel = useMemo(

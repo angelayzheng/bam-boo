@@ -1,16 +1,13 @@
+import Avatar from '../../components/avatar'
 import type { LeaderboardViewModel } from '../viewModels/homeViewModel'
 
 function LeaderboardRow({
   rank,
   name,
+  avatar,
   points,
-  isYou = false,
-}: {
-  rank: number
-  name: string
-  points: number
-  isYou?: boolean
-}) {
+  isYou,
+}: LeaderboardViewModel['entries'][number]) {
   return (
     <li
       className={`hover:shadow-card flex items-center gap-4 rounded-xl px-3 py-2.5 shadow-sm transition hover:-translate-y-0.5 ${isYou ? 'bg-orange-light' : 'bg-green-pale/60'}`}
@@ -20,9 +17,12 @@ function LeaderboardRow({
       >
         {rank}
       </span>
-      <span className="min-w-0 flex-1 text-xl font-bold wrap-anywhere">
-        {name}
-        {isYou && <span className="sr-only"> (you)</span>}
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <Avatar avatar={avatar} decorative className="size-8 rounded-full" />
+        <span className="min-w-0 text-xl font-bold wrap-anywhere">
+          {name}
+          {isYou && <span className="sr-only"> (you)</span>}
+        </span>
       </span>
       <span className="shrink-0 text-xl font-semibold">{points}pts</span>
     </li>
