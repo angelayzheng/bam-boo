@@ -154,7 +154,9 @@ class UserByUsernameApiTests(TestCase):
         tied_ids = []
         for index in range(12):
             user = User.objects.create_user(
-                username=f"tied-{index}", password="s3cure-pass"
+                id=100 - index,
+                username=f"tied-{index}",
+                password="s3cure-pass",
             )
             user.profile.total_score = 5
             user.profile.save()
@@ -165,7 +167,7 @@ class UserByUsernameApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             [entry["user_id"] for entry in response.json()["leaderboard"]],
-            tied_ids[:10],
+            sorted(tied_ids)[:10],
         )
 
     def test_post_requires_authentication_owner_and_csrf(self):
