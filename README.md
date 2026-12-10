@@ -48,27 +48,29 @@ Each of us owned one use case from the Django backend through to the React front
 
 Our honourable VAs: Kenny, Angelina, and Kenny's friend from Waterloo.
 
-## Test the app
+## Test the App: User Guide
 
-1. Open the hosted **bam-*boo***! app in your browser: https://bam-boo.uoftexplorer.ca/. Alternatively, for local hosting, follow the [setup instructions](docs/SETUP.md).
-2. Sign up for a new account on the profile page.
-3. On the home page, explore the different sections, such as the leaderboard and calendar (which contains hardcoded values). Select **Start Today’s Challenge** to open the **Forgot Password x3** demo.
-4. Play the customer’s audio. First, enter a word for the customer's tone (note that you cannot move forward with the challenge until you enter the correct answer). Then, choose your responses, and submit your final action.
-5. Check the results screen for your tone, speed, and decision-making stars. Your score is saved to your profile.
-6. Take a look at the leaderboard to see where you stand against other users!
-7. Check out the "All Challenges" page to browse and filter through sample challenges. Note that the only two challenges with implemented contents are "Forgot Password x3" and "Charged Twice".
+**Meet Marco**, a new contact centre agent with a few minutes between calls. Follow along with Marco to test the app and see what a session looks like.
 
-## User Guide
+### Getting started
 
-**Meet Marco**, a new contact centre agent with a few minutes between calls. Here is what a session looks like:
+1. **Open the app.** Open the hosted **bam-*boo***! app in your browser: https://bam-boo.uoftexplorer.ca/. Alternatively, for local hosting, follow the [setup instructions](docs/SETUP.md).
+2. **Sign up.** Create a new account on the profile page.
 
-1. **Open the calendar.** The home screen shows your daily challenge and your streak of consecutive days with a completed challenge. The weekday bamboo display shows sample daily completion counts.
-2. **Start a challenge.** Pick today's challenge (or any available challenge on the calendar) to begin a simulated customer interaction.
-3. **Listen to the customer.** Play the customer's audio clip. A transcript is available alongside it. Try to input the correct tone while they are talking. This earns your **speed** star. 
-4. **Recognize the tone.** Decide how the customer is feeling (for example, frustrated, anxious, or neutral). This earns your **tone recognition** star. 
-5. **Respond.** Work through the branching conversation by choosing how to reply at each step. Well-judged choices make it easier to guage next steps. 
-6. **Choose Next Steps.** Once the conversation is complete, write the action you need to take to help the customer. This earns your **action** star. 
-7. **See your results.** The results screen shows your stars for tone, speed, and decisions, and updates your streak and leaderboard position.
+### Marco's session
+
+3. **Open the calendar.** The home screen shows your daily challenge and your streak of consecutive days with a completed challenge. Explore the different sections, such as the monthly calendar, this week's bamboo strip and the leaderboard. The weekday bamboo strip shows how many challenges you completed on each day of the current Monday-to-Friday week, up to five stalks per day.
+4. **Start a challenge.** Pick today's challenge (or any available challenge on the calendar) to begin a simulated customer interaction. Select **Start Today's Challenge** to open the **Forgot Password x3** demo.
+5. **Listen to the customer.** Play the customer's audio clip. A transcript is available alongside it. While the customer is talking, try to enter a word for their tone as quickly as you can. This earns your **speed** star.
+6. **Recognize the tone.** Decide how the customer is feeling (for example, frustrated, anxious, or neutral). This earns your **tone recognition** star. Note that you cannot move forward with the challenge until you enter the correct answer.
+7. **Respond.** Work through the branching conversation by choosing how to reply at each step. Well-judged choices make it easier to gauge next steps.
+8. **Choose Next Steps.** Once the conversation is complete, write the action you need to take to help the customer, then submit your final action. This earns your **decision-making** star.
+9. **See your results.** The results screen shows your stars for tone, speed, and decision-making. It also updates your streak and leaderboard position, and your score is saved to your profile.
+
+### After the session
+
+10. **Check the leaderboard.** See where you stand against other users!
+11. **Browse all challenges.** Visit the "All Challenges" page to browse and filter through sample challenges. Note that the only two challenges with implemented content are "Forgot Password x3" and "Charged Twice".
 
 > **Note:** The "today's challenge" box on the home screen is always wired to the **Forgot Password x3** challenge, and that challenge is always dated today. This is intentional: there aren't yet enough challenges for one per day, and it lets you see the streak logic in action. Complete it today to start a streak, then play it again on later days to extend it. Other challenges are available from the calendar.
 
@@ -100,11 +102,15 @@ backend/
   users/            Auth, profiles, avatars, scores, and leaderboard API
   config/           Django settings, composition root, clock, and URL configuration
   testsupport/      Shared backend test helpers
+  testArchitecture.py  Backend layer-dependency checks
   media/            Local imported audio and transcripts (not committed)
   db.sqlite3        Local SQLite database (not committed)
   manage.py         Django command-line entry point
   pyproject.toml    Python tooling configuration
   requirements.txt  Python dependencies
+deploy/
+  nginx.conf        Production nginx configuration
+  start.sh          Production container startup script
 docs/
   ARCHITECTURE.md   System design and service boundaries
   CHALLENGES.md     Challenge package format and import workflow
@@ -122,8 +128,10 @@ frontend/
     home/ profile/ results/   Feature slices: use cases, boundaries/ (gateway interfaces), gateways
     components/            Shared UI components and audio player
     pages/                 Screen-level React components
-    app.tsx                Application shell and routing
-    routes.ts              App routing
+    assets/                Images, SVGs, streak artwork, and the bundled avatar fallback
+    main.tsx               Entry point that mounts the app
+    app.tsx                Application shell
+    routes.ts              Route parsing helpers
   tests/            Entity, use case, gateway, and view model tests
   package.json      npm scripts and dependencies
   playwright.config.ts  Playwright browser-test configuration

@@ -144,7 +144,7 @@ Open http://localhost:5173. If the backend seems down, check http://127.0.0.1:80
 bash .githooks/pre-commit   # both test suites, Django and migration checks, Black, Prettier, lint, production build
 ```
 
-From PowerShell, run the same checks directly.
+From PowerShell, run the same checks directly. Run the backend tests from inside `backend/`, as the pre-commit hook does, so Django's test runner discovers every app's tests.
 
 ```powershell
 Push-Location frontend
@@ -157,7 +157,10 @@ Pop-Location
 ./backend/.venv/Scripts/python.exe backend/manage.py check
 ./backend/.venv/Scripts/python.exe -m black --check backend
 ./backend/.venv/Scripts/python.exe backend/manage.py makemigrations --check --dry-run
-./backend/.venv/Scripts/python.exe backend/manage.py test --noinput
+
+Push-Location backend
+./.venv/Scripts/python.exe manage.py test --noinput
+Pop-Location
 ```
 
 To fix formatting in Bash:
@@ -178,7 +181,7 @@ Pop-Location
 
 ## Browser end-to-end checks
 
-The Playwright browser suite is optional and is not part of CI. Install its Chromium build once per machine:
+The Playwright browser suite is optional and is not part of CI. Run it from macOS, Linux or WSL: the runner starts Django with `backend/.venv/bin/python`, so it doesn't work from native Windows PowerShell yet. Install its Chromium build once per machine:
 
 ```bash
 cd frontend

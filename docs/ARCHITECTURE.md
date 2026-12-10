@@ -41,12 +41,16 @@ backend/
     static/users/avatars/    Versioned SVG avatar sprites
   tone/                      Numberbatch word-vector storage and the load_vectors command
     domain/ useCases/ adapters/
-  config/                    settings.py, production settings, e2e.py (isolated E2E settings), urls.py, container.py (dependency wiring and clock), asgi.py, wsgi.py
+  config/                    settings.py, production.py, e2e.py (isolated E2E settings), urls.py, container.py (dependency wiring), clock.py (AnchoredClock), asgi.py, wsgi.py
   testsupport/               Shared backend test helpers
+  testArchitecture.py        Backend layer-dependency checks
   media/challenges/          Published challenge media (local, not committed)
   .e2e/                      Isolated E2E database and media (generated, not committed)
   db.sqlite3                 Local database (not committed)
   manage.py  requirements.txt  pyproject.toml (Black config)
+deploy/
+  nginx.conf                 Production nginx configuration
+  start.sh                   Production container startup script
 docs/
   ARCHITECTURE.md            This document
   CHALLENGES.md              Challenge package format and import workflow
@@ -64,7 +68,7 @@ frontend/
     pages/                   Route pages plus their composition hooks (use*Flow.ts, useStreak.ts, useAvatarCatalog.ts)
     auth/ avatar/ challenge/ challengeCatalog/ home/ profile/ results/
                              Feature slices: boundaries/, components/, dataAccessInterface/, viewModels/, useCases/
-    assets/                  Images, SVGs, and the bundled avatar fallback
+    assets/                  Images, SVGs, streak artwork, and the bundled avatar fallback
   tests/                     Entity, use case, gateway, view-model, API, and offline-layout tests
   package.json  playwright.config.ts  vite.config.ts  prettier.config.ts  .oxlintrc.json  tsconfig*.json
 scripts/normalize_audio.py   Loudness-normalizes challenge MP3s
@@ -94,7 +98,7 @@ LICENSE                      MIT
 - **Backend:** Black, configured in `backend/pyproject.toml`.
 - **Frontend:** Prettier with `prettier-plugin-tailwindcss`, plus Oxlint for TypeScript and JavaScript.
 
-**Windows:** Run all development commands and commits from WSL, using its Linux environment.
+**Windows:** WSL is recommended, because it matches the Linux environment CI uses. Native Windows development is also supported; the PowerShell commands are in [SETUP.md](SETUP.md).
 
 ## Production deployment
 
@@ -169,7 +173,8 @@ Routing uses browser history. The `/challenges` and `/leaderboard` routes also a
 - **Clickable days:** A day can be clicked when the server status is `available`, `missed` or `completed` (`isPlayableStatus`). Clicking it opens `/challenges/<slug>`, so learners can play today's challenge, catch up on a missed one or replay one. `upcoming` and empty days are disabled.
 - **"Today":** This is `calendarToday()` in `CALENDAR_TIME_ZONE` (America/Toronto), the same time zone the backend uses. The displayed month is derived, not stored: `resolveCalendarMonth` uses the month last chosen with ‹ › (stepped by `shiftMonth`) and otherwise follows `homeReferenceDate`, which returns `calendarToday()`. The Today's Challenge card's date label also uses `calendarToday()`, not the challenge's `challenge_date`.
 - **Streak:** `entities/challengeStreak.ts` counts consecutive days with at least one completed challenge (`challenge_days`). Logging in without playing doesn't extend it, and profiles don't store login days.
-- **Components:** `home/components/` contains `calendarGrid`, `dailyChallengeCard`, `homeDashboard`, `leaderboardCard`, `stars` and `weekdayStrip`. `weekdayStrip` shows a bamboo stalk circle for each weekday, one stalk per challenge done that day (up to 5). Its data is currently hard-coded in a `WEEK` array.
+- **Weekday strip:** `weekdayStrip` shows Monday to Friday of the current week. Each day's bamboo circle shows how many challenges were completed that day, capped at 5. The counts come from the profile's `challenge_day_counts` through the existing streak flow, and `homeViewModel.ts` maps them to `WeekdayStreakDay` entries. Days that haven't happened yet show an empty circle, and past weekdays with no completions show the missed artwork. Signed-out users see past weekdays as missed.
+- **Components:** `home/components/` contains `calendarGrid`, `dailyChallengeCard`, `homeDashboard`, `leaderboardCard`, `stars` and `weekdayStrip`.
 
 ### Challenge (`challenge/`)
 
@@ -227,7 +232,7 @@ Backend apps follow this Clean Architecture layout:
 - **`useCases/<useCase>/`:** the interactor, input and output data, boundaries and ports.
 - **`adapters/`:** Django ORM, filesystem, vector and HTTP code, with a controller and presenter folder for each use case.
 
-`config/container.py` wires the adapters together and creates a fresh presenter for each call. Naming rules are in [CONTRIBUTING.md](CONTRIBUTING.md#backend-naming). Dependencies are pinned in `backend/requirements.txt`.
+`config/container.py` wires the adapters together and creates a fresh presenter for each call. `config/clock.py` provides `AnchoredClock`, the single source of "now" and "today". The container injects it into the challenge and calendar repositories, `BrowseChallenges` and `ManageChallengeRun`, so domain and use-case code never read the system clock or environment directly. Naming rules are in [CONTRIBUTING.md](CONTRIBUTING.md#backend-naming). Dependencies are pinned in `backend/requirements.txt`.
 
 ### Apps and use cases
 
@@ -247,7 +252,7 @@ Backend apps follow this Clean Architecture layout:
 
   Other details:
   - **Placeholders:** Rows with an empty conversation tree are included. The repository returns them with `playable=False`, so the calendar is populated for demos and the full calendar flow can be tested. They appear as coming soon and can't be played until their package is imported.
-  - **Clock:** Today's date comes from an injected clock. Years outside 1–9999 and months outside 1–12 fail through the output boundary.
+  - **Clock:** Today's date comes from the injected `AnchoredClock`. Years outside 1–9999 and months outside 1–12 fail through the output boundary.
   - **Demo date:** The bundled `forgot-password-x3` demo always reports today's date (America/Toronto) and counts as done only on the day it was completed (`challenges/domain/demoChallenge.py`).
   - **Port and adapter:** The `ChallengeCalendarRepository` port and the `ChallengeRecord` it returns live in the shared `challenges/useCases/ports.py`. `DjangoChallengeCalendarRepository` in `challenges/adapters/calendarRepository.py` implements it, reading the month's challenges and the signed-in user's best scores.
   - **HTTP layer:** The controller in `challenges/adapters/browseChallenges/` parses the `year` and `month` query parameters. The presenter owns the JSON body and status, including the 400 responses for missing, non-numeric and out-of-range values.
@@ -303,6 +308,7 @@ Run `python manage.py test` from `backend/`. Tests need `ffprobe` (FFmpeg), beca
 - **`play/`:** `testManageChallengeRun.py` covers run creation, snapshot restoration, tone grading, guest and owner access, stage guards, the similarity threshold, timing-star persistence, first-attempt elapsed time, persistence and retryable matcher failures. `testChallengeRunController.py` covers payload validation and typed input construction with a fake interactor and presenter. `testDomain.py` covers run, attempt, star and matching invariants; `testAudioDuration.py` and `testTimingMigration.py` cover the audio-duration adapter and the timing migration.
 - **`challenges/`:** `BrowseChallenges` is tested with fake boundaries and a fixed clock, and the calendar endpoint is covered through Django's test client. Search, `GetChallenge`, repository filtering and endpoint contracts each have their own test modules alongside the model and domain invariants.
 - **`users/`:** Interactor, presenter/controller, domain and endpoint tests cover authentication (CSRF usability, session rotation, request isolation), profiles (progress-field rejection, email privacy, permissions, partial updates, transaction rollback), avatars, signup groups and leaderboard ordering and tie-breaking. Endpoint tests in `users/testScores.py` cover the score-claim HTTP contract.
+- **`config/`:** `testClock.py` covers `AnchoredClock`.
 - **Shared helpers:** `backend/testsupport/`.
 
 ### End-to-end tests
@@ -454,7 +460,7 @@ See Django's [authentication documentation](https://docs.djangoproject.com/en/6.
 `GET /api/users/<username>/` returns the public `slug`, `challenge_scores`, `total_score`, `name`, `team`, `avatar`, `challenge_days` and `challenge_day_counts`. The route accepts any Django username, including characters such as `@`.
 
 - **Fields:** `slug` is the username. `name` is the full name, falling back to the username. `team` is the slugified name of the associated group, or an empty string.
-- **Challenge days:** `challenge_days` lists each calendar day (in `CALENDAR_TIME_ZONE`) with at least one completed `ChallengeAttempt`, once per day, oldest first. `challenge_day_counts` maps those dates to the number of completed attempts. Both are derived from attempts, not stored on the profile.
+- **Challenge days:** `challenge_days` lists each calendar day (in `CALENDAR_TIME_ZONE`) with at least one completed `ChallengeAttempt`, once per day, oldest first. `challenge_day_counts` maps those dates to the number of completed attempts, and feeds the home page's weekday strip. Both are derived from attempts, not stored on the profile.
 - **Email:** Never returned by public profile reads or profile-update responses. The owner gets it through `/api/users/auth/me/`.
 - **`POST`:** Accepts only `name`, `team`, `avatar` and `email`; an optional `slug` must match the URL. `challenge_scores` and `total_score` are read-only and return 400 when supplied, even with a valid current value. Score writes belong to `RecordChallengeAttempt`. Avatar-only and empty patches work, and an empty email or team clears the field.
 - **Errors:** Malformed bodies, unknown fields and invalid types return 400 in the controller before use-case dispatch. Valid patches need a signed-in owner and a valid CSRF token: anonymous requests return 401, another account gets 403, unknown usernames return Django's HTML 404, and unsupported methods return 405.
