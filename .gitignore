@@ -27,3 +27,7 @@ frontend/.playwright/
 /data/*.txt.gz
 /data/*.txt.gz.part
 .DS_Store
+
+# Test/coverage output
+backend/.coverage
+.coverage
