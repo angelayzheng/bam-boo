@@ -5,10 +5,12 @@ highlighted day and the available day always agree. Keep the two in sync.
 """
 
 import os
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from time import monotonic
 from zoneinfo import ZoneInfo
 
 CALENDAR_TIME_ZONE = ZoneInfo("America/Toronto")
+_E2E_CLOCK_START = monotonic()
 
 
 def calendar_today(now: datetime | None = None) -> date:
@@ -35,7 +37,9 @@ def calendar_now() -> datetime:
     """
     override = os.environ.get("BAMBOO_E2E_TODAY")
     if override:
-        return datetime.combine(
+        base = datetime.combine(
             date.fromisoformat(override), time(17, 0), tzinfo=timezone.utc
         )
+        # Advance from the fixture instant so elapsed time in a run is real.
+        return base + timedelta(seconds=monotonic() - _E2E_CLOCK_START)
     return datetime.now(timezone.utc)
