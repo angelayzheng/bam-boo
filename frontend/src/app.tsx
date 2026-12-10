@@ -53,7 +53,8 @@ function App() {
     [setUser],
   )
   const avatarCatalog = useAvatarCatalog()
-  const streak = useStreak(user, progressVersion)
+  const streakProgress = useStreak(user, progressVersion)
+  const streak = streakProgress.value
   const results = useResultsFlow({
     slug: challengeRoute?.results ? challengeRoute.slug : null,
     user,
@@ -85,6 +86,7 @@ function App() {
   }
 
   const completeChallenge = (nextResult: ResultData) => {
+    if (nextResult.saved) handleProgressSaved()
     results.acceptCompletedResult(nextResult)
     navigate(resultsPath(nextResult.challenge.slug))
   }
@@ -246,6 +248,7 @@ function App() {
     <HomePage
       challenge={todayChallenge}
       streak={streak}
+      challengeDayCounts={streakProgress.challengeDayCounts}
       summaries={summaries}
       progressVersion={progressVersion}
       notice={notice}

@@ -1,0 +1,20 @@
+from datetime import date, datetime, timezone
+
+from django.test import SimpleTestCase
+
+from challenges.domain.calendarClock import calendar_today
+
+
+class CalendarClockTests(SimpleTestCase):
+    def test_toronto_date_handles_dst_leap_and_year_rollover(self):
+        for moment, expected in (
+            (datetime(2026, 12, 3, 3, 30, tzinfo=timezone.utc), date(2026, 12, 2)),
+            (datetime(2026, 3, 8, 6, 59, tzinfo=timezone.utc), date(2026, 3, 8)),
+            (datetime(2026, 3, 8, 7, 0, tzinfo=timezone.utc), date(2026, 3, 8)),
+            (datetime(2026, 11, 1, 5, 59, tzinfo=timezone.utc), date(2026, 11, 1)),
+            (datetime(2026, 11, 1, 6, 0, tzinfo=timezone.utc), date(2026, 11, 1)),
+            (datetime(2028, 2, 29, 12, 0, tzinfo=timezone.utc), date(2028, 2, 29)),
+            (datetime(2027, 1, 1, 4, 59, tzinfo=timezone.utc), date(2026, 12, 31)),
+        ):
+            with self.subTest(moment=moment):
+                self.assertEqual(calendar_today(moment), expected)

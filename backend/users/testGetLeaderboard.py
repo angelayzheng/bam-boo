@@ -1,9 +1,15 @@
 from unittest import TestCase
 
-from users.adapters.getLeaderboard.Controller import GetLeaderboardController
-from users.adapters.getLeaderboard.Presenter import GetLeaderboardPresenter
 from users.useCases.getLeaderboard.Interactor import GetLeaderboardInteractor
 from users.useCases.leaderboardData import LeaderboardEntryData
+
+
+class RecordingOutput:
+    def __init__(self):
+        self.successes = []
+
+    def prepare_success_view(self, output):
+        self.successes.append(output)
 
 
 class FakeLeaderboard:
@@ -16,50 +22,26 @@ class FakeLeaderboard:
         return self.entries[:limit]
 
 
-class GetLeaderboardTests(TestCase):
-    def test_interactor_requests_ten_and_preserves_response_contract(self):
+class GetLeaderboardInteractorTests(TestCase):
+    def test_requests_ten_and_forwards_entries_to_the_output_boundary(self):
         entries = [
             LeaderboardEntryData(7, "ada", "summer", 3),
             LeaderboardEntryData(8, "grace", "spring", 2),
         ]
         repository = FakeLeaderboard(entries)
-        presenter = GetLeaderboardPresenter()
-        controller = GetLeaderboardController(
-            GetLeaderboardInteractor(leaderboard=repository, presenter=presenter)
-        )
+        output = RecordingOutput()
 
-        controller.execute()
+        GetLeaderboardInteractor(leaderboard=repository, presenter=output).execute()
 
         self.assertEqual(repository.limits, [10])
-        self.assertEqual(presenter.status_code, 200)
-        self.assertEqual(
-            presenter.response_body,
-            {
-                "leaderboard": [
-                    {
-                        "user_id": 7,
-                        "username": "ada",
-                        "avatar": "summer",
-                        "total_score": 3,
-                    },
-                    {
-                        "user_id": 8,
-                        "username": "grace",
-                        "avatar": "spring",
-                        "total_score": 2,
-                    },
-                ]
-            },
-        )
+        self.assertEqual(len(output.successes), 1)
+        self.assertEqual(output.successes[0].entries, tuple(entries))
 
-    def test_empty_leaderboard_has_empty_array(self):
+    def test_forwards_an_empty_leaderboard_to_the_output_boundary(self):
         repository = FakeLeaderboard([])
-        presenter = GetLeaderboardPresenter()
-        controller = GetLeaderboardController(
-            GetLeaderboardInteractor(leaderboard=repository, presenter=presenter)
-        )
+        output = RecordingOutput()
 
-        controller.execute()
+        GetLeaderboardInteractor(leaderboard=repository, presenter=output).execute()
 
-        self.assertEqual(presenter.status_code, 200)
-        self.assertEqual(presenter.response_body, {"leaderboard": []})
+        self.assertEqual(repository.limits, [10])
+        self.assertEqual(output.successes[0].entries, ())

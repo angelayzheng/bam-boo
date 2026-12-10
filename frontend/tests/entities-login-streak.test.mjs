@@ -11,13 +11,14 @@ const summary = (slug, challengeDate) => ({
   category: 'demo',
 })
 
-test('streak continues from yesterday when today is missing', () => {
-  assert.equal(computeStreak(['2026-11-16', '2026-11-17'], '2026-11-18'), 2)
-  assert.equal(computeStreak(['2026-11-16', '2026-11-17'], '2026-11-19'), 0)
-  assert.equal(computeStreak([], '2026-11-18'), 0)
+// prettier-ignore
+test('streak counts consecutive login days through today or yesterday', () => {
+  const cases = [[['2026-11-16', '2026-11-17'], '2026-11-18', 2], [['2026-11-16', '2026-11-17'], '2026-11-19', 0], [[], '2026-11-18', 0], [['2026-11-17', '2026-11-18', '2026-11-18'], '2026-11-18', 2], [['2026-11-19'], '2026-11-18', 0]]
+  for (const [days, today, expected] of cases) assert.equal(computeStreak(days, today), expected)
 })
 
-test('selectHomeChallenge prefers the demo and falls back to the first', () => {
+// prettier-ignore
+test('selectHomeChallenge prefers the demo then falls back to the first', () => {
   const first = summary('first', '2026-11-16')
   const demo = summary('forgot-password-x3', '2026-11-17')
   assert.equal(selectHomeChallenge([first, demo]), demo)

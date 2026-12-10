@@ -79,6 +79,17 @@ backend/.venv/bin/python -m black --check backend
 cd frontend && npm test && npm run build && npm run lint && npm run lint:js
 ```
 
+For coverage, run:
+
+```bash
+(cd backend && .venv/bin/python -m coverage run manage.py test --noinput)
+(cd backend && .venv/bin/python -m coverage report)
+(cd frontend && npm run test:coverage)
+```
+
+Coverage is report-only. Do not add a threshold or fail the build on a percentage
+without a reviewed decision.
+
 Also verify that new dependencies are recorded in the appropriate dependency file and that generated or local-only files are not included in the commit.
 
 ### Browser end-to-end checks
@@ -95,4 +106,4 @@ Use `npm run e2e:prepare` to reset and seed the isolated database without runnin
 
 ## Continuous integration
 
-GitHub Actions runs the `Frontend` and `Backend` jobs in `.github/workflows/ci.yml` on every push and pull request. You can also start the CI workflow manually from the Actions tab after it is on the default branch. Both jobs must pass before merging; CI uses Node 24 and Python 3.14 and runs the tests and checks above.
+GitHub Actions runs the `Frontend` and `Backend` jobs in `.github/workflows/ci.yml` on every push and pull request. You can also start the CI workflow manually from the Actions tab after it is on the default branch. Both jobs must pass before merging; CI uses Node 24 and Python 3.14 and runs the tests and checks above. CI also prints backend and frontend coverage reports. Coverage is informational for now.

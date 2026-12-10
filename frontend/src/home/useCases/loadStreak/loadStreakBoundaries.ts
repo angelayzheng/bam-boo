@@ -5,7 +5,12 @@ export interface LoadStreakInputData {
 }
 
 export type LoadStreakOutputData =
-  | { status: 'ready'; username: string; streak: number }
+  | {
+      status: 'ready'
+      username: string
+      streak: number
+      challengeDayCounts: Record<string, number>
+    }
   | { status: 'error'; username: string; message: string }
 
 export interface LoadStreakInputBoundary {

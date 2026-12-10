@@ -23,7 +23,6 @@ const payload = {
     asset_url: '/static/users/avatars/fallback.svg?v=1',
   },
 }
-
 const expected = {
   version: '1',
   defaultAvatarId: 'summer',
@@ -44,75 +43,41 @@ const expected = {
     assetUrl: '/static/users/avatars/fallback.svg?v=1',
   },
 }
-
 const invalidPayloads = [
   {},
   { ...payload, version: '' },
   { ...payload, default: 'missing' },
   { ...payload, avatars: [] },
-  {
-    ...payload,
-    avatars: [payload.avatars[0], { ...payload.avatars[0] }],
-  },
-  {
-    ...payload,
-    avatars: [{ ...payload.avatars[0], asset_url: '' }],
-  },
+  { ...payload, avatars: [payload.avatars[0], { ...payload.avatars[0] }] },
+  { ...payload, avatars: [{ ...payload.avatars[0], asset_url: '' }] },
   { ...payload, fallback: {} },
   { ...payload, avatars: 'nope' },
 ]
+const mockFetch = (t, handler) => t.mock.method(globalThis, 'fetch', handler)
 
+// prettier-ignore
 test('loads and normalizes the avatar catalog', async (t) => {
-  const signal = new AbortController().signal
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.equal(url, '/api/avatars/')
-    assert.equal(options.credentials, 'same-origin')
-    assert.equal(options.signal, signal)
-    return Response.json(payload)
-  })
-
-  assert.deepEqual(await avatarCatalogApi.loadCatalog(signal), expected)
+  const controller = new AbortController()
+  mockFetch(t, async (url, options) => { assert.deepEqual([url, options.credentials, options.signal], ['/api/avatars/', 'same-origin', controller.signal]); return Response.json(payload) })
+  assert.deepEqual(await avatarCatalogApi.loadCatalog(controller.signal), expected)
 })
 
+// prettier-ignore
 test('rejects malformed catalog payloads', async (t) => {
   for (const invalid of invalidPayloads) {
-    t.mock.method(globalThis, 'fetch', async () => Response.json(invalid))
-    await assert.rejects(
-      avatarCatalogApi.loadCatalog(new AbortController().signal),
-      (error) =>
-        error instanceof AvatarCatalogError &&
-        error.reason === 'invalid' &&
-        /unexpected format/.test(error.message),
-    )
+    const mock = mockFetch(t, async () => Response.json(invalid))
+    await assert.rejects(avatarCatalogApi.loadCatalog(new AbortController().signal), (error) => error instanceof AvatarCatalogError && error.reason === 'invalid' && /unexpected format/.test(error.message))
+    mock.mock.restore()
   }
 })
 
-test('reports unavailable catalogs without leaking transport details', async (t) => {
-  t.mock.method(
-    globalThis,
-    'fetch',
-    async () => new Response('Unavailable', { status: 503 }),
-  )
-  await assert.rejects(
-    avatarCatalogApi.loadCatalog(new AbortController().signal),
-    (error) =>
-      error instanceof AvatarCatalogError &&
-      error.reason === 'unavailable' &&
-      /Could not load the avatar catalog/.test(error.message),
-  )
-})
-
-test('does not fetch when the request is already aborted', async (t) => {
+// prettier-ignore
+test('reports unavailable catalogs and never fetches aborted requests', async (t) => {
+  const mock = mockFetch(t, async () => new Response('Unavailable', { status: 503 }))
+  await assert.rejects(avatarCatalogApi.loadCatalog(new AbortController().signal), (error) => error instanceof AvatarCatalogError && error.reason === 'unavailable' && /Could not load the avatar catalog/.test(error.message))
   let calls = 0
-  t.mock.method(globalThis, 'fetch', async () => {
-    calls += 1
-    return Response.json(payload)
-  })
-  const controller = new AbortController()
-  controller.abort()
-
-  await assert.rejects(avatarCatalogApi.loadCatalog(controller.signal), {
-    name: 'AbortError',
-  })
+  mock.mock.mockImplementation(async () => { calls += 1; return Response.json(payload) })
+  const controller = new AbortController(); controller.abort()
+  await assert.rejects(avatarCatalogApi.loadCatalog(controller.signal), { name: 'AbortError' })
   assert.equal(calls, 0)
 })

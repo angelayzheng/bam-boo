@@ -8,6 +8,13 @@ backend/media/
 backend/staticfiles/
 backend/.e2e/
 
+# Test coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+frontend/coverage/
+
 # Node
 frontend/node_modules/
 frontend/dist/
