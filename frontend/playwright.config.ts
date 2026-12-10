@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import e2eDate from './e2e/support/e2e-date.json' with { type: 'json' }
 
 const frontendDir = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(frontendDir, '..')
@@ -14,6 +15,7 @@ const e2eEnv = {
   BAMBOO_E2E_ROOT: e2eRoot,
   BAMBOO_E2E_DB: join(e2eRoot, 'db.sqlite3'),
   BAMBOO_E2E_MEDIA_ROOT: join(e2eRoot, 'media'),
+  BAMBOO_E2E_TODAY: e2eDate.today,
 }
 
 export default defineConfig({

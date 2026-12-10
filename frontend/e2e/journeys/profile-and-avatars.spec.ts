@@ -40,37 +40,34 @@ test.describe('profile and avatars', () => {
     )
   })
 
-  test('retries the avatar catalog after a failure', async ({ page }) => {
+  test('retries the avatar catalog and the profile read after failures', async ({
+    page,
+  }) => {
     await freezeBrowserClock(page)
-    let offline = true
+    let catalogOffline = true
     await page.route('**/api/avatars/', (route) =>
-      offline ? route.abort() : route.continue(),
-    )
-
-    await new AuthPage(page).login(USERS.avatar, PASSWORD)
-    const profile = new ProfilePage(page)
-    await profile.expectLoaded(USERS.avatar)
-
-    await expect(
-      page.getByRole('button', { name: 'Retry avatars' }),
-    ).toBeVisible()
-    offline = false
-    await page.getByRole('button', { name: 'Retry avatars' }).click()
-    await expect(profile.avatarButton('Autumn')).toBeVisible()
-  })
-
-  test('retries the profile read after a failure', async ({ page }) => {
-    await freezeBrowserClock(page)
-    let offline = true
-    await page.route('**/api/users/*/profile/', (route) =>
-      offline ? route.abort() : route.continue(),
+      catalogOffline ? route.abort() : route.continue(),
     )
 
     await new AuthPage(page).login(USERS.completed, PASSWORD)
     const profile = new ProfilePage(page)
+    await profile.expectLoaded(USERS.completed)
+
+    await expect(
+      page.getByRole('button', { name: 'Retry avatars' }),
+    ).toBeVisible()
+    catalogOffline = false
+    await page.getByRole('button', { name: 'Retry avatars' }).click()
+    await expect(profile.avatarButton('Autumn')).toBeVisible()
+
+    let profileOffline = true
+    await page.route('**/api/users/*/profile/', (route) =>
+      profileOffline ? route.abort() : route.continue(),
+    )
+    await page.reload()
     await expect(profile.error()).toBeVisible()
 
-    offline = false
+    profileOffline = false
     await page.getByRole('button', { name: 'Try again' }).click()
     await expect(profile.stat('Total score')).toHaveText('2')
   })

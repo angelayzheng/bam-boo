@@ -1,4 +1,6 @@
+import os
 from datetime import date, datetime, timezone
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
@@ -18,3 +20,11 @@ class CalendarClockTests(SimpleTestCase):
         ):
             with self.subTest(moment=moment):
                 self.assertEqual(calendar_today(moment), expected)
+
+    def test_e2e_today_override_matches_the_browser_and_seed_date(self):
+        with patch.dict(os.environ, {"BAMBOO_E2E_TODAY": "2026-12-03"}):
+            self.assertEqual(calendar_today(), date(2026, 12, 3))
+            self.assertEqual(
+                calendar_today(datetime(2027, 1, 2, 12, 0, tzinfo=timezone.utc)),
+                date(2027, 1, 2),
+            )

@@ -18,6 +18,8 @@ test.describe('challenge catalog search', () => {
     await challenges.searchByName('charged')
     await expect(page.getByText('1 challenge found')).toBeVisible()
     await expect(challenges.card('Charged Twice')).toBeVisible()
+    await expect(challenges.card('Forgot Password x3')).toHaveCount(0)
+    await expect(challenges.card('Placeholder Challenge')).toHaveCount(0)
 
     await challenges.clear()
     await expect(page.getByText('3 challenges found')).toBeVisible()
@@ -25,19 +27,25 @@ test.describe('challenge catalog search', () => {
     await challenges.categorySelect().selectOption({ label: 'Account Help' })
     await challenges.search()
     await expect(page.getByText('2 challenges found')).toBeVisible()
+    await expect(challenges.card('Forgot Password x3')).toBeVisible()
+    await expect(challenges.card('Charged Twice')).toBeVisible()
     await expect(challenges.card('Placeholder Challenge')).toHaveCount(0)
 
     await challenges.clear()
     await challenges.difficultySelect().selectOption('2')
     await challenges.search()
+    await expect(page.getByText('2 challenges found')).toBeVisible()
     await expect(challenges.card('Charged Twice')).toBeVisible()
     await expect(challenges.card('Placeholder Challenge')).toBeVisible()
+    await expect(challenges.card('Forgot Password x3')).toHaveCount(0)
 
     await challenges.clear()
     await challenges.dateInput().fill('2026-12-02')
     await challenges.search()
     await expect(page.getByText('1 challenge found')).toBeVisible()
     await expect(challenges.card('Charged Twice')).toBeVisible()
+    await expect(challenges.card('Forgot Password x3')).toHaveCount(0)
+    await expect(challenges.card('Placeholder Challenge')).toHaveCount(0)
   })
 
   test('opens a playable challenge and reports a placeholder', async ({
@@ -61,7 +69,7 @@ test.describe('challenge catalog search', () => {
     ).toBeVisible()
   })
 
-  test('shows an empty result and can retry after a catalog failure', async ({
+  test('shows an empty result and retries after a search failure', async ({
     page,
   }) => {
     await freezeBrowserClock(page)
@@ -75,8 +83,18 @@ test.describe('challenge catalog search', () => {
       ),
     ).toBeVisible()
 
+    let offline = true
+    await page.route(/\/api\/challenges\/(\?.*)?$/, (route) =>
+      offline ? route.abort() : route.continue(),
+    )
     await challenges.nameInput().fill('')
-    await challenges.clear()
+    await challenges.search()
+    await expect(
+      page.getByRole('button', { name: 'Retry search' }),
+    ).toBeVisible()
+
+    offline = false
+    await page.getByRole('button', { name: 'Retry search' }).click()
     await expect(page.getByText('3 challenges found')).toBeVisible()
   })
 })

@@ -61,6 +61,16 @@ function expectCovered(
 
   expect(missing, `Unmapped ${area} use cases`).toEqual([])
   expect(stale, `Stale ${area} use-case mappings`).toEqual([])
+
+  for (const [useCase, specs] of Object.entries(map[area])) {
+    expect(
+      specs.length,
+      `${useCase} must map to at least one spec`,
+    ).toBeGreaterThan(0)
+  }
+  for (const [useCase, reason] of Object.entries(map.excluded[area])) {
+    expect(reason.trim(), `${useCase} needs an exclusion reason`).not.toBe('')
+  }
 }
 
 test('every backend use case has an E2E mapping or a documented exclusion', () => {
@@ -71,11 +81,19 @@ test('every frontend use case has an E2E mapping or a documented exclusion', () 
   expectCovered('frontend', frontendUseCases())
 })
 
-test('every mapped spec file exists', () => {
+test('every mapped spec exists and contains at least one test', () => {
   const specs = [
-    ...Object.values(map.backend).flat(),
-    ...Object.values(map.frontend).flat(),
+    ...new Set([
+      ...Object.values(map.backend).flat(),
+      ...Object.values(map.frontend).flat(),
+    ]),
   ]
   const missing = specs.filter((spec) => !existsSync(join(e2eDir, spec)))
   expect(missing).toEqual([])
+
+  const empty = specs.filter((spec) => {
+    const source = readFileSync(join(e2eDir, spec), 'utf8')
+    return !/^[ \t]*test(?:\.\w+)?\s*\(/m.test(source)
+  })
+  expect(empty, 'Mapped specs without a test()').toEqual([])
 })

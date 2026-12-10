@@ -1,8 +1,9 @@
 """Seed deterministic browser-test data into the isolated E2E database."""
 
+import json
 import os
 import sys
-from datetime import datetime, timezone as dt_timezone
+from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -23,6 +24,23 @@ from users.models import ChallengeAttempt, UserProfile  # noqa: E402
 PASSWORD = "E2ePassword!23"
 
 
+def e2e_today() -> date:
+    configured = os.environ.get("BAMBOO_E2E_TODAY")
+    if configured:
+        return date.fromisoformat(configured)
+    data = json.loads(
+        (Path(__file__).parent / "e2e-date.json").read_text(encoding="utf-8")
+    )
+    return date.fromisoformat(data["today"])
+
+
+TODAY = e2e_today()
+
+
+def completed_at(day: date) -> datetime:
+    return datetime.combine(day, time(15, 0), tzinfo=dt_timezone.utc)
+
+
 def user(username, *, email="", avatar="summer", total_score=0, scores=None):
     account, _ = User.objects.get_or_create(
         username=username,
@@ -37,6 +55,18 @@ def user(username, *, email="", avatar="summer", total_score=0, scores=None):
     profile.total_score = total_score
     profile.save()
     return account
+
+
+def attempt(profile, challenge, score, day):
+    ChallengeAttempt.objects.get_or_create(
+        submission_id=str(uuid4()),
+        defaults={
+            "profile": profile,
+            "challenge": challenge,
+            "score": score,
+            "completed_at": completed_at(day),
+        },
+    )
 
 
 def main():
@@ -89,37 +119,17 @@ def main():
         user(f"e2e-rival-{index:02d}", total_score=50)
 
     charged = Challenge.objects.get(slug="charged-twice")
-    for day in (1, 2, 3):
-        ChallengeAttempt.objects.get_or_create(
-            submission_id=str(uuid4()),
-            defaults={
-                "profile": completed.profile,
-                "challenge": charged,
-                "score": 2,
-                "completed_at": datetime(
-                    2026, 12, day, 15, 0, tzinfo=dt_timezone.utc
-                ),
-            },
-        )
+    for days_ago in (2, 1, 0):
+        attempt(completed.profile, charged, 2, TODAY - timedelta(days=days_ago))
 
-    for day in (1, 3):
-        ChallengeAttempt.objects.get_or_create(
-            submission_id=str(uuid4()),
-            defaults={
-                "profile": gap.profile,
-                "challenge": charged,
-                "score": 1,
-                "completed_at": datetime(
-                    2026, 12, day, 15, 0, tzinfo=dt_timezone.utc
-                ),
-            },
-        )
+    for days_ago in (2, 0):
+        attempt(gap.profile, charged, 1, TODAY - timedelta(days=days_ago))
 
     Challenge.objects.get_or_create(
         slug="placeholder-challenge",
         defaults={
             "name": "Placeholder Challenge",
-            "challenge_date": datetime(2030, 1, 15).date(),
+            "challenge_date": TODAY + timedelta(days=365),
             "difficulty": 2,
             "category": "other",
             "tone": "curious",
@@ -128,7 +138,7 @@ def main():
         },
     )
 
-    print("Seeded E2E users:")
+    print(f"Seeded E2E users for {TODAY.isoformat()}:")
     print(f"  admin:      e2e-admin / {PASSWORD}")
     print(f"  player:     e2e-player / {PASSWORD}")
     print(f"  completed:  e2e-completed / {PASSWORD}")

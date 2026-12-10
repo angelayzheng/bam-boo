@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -7,6 +7,9 @@ const supportDir = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(supportDir, '../../..')
 const backendDir = join(repoRoot, 'backend')
 const e2eRoot = join(backendDir, '.e2e')
+const e2eDate = JSON.parse(
+  readFileSync(new URL('./e2e-date.json', import.meta.url), 'utf8'),
+)
 
 function resolvePython() {
   if (process.env.BAMBOO_PYTHON) return process.env.BAMBOO_PYTHON
@@ -22,6 +25,7 @@ const env = {
   BAMBOO_E2E_ROOT: e2eRoot,
   BAMBOO_E2E_DB: join(e2eRoot, 'db.sqlite3'),
   BAMBOO_E2E_MEDIA_ROOT: join(e2eRoot, 'media'),
+  BAMBOO_E2E_TODAY: e2eDate.today,
   PYTHONPATH: backendDir,
 }
 

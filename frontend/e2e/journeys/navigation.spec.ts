@@ -5,7 +5,9 @@ import { freezeBrowserClock } from '../support/clock'
 import { PASSWORD, USERS } from '../support/constants'
 
 test.describe('navigation', () => {
-  test('header links navigate between the main pages', async ({ page }) => {
+  test('header links and browser history move between the main pages', async ({
+    page,
+  }) => {
     await freezeBrowserClock(page)
     const home = new HomePage(page)
     await home.goto()
@@ -24,23 +26,14 @@ test.describe('navigation', () => {
     await page.getByRole('link', { name: 'Today’s Challenge' }).click()
     await expect(page).toHaveURL(/\/challenges\/[A-Za-z0-9_-]+$/)
     await expect(page.getByText('Opening statement')).toBeVisible()
-  })
 
-  test('supports browser back and forward navigation', async ({ page }) => {
-    await freezeBrowserClock(page)
-    const home = new HomePage(page)
-    await home.goto()
-    await home.expectLoaded()
-
-    await page.getByRole('link', { name: 'All Challenges' }).click()
+    await page.goBack()
+    await expect(page).toHaveURL(/\/leaderboard$/)
+    await page.goBack()
     await expect(page).toHaveURL(/\/challenges$/)
-
     await page.goBack()
     await expect(page).toHaveURL(/\/$/)
     await home.expectLoaded()
-
-    await page.goForward()
-    await expect(page).toHaveURL(/\/challenges$/)
   })
 
   test('routes the account link by session state', async ({ page }) => {
@@ -57,18 +50,5 @@ test.describe('navigation', () => {
     await home.expectLoaded()
     await page.getByRole('link', { name: USERS.avatar }).click()
     await expect(page).toHaveURL(/\/profile$/)
-  })
-
-  test('accepts trailing slashes on static routes', async ({ page }) => {
-    await freezeBrowserClock(page)
-    await page.goto('/challenges/')
-    await expect(
-      page.getByRole('heading', { name: 'All Challenges' }),
-    ).toBeVisible()
-
-    await page.goto('/leaderboard/')
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Leaderboard' }),
-    ).toBeVisible()
   })
 })

@@ -1,3 +1,5 @@
+import e2eDate from './e2e-date.json' with { type: 'json' }
+
 export const PASSWORD = 'E2ePassword!23'
 
 export const USERS = {
@@ -17,8 +19,32 @@ export const CHALLENGES = {
   placeholder: 'placeholder-challenge',
 } as const
 
-// Noon in the calendar's America/Toronto zone on the last fixed challenge date.
-export const FIXED_NOW = new Date('2026-12-03T17:00:00.000Z')
+export const E2E_TODAY = e2eDate.today
+// Midday UTC that remains on the same America/Toronto date in EST or EDT.
+export const FIXED_NOW = new Date(`${E2E_TODAY}T17:00:00.000Z`)
+
+const monthFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'UTC',
+  month: 'long',
+  year: 'numeric',
+})
+
+const todayFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Toronto',
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+})
+
+function monthLabel(offset: number): string {
+  const [year, month] = E2E_TODAY.split('-').map(Number)
+  return monthFormatter.format(new Date(Date.UTC(year, month - 1 + offset, 1)))
+}
+
+export const MONTH_LABEL = monthLabel(0)
+export const PREVIOUS_MONTH_LABEL = monthLabel(-1)
+export const TODAY_LABEL = todayFormatter.format(FIXED_NOW)
 
 let sequence = 0
 
