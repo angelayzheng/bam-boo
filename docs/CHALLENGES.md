@@ -1,75 +1,72 @@
-# Local challenge storage
+# Challenges
 
-Every challenge has a unique, stable `slug`. The slug names the challenge's source folder and manifest: both are `<slug>` and `<slug>.json`. Keep the slug unchanged after publication, even if you edit the display name or schedule date. Names, slugs, and schedule dates must also be unique under the current database model.
+A challenge is a **package**: a JSON manifest plus one MP3 and one transcript for each conversation turn.
 
-SQLite stores IDs, names, dates, grading metadata, and the conversation tree. Both audio and transcript contents remain local files.
+- **SQLite stores:** IDs, names, dates, grading metadata and the conversation tree.
+- **Local files store:** the audio and transcripts.
 
-Each challenge needs a unique `challenge_date`. Importing a package whose date is already used by another challenge fails, and importing several packages that share a date fails before anything is saved. Admin forms keep the date read-only, so change it by replacing the package.
+## Rules
 
-## Directory layout
+- **Slug:** Every challenge has a unique, permanent `slug`. It names both the folder (`<slug>/`) and the manifest (`<slug>.json`). Don't change it after publishing, even if you rename or reschedule the challenge. The APIs identify challenges by slug only and never return the numeric database ID, which can differ between machines.
+- **Name and date:** These must also be unique. Each `challenge_date` can hold only one challenge. An import fails if its date is already taken, and a batch of imports that share a date fails before anything is saved.
+- **Taken dates:** `charged-twice` is on 2026-12-02 and `forgot-password-x3` is on 2026-12-03. The title backlog uses the weekdays from 2026-10-21 to 2026-12-01.
 
-Author challenge packages under `backend/challenges/source_data/challenges/`, using the challenge slug as the folder name:
+## Package layout
 
 ```text
 backend/challenges/source_data/challenges/
+├── charged-twice/
 └── forgot-password-x3/
-    ├── <slug>.json
-    ├── audio/                   a1.mp3 … a6.mp3, c1.mp3 … c7.mp3
-    └── transcripts/             a1.txt … a6.txt, c1.txt … c7.txt
+    ├── forgot-password-x3.json
+    ├── audio/          a1.mp3 … a6.mp3, c1.mp3 … c7.mp3
+    └── transcripts/    a1.txt … a6.txt, c1.txt … c7.txt
 ```
 
-The importer publishes the same structure beneath `backend/media/challenges/<slug>/`. Django serves these local files through `/media/challenges/<slug>/…`. Source packages are versioned with the project; `backend/media/` and SQLite are generated local state and excluded from Git. Back up source packages, including their MP3s, before editing them.
+- **Where packages live:** Source packages are committed to Git. Importing publishes a copy to `backend/media/challenges/<slug>/`, which Django serves at `/media/challenges/<slug>/…`.
+- **Not in Git:** `backend/media/` and SQLite are generated locally and aren't committed.
+- **Backups:** Back up the source packages, including their MP3s, before editing them.
 
 ## Add a challenge
 
-1. Choose an unused name and slug. Create its folders, for example:
+1. **Create the folders** with an unused name and slug:
 
    ```bash
    slug=account-locked
-   challenge_dir="backend/challenges/source_data/challenges/$slug"
-   mkdir -p "$challenge_dir/audio" "$challenge_dir/transcripts"
+   mkdir -p "backend/challenges/source_data/challenges/$slug/"{audio,transcripts}
    ```
 
-2. Add one MP3 and one UTF-8 `.txt` transcript for every turn. Keep the same filename stem as the turn's unique `node_key`. Customer turns use `type: "question"`; agent turns use `type: "response"`.
+2. **Add one MP3 and one UTF-8 `.txt` file per turn.** Name each pair after the turn's `node_key` (for example `c1.mp3` and `c1.txt`). Customer turns are `"question"` and agent turns are `"response"`.
 
-   Every MP3 must be playable MP3 audio. The importer runs `ffprobe` on each recording and rejects the package if FFmpeg is missing, the file has no audio stream, the codec is not MP3, or the duration is invalid.
-
-   Install FFmpeg and normalize all challenge recordings from the repository root:
+   Then normalize the audio from the repository root. This step needs FFmpeg installed.
 
    ```bash
-   python3 scripts/normalize_audio.py
+   python3 scripts/normalize_audio.py   # --root <dir> to scan elsewhere
    ```
 
-   The script scans challenge source packages recursively, normalizes MP3 files in place to approximately `-23 LUFS` integrated loudness and no higher than `-1.5 dBTP`, and skips files already within the target. It verifies each normalized file before replacing the original. Pass `--root <directory>` to scan a different folder. The bundled demo recordings use this target.
+   The script normalizes MP3s in place to about −23 LUFS, with peaks no higher than −1.5 dBTP. It skips files that are already within the target, and checks each file before replacing the original.
 
-3. Create `<slug>.json` inside the challenge folder, for example `account-locked.json`. Here is a minimal customer–agent–customer conversation; add sibling agent nodes under a customer's `children` array to offer branching choices:
+3. **Write `<slug>.json`.** To offer branching choices, add more agent nodes to a customer's `children` array.
 
    ```json
    {
      "name": "Account Locked",
      "slug": "account-locked",
-     "challenge_date": "2026-10-16",
+     "challenge_date": "2026-12-07",
      "difficulty": 1,
      "category": "account",
      "tone": "frustrated",
      "required_action": "unlock account",
      "conversation_tree": {
-       "type": "question",
-       "node_key": "c1",
-       "text_file": "transcripts/c1.txt",
-       "audio_file": "audio/c1.mp3",
+       "type": "question", "node_key": "c1",
+       "text_file": "transcripts/c1.txt", "audio_file": "audio/c1.mp3",
        "children": [
          {
-           "type": "response",
-           "node_key": "a1",
-           "text_file": "transcripts/a1.txt",
-           "audio_file": "audio/a1.mp3",
+           "type": "response", "node_key": "a1",
+           "text_file": "transcripts/a1.txt", "audio_file": "audio/a1.mp3",
            "children": [
              {
-               "type": "question",
-               "node_key": "c2",
-               "text_file": "transcripts/c2.txt",
-               "audio_file": "audio/c2.mp3",
+               "type": "question", "node_key": "c2",
+               "text_file": "transcripts/c2.txt", "audio_file": "audio/c2.mp3",
                "children": []
              }
            ]
@@ -79,100 +76,98 @@ The importer publishes the same structure beneath `backend/media/challenges/<slu
    }
    ```
 
-4. Apply migrations and import the new challenge, or import every challenge folder:
+4. **Import it.** Pass a slug to import one package, or leave it off to import every folder. On Windows, run these in WSL (see [SETUP.md](SETUP.md)).
 
    ```bash
    backend/.venv/bin/python backend/manage.py migrate
    backend/.venv/bin/python backend/manage.py import_challenges account-locked
-   backend/.venv/bin/python backend/manage.py import_challenges
    ```
 
-   On Windows, run these commands in WSL with the Linux environment at `backend/.venv`, as described in [SETUP.md](SETUP.md).
+The importer checks every package before installing anything. It confirms that:
+- the slug matches the folder name
+- the metadata is valid
+- turn types alternate between customer and agent
+- turn keys are unique and every path is the expected one
+- all files are nonempty, and transcripts are UTF-8
+- every MP3 passes `ffprobe` as playable MP3 audio with a valid duration
 
-The importer checks that the slug matches its folder name and validates metadata, alternating turn types, unique turn keys, expected paths, nonempty files, UTF-8 transcripts, and playable MP3 audio before installing selected packages. Manifest metadata is normalized to Django field types before publishing, so compatible values such as `"difficulty": "1"` become integer `1` and the source and database metadata stay consistent. Transcript paths and audio paths in the manifest are relative to that challenge's folder; the database stores them with the `challenges/<slug>/` prefix.
+Metadata is converted to Django types, so `"difficulty": "1"` becomes `1`. Manifest paths are relative to the challenge folder, and the database stores them with a `challenges/<slug>/` prefix.
 
 ## Seed the title backlog
 
-`backend/challenges/source_data/challenge_titles.json` holds the titles and grading metadata for challenges whose packages are not authored yet. `seed_challenge_titles` creates a `Challenge` row for each new slug, using the `challenge_date` fixed in its JSON entry; rerunning the command skips existing slugs without updating them. The command does not accept `--start-date`. Dates must use `YYYY-MM-DD`; edit the JSON before seeding to change the schedule. If a new entry’s name or date belongs to another slug, the command stops without creating any rows. Pass `--dry-run` to preview the dates:
+`source_data/challenge_titles.json` lists the titles and grading metadata for challenges whose packages haven't been written yet. Seeding it creates one placeholder row per new slug, on that entry's fixed date:
 
 ```bash
-backend/.venv/bin/python backend/manage.py seed_challenge_titles --dry-run
+backend/.venv/bin/python backend/manage.py seed_challenge_titles --dry-run   # preview
 backend/.venv/bin/python backend/manage.py seed_challenge_titles
 ```
 
-Seeded rows have an empty `conversation_tree`, so they appear on the calendar as coming soon and cannot be played until their packages are imported. To publish one, author the package under `backend/challenges/source_data/challenges/<slug>/` and keep the seeded `name` and `challenge_date` in its manifest. Import it with `--replace`:
+- **Reruns:** Rerunning skips slugs that already exist and doesn't update them.
+- **Dates:** Dates must be `YYYY-MM-DD`, and there's no `--start-date` option. To change the schedule, edit the JSON first.
+- **Conflicts:** If a new entry's name or date already belongs to another slug, the command stops without creating anything.
+- **Where placeholders appear:** Placeholders have no conversation tree. They fill the calendar and All Challenges for demos and testing, show as coming soon, and can't be played.
+
+**To publish a placeholder,** write its package using the seeded `name` and `challenge_date`, then replace the placeholder row:
 
 ```bash
 backend/.venv/bin/python backend/manage.py import_challenges <slug> --replace
 ```
 
-Without `--replace`, the importer skips the existing slug. Replacing with a different `challenge_date` either collides with another reserved day or loses the placeholder's slot, so copy the date from the seeded row. `validate_challenges` reports rows that still have no conversation tree.
+Without `--replace`, the importer skips the slug. If you use a different date, it will either clash with another reserved day or lose the placeholder's slot. `validate_challenges` lists any rows that still have no tree.
 
-## Update an existing challenge
+## Update a challenge
 
-Edit its source package, then explicitly replace the published copy:
+Edit the source package, then replace the published copy:
 
 ```bash
 backend/.venv/bin/python backend/manage.py import_challenges forgot-password-x3 --replace
 ```
 
-Without `--replace`, existing challenges are skipped. Replacement preserves the numeric database ID and slug, stages a complete media folder, and restores the previous published folder if saving fails. For a different challenge, create a new slug and folder instead of reusing an existing one.
+- **What's kept:** Replacing keeps the database ID and slug. It stages a complete media folder first, and restores the previous files if saving fails.
+- **New challenges:** For a different challenge, make a new slug instead of reusing one.
+- **Demo shortcut:** `seed_kale_demo` imports `forgot-password-x3`. Its `--force` flag works the same as `--replace`.
+  - **Floating date:** The demo's date floats. The API always reports `forgot-password-x3` on the current calendar day (America/Toronto), so the calendar, home card and streak can be demonstrated on any day. Its `challenge_date` in the manifest only reserves a unique slot in the database. It counts as done only on the day it was completed, so it can be played again each day. See `challenges/domain/demoChallenge.py`.
+  - **IDs:** Django assigns the numeric ID on first import, so IDs can differ across databases. Replacement preserves the existing ID within a database. Use the slug to identify the same challenge across machines.
 
 ## Publish through Django admin
 
-Staff can import a challenge without shell, Git, or server access. Create a staff account, then grant only the challenge view, add, and change permissions. Do not use a superuser for routine publishing. An administrator can create the account and a `Challenge publishers` group from `/admin/`.
+Staff can import challenges without shell, Git or server access. Use a staff account in a `Challenge publishers` group, with only the challenge view, add and change permissions. Don't use a superuser for routine publishing.
 
-1. Prepare a complete package folder as described above:
+1. Zip one complete package folder, so the folder is the archive's only top-level entry.
+2. Go to `/admin/` → **Challenges** → **Import challenge package**, and choose the ZIP. Only tick **Replace an existing challenge with this slug** when updating a challenge.
+3. Nothing changes until the package passes validation. A successful import reports the name, slug, date and turn count. A failed import reports the exact problem and leaves everything untouched.
 
-   ```text
-   account-locked/
-     account-locked.json
-     audio/
-       c1.mp3
-       a1.mp3
-       ...
-     transcripts/
-       c1.txt
-       a1.txt
-       ...
-   ```
+**Validation:** Admin imports use the same rules as `import_challenges`. They also reject:
+- path traversal, absolute paths, backslashes and symlinks
+- encrypted, duplicate, unsupported or corrupt entries
+- archives over the size limits
 
-2. Create one ZIP containing that folder as its only top-level entry. Do not upload loose files or multiple challenge folders.
-3. Open `/admin/`, go to **Challenges**, and select **Import challenge package**.
-4. Choose the ZIP and select **Import challenge package**. Tick **Replace an existing challenge with this slug** only when updating a challenge that already exists.
-5. The package is validated before anything is changed. A successful import reports the challenge name, slug, date, and turn count. A failed import reports the exact problem and leaves the database, published media, and source package untouched.
+`__MACOSX`, `.DS_Store` and `._*` files are ignored. The limits are `CHALLENGE_IMPORT_MAX_ARCHIVE_BYTES`, `CHALLENGE_IMPORT_MAX_UNCOMPRESSED_BYTES` and `CHALLENGE_IMPORT_MAX_FILES` in `backend/config/settings.py`.
 
-The admin import accepts the same manifest, file layout, and validation rules as `import_challenges`. It additionally rejects path traversal, absolute paths, backslashes, symbolic links, encrypted ZIP entries, duplicate files, unsupported file types, corrupt or undecompressible archive data, and archives above the configured limits. macOS metadata such as `__MACOSX`, `.DS_Store`, and `._*` files are ignored. The limits are configured in `backend/config/settings.py` as `CHALLENGE_IMPORT_MAX_ARCHIVE_BYTES`, `CHALLENGE_IMPORT_MAX_UNCOMPRESSED_BYTES`, and `CHALLENGE_IMPORT_MAX_FILES`.
+**Where imports go:** Admin imports write to both `media/challenges/<slug>/` and `source_data/challenges/<slug>/`. The source copy is the canonical one used for validation and recovery, so keep `source_data/challenges/` writable and persistent in production.
 
-Admin imports publish to both `backend/media/challenges/<slug>/` and `backend/challenges/source_data/challenges/<slug>/`. The source package is the canonical copy used by validation and recovery; keep `source_data/challenges/` writable and persistent in production. Back up `backend/db.sqlite3`, `backend/media/challenges/`, and `backend/challenges/source_data/challenges/` together before importing.
+**Editing:** The admin add form is disabled, and imported fields are read-only. To change a challenge, upload an updated package with **Replace**. That keeps the database, media and source in sync.
 
-The default admin add form is disabled because a valid challenge requires a complete media package. Challenge fields are read-only after import; to change metadata or content, upload an updated package and select **Replace**. This keeps the database, published media, and source package synchronized.
+**Backups:** Back up `backend/db.sqlite3`, `backend/media/challenges/` and `backend/challenges/source_data/challenges/` together before importing.
 
-`seed_kale_demo` remains a shortcut for importing `forgot-password-x3`; its `--force` flag delegates to `--replace`. The bundled demo uses a fixed slug, and its date floats: the API always reports `forgot-password-x3` on the current calendar day (America/Toronto), so the calendar, home card and streak can be demonstrated on any day. Its `challenge_date` in the manifest only reserves a unique slot in the database. It counts as done only on the day it was completed, so it can be played again each day. See `challenges/domain/demoChallenge.py`. Django assigns its numeric ID on first import, so IDs can differ across databases; replacement preserves the existing ID within a database. Use the slug to identify the same challenge across machines.
+## Validate before deploying
 
-## Validate production challenge data
-
-Run the validation command before deployments and after imports, when no import is in progress:
+Run this after imports and before deploying, while no import is running:
 
 ```bash
 backend/.venv/bin/python backend/manage.py validate_challenges
 ```
 
-The command is read-only. It prints `OK` and exits `0` only when the database, published media, and source packages are production-ready. Otherwise it prints one `ERROR: ...` line per breaking issue and exits non-zero. It has no warnings, no informational summaries, and no optional modes.
+It's read-only. It prints `OK` and exits with `0` only when everything is ready for production. Otherwise it prints one `ERROR: ...` line per problem and exits with a non-zero code. It checks:
 
-It checks:
+- **Database:** Integrity and applied migrations.
+- **Rows:** Every challenge passes model validation and has a nonempty tree.
+- **Paths:** Every tree node has exactly the expected transcript and audio paths.
+- **Published files:** Each one exists under `MEDIA_ROOT`, is a regular nonempty readable file, and matches the URL the API returns.
+- **Transcripts:** Valid UTF-8 and not blank.
+- **Configuration:** `MEDIA_ROOT` and `source_data/challenges/` exist, and `MEDIA_URL` is set.
+- **Source packages:** Every challenge has one, its metadata and tree match the database, and every file is byte-identical to its published copy.
 
-- Database integrity and applied migrations.
-- Challenge rows pass model validation and have a nonempty conversation tree.
-- Every tree node has the exact expected transcript and audio path.
-- Every referenced published file exists, is a regular nonempty readable file under `MEDIA_ROOT`, and resolves to the URL generated by the API.
-- Transcripts are valid UTF-8 and nonblank.
-- `MEDIA_ROOT` and `source_data/challenges/` exist and `MEDIA_URL` is configured.
-- Every challenge has a source package whose metadata and tree match the database.
-- Every source file is byte-identical to its published media copy.
+Challenges imported before source copies were kept must be re-imported, or have their media folders copied into `source_data/challenges/`, before validation can pass.
 
-Existing challenges imported before source persistence must be re-imported, or have their published folders copied into `source_data/challenges/`, before validation can pass.
-
-It intentionally does not check duplicate dates, schedule coverage, orphan media, unreferenced files, tree size, admin log entries, or non-challenge models.
-
-The challenge list and detail APIs expose only `slug`, the stable package identifier; the internal numeric database key is not returned. The score and tone APIs also accept the slug. The frontend selects the working demo by slug; this storage layout and import command support adding further challenges independently of a future challenge-selection UI.
+It doesn't check duplicate dates, schedule coverage, orphaned or unreferenced files, tree size, admin logs or non-challenge models.

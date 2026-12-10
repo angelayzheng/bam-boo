@@ -2,164 +2,186 @@
 
 ## Before you start
 
-Install Git, Node.js 24 with npm, and Python 3.14 or newer.
+Install Git, Node.js 24 with npm, Python 3.14 or newer, and FFmpeg. Run all commands from the repository root unless noted otherwise.
 
-**On Windows, you must use WSL.** Install these tools inside WSL and use WSL Bash for setup, development, and commits. Use one Python environment at `backend/.venv`.
+**On Windows, WSL is recommended.** WSL lets you use the same Bash commands as Linux and matches the Linux environment used by CI. Native Windows development uses the PowerShell commands below. Install Git, Node.js, Python, and FFmpeg in the environment where you’ll run the app. Use a separate checkout for each environment so the Python virtual environment and npm dependencies stay platform-specific.
 
-Run the commands below from the repository root unless noted otherwise.
+### FFmpeg
 
-### Install FFmpeg (audio normalization and challenge imports)
+The FFmpeg package provides two tools for challenge audio.
 
-FFmpeg is required to run the challenge audio normalizer and to import challenges. Django uses `ffprobe` to validate every MP3 before publishing a package; imports fail if FFmpeg is unavailable or an audio file is not playable MP3 audio. FFmpeg is also required when starting a run or grading its first tone answer to measure the opening dialogue duration for the timing star. Viewing saved runs and completing later stages do not access audio files. It is a system package, so install it separately from the Python packages in `backend/requirements.txt`.
-
-On macOS with Homebrew:
-
-```bash
-brew install ffmpeg
-```
-
-On Debian or Ubuntu, including WSL:
+- **Playing challenges locally.** The backend uses `ffprobe` to verify that MP3s are playable when importing challenges and to measure the opening recording for the timing star.
+- **Authoring new challenges.** The audio normalization script uses `ffmpeg` to set recordings to a consistent loudness. See the [challenge authoring guide](CHALLENGES.md).
 
 ```bash
-sudo apt update
-sudo apt install ffmpeg
+brew install ffmpeg                         # macOS
+sudo apt update && sudo apt install ffmpeg  # Debian/Ubuntu/WSL
+ffmpeg -version && ffprobe -version         # confirm
 ```
 
-Confirm both tools are available:
+**Windows PowerShell (x64, with WinGet)**
 
-```bash
-ffmpeg -version
-ffprobe -version
+```powershell
+winget install --id Gyan.FFmpeg --exact
 ```
+
+Open a new PowerShell window and run `ffmpeg -version` and `ffprobe -version` to verify both tools are on your PATH. [WinGet package manifest](https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/Gyan/FFmpeg)
 
 ## First-time setup
 
-Clone the repository and enter its folder:
+**Bash (macOS, Linux, WSL)**
 
 ```bash
-git clone <repository-url>
+git clone "<repository-url>" bam-boo
 cd bam-boo
-```
 
-Install frontend dependencies:
+# Frontend dependencies (includes Tailwind)
+(cd frontend && npm ci)
 
-```bash
-cd frontend
-npm ci
-cd ..
-```
-
-Create the backend environment, install dependencies, and prepare the database:
-
-```bash
+# Backend environment and database
 python3 -m venv backend/.venv
 backend/.venv/bin/python -m pip install -r backend/requirements.txt
 backend/.venv/bin/python backend/manage.py migrate
+
+# Local admin account (prompts for a password)
 backend/.venv/bin/python backend/manage.py seed_local_superuser
+
+# Playable challenges (requires ffprobe)
 backend/.venv/bin/python backend/manage.py seed_kale_demo
-```
+backend/.venv/bin/python backend/manage.py import_challenges
 
-Load the ConceptNet Numberbatch word vectors (a large download, so this takes a few minutes):
-
-```bash
-backend/.venv/bin/python backend/manage.py load_vectors
-```
-
-When a download is needed, the command creates the repository-root `data/` directory and caches `numberbatch-en-19.08.txt.gz` there. Git ignores this download. Tone grading reads the imported vectors from `backend/db.sqlite3`, so you can delete the cache after import. If the database already contains vectors, the command skips both downloading and loading by default. Use `--clear` to replace existing vectors or `--file` to select a local compressed vector file:
-
-```bash
-backend/.venv/bin/python backend/manage.py load_vectors --clear
-backend/.venv/bin/python backend/manage.py load_vectors --file /path/to/numberbatch-en-19.08.txt.gz
-```
-
-Combine `--file` with `--clear` to load a different file when vectors are already present.
-
-`seed_local_superuser` creates a development account in each clone's local database:
-
-- **Username:** `admin`
-- **Password:** choose it when prompted, then enter it again to confirm (input is hidden). The password must pass Django's configured password validators; there is no default password.
-- **Email:** `admin@example.test`
-
-Run the command interactively in a terminal. Blank, mismatched, or invalid passwords stop creation; rerun the command to try again. Use username `admin` and your chosen password on the frontend login page or at <http://127.0.0.1:8000/admin/>. The account and its profile are created together. Rerunning the command preserves an existing active superuser's password, email, and progress without prompting. If `admin` is already used by a regular or inactive account, the command stops without changing it; rename that account before rerunning. This account is for local development only, and the command requires `DEBUG=True`. For a deployed environment, use Django's `createsuperuser` command to create an administrator.
-
-To change an existing local admin password, run:
-
-```bash
-backend/.venv/bin/python backend/manage.py changepassword admin
-```
-
-`seed_kale_demo` imports the bundled demo challenge so the frontend has a challenge to load. Run it again with `--force` after editing the demo package.
-
-`seed_challenge_titles` creates metadata-only challenge rows from `backend/challenges/source_data/challenge_titles.json`. Each new row uses the `challenge_date` fixed in its JSON entry; rerunning skips existing slugs without updating them. The command does not accept `--start-date`. These rows have no conversation tree and appear on the calendar as coming soon, without being playable. When a package is ready, keep the seeded `name` and `challenge_date` in its manifest and import it with `--replace`; a plain import skips the existing slug. Run `validate_challenges` after imports. Use `--dry-run` to preview:
-
-```bash
-backend/.venv/bin/python backend/manage.py seed_challenge_titles --dry-run
+# Catalog placeholders
 backend/.venv/bin/python backend/manage.py seed_challenge_titles
-backend/.venv/bin/python backend/manage.py import_challenges <slug> --replace
-```
 
-Tailwind is included in the frontend dependencies. The virtual environment, SQLite database, and build output stay local and are not committed.
+# Word vectors for tone scoring (large download, takes a few minutes)
+backend/.venv/bin/python backend/manage.py load_vectors
 
-### Enable pre-commit checks
-
-Run this once per clone:
-
-```bash
+# Pre-commit checks (once per clone)
 git config --local core.hooksPath .githooks
 ```
 
-The hook runs the frontend and backend CI checks before each commit. A failed check blocks the commit. Checks include unstaged changes; the hook does not stage files or fix formatting.
+**Windows PowerShell**
 
-## Updating an existing clone
+```powershell
+git clone "<repository-url>" bam-boo
+Set-Location bam-boo
 
-After pulling model changes, apply migrations before restarting Django. The timing-star migration adds a saved outcome to each run and backfills existing results without reading audio or changing saved scores:
+# Frontend dependencies (includes Tailwind)
+Push-Location frontend
+npm.cmd ci
+Pop-Location
 
-```bash
-backend/.venv/bin/python backend/manage.py migrate
+# Backend environment and database
+py -3.14 -m venv backend/.venv
+./backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
+./backend/.venv/Scripts/python.exe backend/manage.py migrate
+
+# Local admin account (prompts for a password)
+./backend/.venv/Scripts/python.exe backend/manage.py seed_local_superuser
+
+# Playable challenges (requires ffprobe)
+./backend/.venv/Scripts/python.exe backend/manage.py seed_kale_demo
+./backend/.venv/Scripts/python.exe backend/manage.py import_challenges
+
+# Catalog placeholders
+./backend/.venv/Scripts/python.exe backend/manage.py seed_challenge_titles
+
+# Word vectors for tone scoring (large download, takes a few minutes)
+./backend/.venv/Scripts/python.exe backend/manage.py load_vectors
+
+# Pre-commit checks (with Git for Windows)
+$env:BACKEND_PYTHON = (Resolve-Path ./backend/.venv/Scripts/python.exe).Path
+git config --local core.hooksPath .githooks
 ```
 
-The challenge-attempt table stores every completion, including its original completion time and server receipt time, while user profiles store best whole-star scores from 0 to 3 and total star points. View full history under **Users → Challenge attempts** in Django admin; the frontend profile shows best scores only.
+For future PowerShell sessions, set `BACKEND_PYTHON` again before committing so the Bash hook uses your Windows virtual environment.
 
-The optional signup group is selected from Django's existing groups. Create groups under **Authentication and Authorization → Groups** in Django admin; signup will list them automatically. Users without a group remain supported. You can inspect or edit the profile group in Django admin. The selection is not displayed elsewhere in the frontend.
+The virtual environment, SQLite database and build output stay local and aren't committed.
+
+### What the setup commands do
+
+- **`seed_local_superuser`** creates `admin` / `admin@example.test` in your local database. Use it on the frontend login page or at http://127.0.0.1:8000/admin/.
+  - **Password:** Enter one when prompted, twice (input is hidden). It has to pass Django's validators, and there's no default. A blank, mismatched or invalid password stops the command; just run it again.
+  - **Reruns:** Running it again leaves an existing active superuser's password, email and progress unchanged. If `admin` already belongs to a regular or inactive account, the command stops; rename that account first.
+  - **Scope:** It requires `DEBUG=True` and is for local development only. For deployed environments, use `createsuperuser`.
+  - **Change the password:** Run `backend/.venv/bin/python backend/manage.py changepassword admin`.
+- **`seed_kale_demo`** imports the bundled `forgot-password-x3` demo. If you edit the demo package, rerun it with `--force`.
+- **`import_challenges`** imports every authored package under `backend/challenges/source_data/challenges/`, including `charged-twice`. See [CHALLENGES.md](CHALLENGES.md).
+- **`seed_challenge_titles`** creates metadata-only placeholder rows from `challenge_titles.json`, each on the `challenge_date` fixed in its entry (there's no `--start-date` option). They fill the calendar and All Challenges as "coming soon" but can't be played.
+  - **Preview:** Use `--dry-run` to see what it would create.
+  - **Reruns:** Running it again skips existing slugs without updating them.
+  - **Publishing one:** When its package is ready, import it with `import_challenges <slug> --replace` and keep the seeded name and date. A plain import skips the existing slug. Then run `validate_challenges`.
+- **`load_vectors`** downloads `numberbatch-en-19.08.txt.gz` into the repository-root `data/` folder if it's missing. Git ignores this file, and tone grading reads the vectors from `backend/db.sqlite3`, so you can delete the download after loading. If any vectors are already loaded, it skips the download and the load.
+  - **Replace existing vectors:** Pass `--clear`.
+  - **Use a local file:** Pass `--file /path/to/numberbatch-en-19.08.txt.gz`. Combine it with `--clear` if vectors are already loaded.
+- **The pre-commit hook** runs the same frontend and backend checks as CI before each commit, including on unstaged changes. A failed check blocks the commit. It doesn't stage files or fix formatting.
 
 ## Run the app
 
-Start Django in one terminal:
+**Bash**
 
 ```bash
-backend/.venv/bin/python backend/manage.py runserver
+backend/.venv/bin/python backend/manage.py runserver   # terminal 1: Django on http://127.0.0.1:8000
+cd frontend && npm run dev                             # terminal 2: Vite on http://localhost:5173
 ```
 
-Start Vite in another:
+**Windows PowerShell** (run each block from the repository root in its own terminal)
 
-```bash
-cd frontend
-npm run dev
+```powershell
+./backend/.venv/Scripts/python.exe backend/manage.py runserver
 ```
 
-Open the app at <http://localhost:5173>. Django runs at <http://127.0.0.1:8000>; check <http://127.0.0.1:8000/api/health/> if the backend seems unavailable.
+```powershell
+Set-Location frontend
+npm.cmd run dev
+```
+
+Open http://localhost:5173. If the backend seems down, check http://127.0.0.1:8000/api/health/.
 
 ## Check your changes
 
-Run the same checks as CI:
-
 ```bash
-bash .githooks/pre-commit
+bash .githooks/pre-commit   # both test suites, Django and migration checks, Black, Prettier, lint, production build
 ```
 
-This runs both test suites, Django configuration and migration checks, Black and Prettier formatting checks, frontend lint, and the production build.
+From PowerShell, run the same checks directly. Run the backend tests from inside `backend/`, as the pre-commit hook does, so Django's test runner discovers every app's tests.
 
-To fix formatting:
+```powershell
+Push-Location frontend
+npm.cmd test
+npm.cmd run lint
+npm.cmd run lint:js
+npm.cmd run build
+Pop-Location
+
+./backend/.venv/Scripts/python.exe backend/manage.py check
+./backend/.venv/Scripts/python.exe -m black --check backend
+./backend/.venv/Scripts/python.exe backend/manage.py makemigrations --check --dry-run
+
+Push-Location backend
+./.venv/Scripts/python.exe manage.py test --noinput
+Pop-Location
+```
+
+To fix formatting in Bash:
 
 ```bash
 backend/.venv/bin/python -m black backend
-cd frontend
-npm run format
+(cd frontend && npm run format)
+```
+
+To fix formatting in PowerShell:
+
+```powershell
+./backend/.venv/Scripts/python.exe -m black backend
+Push-Location frontend
+npm.cmd run format
+Pop-Location
 ```
 
 ## Browser end-to-end checks
 
-The Playwright browser suite is optional and is not part of CI. Install its Chromium build once per machine:
+The Playwright browser suite is optional and is not part of CI. Run it from macOS, Linux or WSL: the runner starts Django with `backend/.venv/bin/python`, so it doesn't work from native Windows PowerShell yet. Install its Chromium build once per machine:
 
 ```bash
 cd frontend
@@ -184,55 +206,70 @@ npm run test:e2e:report    # open the last HTML report
 
 The suite intentionally excludes the Django admin package import and the CLI-only `validate_challenges` command; `frontend/e2e/use-case-map.json` records those exclusions.
 
-## Editor and database tools
+## Updating an existing clone
 
-For VS Code on Windows, open the project from WSL with `code .`. Select `backend/.venv/bin/python` as the Python interpreter and install the workspace's recommended extensions. Format-on-save is already configured.
+After pulling model changes, run `backend/.venv/bin/python backend/manage.py migrate` in Bash or `./backend/.venv/Scripts/python.exe backend/manage.py migrate` in PowerShell before restarting Django. For example, the timing-star migration backfills a saved outcome for existing runs. It doesn't read any audio or change any scores.
 
-The local database is `backend/db.sqlite3`.
+## Admin and database
 
-To browse it through Django admin, sign in at <http://127.0.0.1:8000/admin/> with the default development account created during setup. To create a separate personal superuser, run:
+For the management commands below, use `./backend/.venv/Scripts/python.exe` in PowerShell wherever a Bash example uses `backend/.venv/bin/python`.
 
-```bash
-backend/.venv/bin/python backend/manage.py createsuperuser
-```
+- **Database file:** `backend/db.sqlite3`.
+- **Django admin:** At http://127.0.0.1:8000/admin/, with Django running. To add your own superuser, run `backend/.venv/bin/python backend/manage.py createsuperuser`.
+- **SQL shell:** `backend/.venv/bin/python backend/manage.py dbshell`.
+- **Attempts:** Every completion is stored, with its completion time and the time the server received it. See them under **Users → Challenge attempts**. Profiles store the best score per challenge (0–3 stars) and total star points. The frontend shows only best scores.
+- **Signup groups:** Create these under **Authentication and Authorization → Groups**, and signup lists them automatically. Choosing a group is optional, and the group isn't shown anywhere else in the frontend.
 
-Keep Django running while using the admin site.
+### Reset the local database
 
-For SQL access, run:
-
-```bash
-backend/.venv/bin/python backend/manage.py dbshell
-```
-
-### Reset the local database to a clean slate
-
-Stop Django with `Ctrl+C` and close database tools or other processes using SQLite. The following commands permanently delete all local database data, including users, passwords, groups, progress, challenge records, and loaded word vectors. Copy `backend/db.sqlite3` somewhere safe first if you want a backup.
-
-From the repository root, delete the database and any SQLite journal files:
+This permanently deletes all local users, progress, groups, challenge records and word vectors. Stop Django, close anything else using SQLite, and copy `backend/db.sqlite3` somewhere first if you want a backup. Keep the migration files.
 
 ```bash
 rm -f backend/db.sqlite3 backend/db.sqlite3-journal backend/db.sqlite3-wal backend/db.sqlite3-shm
-```
 
-Keep the migration files in the repository; deleting them is not part of a database reset.
-
-To rebuild, first run `migrate`. It creates `backend/db.sqlite3` and applies all existing migrations, including the initial migrations that create the tables. Then recreate the admin account, import the demo challenge, and reload the word vectors:
-
-```bash
 backend/.venv/bin/python backend/manage.py migrate
 backend/.venv/bin/python backend/manage.py seed_local_superuser
+# Playable challenges (requires ffprobe)
 backend/.venv/bin/python backend/manage.py seed_kale_demo
+backend/.venv/bin/python backend/manage.py import_challenges
+backend/.venv/bin/python backend/manage.py seed_challenge_titles
 backend/.venv/bin/python backend/manage.py load_vectors
 ```
 
-Choose a new admin password when prompted. Demo imports require FFmpeg as described above. Reloading vectors reuses the cached download if present and downloads a fresh copy if needed. Database deletion leaves challenge media and source packages on disk; reimport any additional challenges you need and recreate any groups or other accounts. Restart Django using the command in [Run the app](#run-the-app), then sign in again with the recreated account.
+**Windows PowerShell**
+
+```powershell
+$databaseFiles = @(
+    'backend/db.sqlite3', 'backend/db.sqlite3-journal',
+    'backend/db.sqlite3-wal', 'backend/db.sqlite3-shm'
+)
+foreach ($file in $databaseFiles) {
+    if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -ErrorAction Stop }
+}
+
+./backend/.venv/Scripts/python.exe backend/manage.py migrate
+./backend/.venv/Scripts/python.exe backend/manage.py seed_local_superuser
+# Playable challenges (requires ffprobe)
+./backend/.venv/Scripts/python.exe backend/manage.py seed_kale_demo
+./backend/.venv/Scripts/python.exe backend/manage.py import_challenges
+./backend/.venv/Scripts/python.exe backend/manage.py seed_challenge_titles
+./backend/.venv/Scripts/python.exe backend/manage.py load_vectors
+```
+
+- **Admin password:** Choose a new one when `seed_local_superuser` prompts you.
+- **What survives:** Challenge media and source packages stay on disk. Reimport any extra playable challenges you need.
+- **Vectors:** Reloading reuses the downloaded vector file if it's still there, and downloads a fresh copy if not.
+- **Afterwards:** Recreate any groups or extra accounts, restart Django (see [Run the app](#run-the-app)), and sign in again.
+
+## Editor
+
+Open VS Code from your development terminal with `code .`. Select `backend/.venv/bin/python` in WSL, Linux, or macOS, or `backend/.venv/Scripts/python.exe` on native Windows. Install the recommended extensions. Format-on-save is already configured.
+
+Activation is optional because the commands call the virtual environment’s Python directly.
 
 ## Troubleshooting
 
-- **Changes are not appearing in the browser:** restart Vite (`cd frontend && npm run dev`) and refresh the page. File watching uses polling so changes in mounted Windows workspaces are detected. Restart Django after backend changes if its running process still serves old code.
-
-- **Python cannot create the environment:** install the venv package for your Python version. If uv is installed, use `uv venv --python python3 --seed backend/.venv`, then install `backend/requirements.txt` as above.
-- **Switching from Windows Python:** recreate `backend/.venv` inside WSL. A Windows environment cannot be reused there.
-- **Missing frontend tools:** run `cd frontend && npm ci --include=dev --bin-links=true` from WSL. This also replaces packages previously installed by Windows npm.
-
-You can activate Python with `source backend/.venv/bin/activate`, but activation is optional when using the explicit interpreter paths above. The hook uses that interpreter by default; set `BACKEND_PYTHON` to an absolute path only if you need an override.
+- **Changes don't appear in the browser:** Restart Vite and refresh. If backend changes don't show up, restart Django. Vite polls for file changes, so edits in mounted Windows folders are picked up.
+- **Python can't create the environment:** Install the venv package for your Python version. Or, with uv, run `uv venv --python python3 --seed backend/.venv` and then install the requirements.
+- **Switching between native Windows and WSL:** Create the virtual environment and install npm dependencies in the checkout for your target platform.
+- **Missing frontend tools:** In `frontend/`, run `npm ci --include=dev --bin-links=true` in Bash or `npm.cmd ci --include=dev --bin-links=true` in PowerShell.
