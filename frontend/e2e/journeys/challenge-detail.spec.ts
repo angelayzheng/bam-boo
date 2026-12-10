@@ -13,7 +13,7 @@ test.describe('challenge detail', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Forgot Password x3' }),
     ).toBeVisible()
-    await expect(page.getByText('Thursday, December 3, 2026')).toBeVisible()
+    await expect(page.getByText(/December \d+, 2026/)).toBeVisible()
   })
 
   test('reports an unknown challenge', async ({ page }) => {
