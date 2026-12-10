@@ -11,7 +11,7 @@ The frontend and backend are intentionally separated so that each can be develop
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes, pull requests, and manual dispatches. Independent Ubuntu jobs use Node 24 for the frontend and Python 3.14 for the backend, with npm and pip download caches keyed by their dependency files. The frontend job installs with `npm ci`, runs the existing Node tests, checks formatting and JavaScript/TypeScript lint, and builds the production bundle. The backend job installs pinned requirements, checks Django configuration and Black formatting, checks for missing migrations, and runs Django tests with an isolated test database created and migrated by the test runner. No database service or secrets are required.
+`.github/workflows/ci.yml` runs on pushes, pull requests, and manual dispatches. Independent Ubuntu jobs use Node 24 for the frontend and Python 3.14 for the backend, with npm and pip download caches keyed by their dependency files. The frontend job installs with `npm ci`, runs the existing Node tests, checks formatting and JavaScript/TypeScript lint, and builds the production bundle. The backend job installs pinned requirements, checks Django configuration and Black formatting, checks for missing migrations, and runs Django tests with an isolated test database created and migrated by the test runner. No database service or secrets are required. The Playwright browser suite is a local, opt-in check and is not run or required by CI.
 
 ## Production deployment
 
@@ -136,8 +136,10 @@ frontend/
 		routes.ts       Route parsing helpers for home, challenge, results, auth, and profile
 	    index.css       Tailwind import, design tokens (@theme), and global styles
 			assets/         Frontend images, SVG assets, and the local avatar fallback
+	e2e/              Playwright browser journeys, page adapters, fixtures, and the use-case coverage guard
 	tests/            API-loading, use case, entity, view-model, gateway, and offline-layout tests using native TypeScript support
 	package.json      npm scripts and dependencies
+	playwright.config.ts Playwright browser-server lifecycle and test settings
 	prettier.config.ts Prettier and Tailwind class-sorting configuration
 	.prettierignore   Prettier exclusions
 	tsconfig*.json    TypeScript configuration for app and build tooling
@@ -158,6 +160,9 @@ Use npm scripts from the `frontend` directory:
 
 - `npm run dev`: start the Vite development server on port `5173`.
 - `npm test`: run the use-case, entity, view-model, gateway, API, and offline-layout tests with Node 24's built-in test runner and TypeScript support.
+- `npm run test:e2e`: reset the isolated E2E database and run every Playwright browser journey against the Django and Vite development servers.
+- `npm run e2e:prepare`: migrate, import the bundled challenges, load the small E2E tone-vector fixture, and seed accounts without running the browser suite.
+- `npm run typecheck:e2e`: type-check the Playwright configuration, page adapters, and specs.
 - `npm run build`: type-check the frontend and create a production build in `frontend/dist`.
 - `npm run lint`: check frontend formatting with Prettier.
 - `npm run lint:js`: lint JavaScript and TypeScript with Oxlint.
@@ -464,5 +469,7 @@ Update this document in the same change whenever a structural decision changes. 
 Architecture changes should be called out in pull requests and reflected in the relevant setup or contribution documentation.
 
 Frontend tests import the attempt and results gateways, storage services, interactors, entities, and view models directly with Node 24, using fakes for gateways and mocked browser globals and `fetch` responses. Use-case tests cover server-snapshot transitions, resume behavior, pending guards, result restoration, claim eligibility, calendar browsing, and error recovery. They need no running Django or Vite server, filesystem watcher, or native bundler; the frontend build validates Vite integration separately. Backend tests run with `python manage.py test` from `backend/` and need `ffprobe` (FFmpeg), because package validation probes MP3 audio. BrowseChallenges is tested with fake boundaries and a fixed clock, and the calendar endpoint is covered through Django's test client. Windows users run development commands and commits from WSL using the same Linux environment.
+
+`frontend/e2e/` holds a browser-only Playwright suite that treats the running frontend and backend as a black box. Journey specs describe user intent, page objects adapt to the rendered accessibility tree, and `prepare.mjs` plus `seed.py` provide deterministic infrastructure through Django and the filesystem. The suite uses `backend/config/e2e.py` to point Django at `backend/.e2e/db.sqlite3` and `backend/.e2e/media`, leaving the tracked challenge source, local database, and media untouched. A small checked-in Numberbatch fixture supplies the tone vectors needed for grading, and Playwright freezes the browser clock to the bundled challenge date so calendar and streak assertions do not depend on the run date. `use-case-map.json` and `system/use-case-coverage.spec.ts` fail when a new backend or frontend use case is not mapped to a journey or documented exclusion. The suite is not enforced by CI.
 
 The pre-commit hook checks platform-specific local npm launchers for Prettier, Oxlint, TypeScript, and Vite before running frontend checks. Missing launchers require reinstalling development dependencies in the committing terminal; the hook does not download dependencies automatically.

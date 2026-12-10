@@ -1,0 +1,53 @@
+{
+  "backend": {
+    "challenges/browseChallenges": ["journeys/home-and-calendar.spec.ts"],
+    "challenges/getChallenge": ["journeys/challenge-detail.spec.ts"],
+    "challenges/searchChallenges": ["journeys/search-challenges.spec.ts"],
+    "play/manageChallengeRun": [
+      "journeys/play-start-resume.spec.ts",
+      "journeys/play-tone.spec.ts",
+      "journeys/play-conversation.spec.ts",
+      "journeys/play-action-and-results.spec.ts"
+    ],
+    "play/recordChallengeAttempt": ["journeys/claim-result.spec.ts"],
+    "users/getCurrentUser": ["journeys/auth-login-logout.spec.ts"],
+    "users/getLeaderboard": ["journeys/leaderboard.spec.ts"],
+    "users/listAvatars": ["journeys/profile-and-avatars.spec.ts"],
+    "users/listGroups": ["journeys/auth-signup.spec.ts"],
+    "users/logIn": ["journeys/auth-login-logout.spec.ts"],
+    "users/logOut": ["journeys/auth-login-logout.spec.ts"],
+    "users/signUp": ["journeys/auth-signup.spec.ts"],
+    "users/updateProfile": ["journeys/profile-and-avatars.spec.ts"],
+    "users/viewProfile": ["journeys/profile-and-avatars.spec.ts"]
+  },
+  "frontend": {
+    "auth/authenticateUser": [
+      "journeys/auth-signup.spec.ts",
+      "journeys/auth-login-logout.spec.ts"
+    ],
+    "auth/loadSignupGroups": ["journeys/auth-signup.spec.ts"],
+    "auth/logoutUser": ["journeys/auth-login-logout.spec.ts"],
+    "auth/restoreSession": ["journeys/auth-login-logout.spec.ts"],
+    "avatar/loadAvatarCatalog": ["journeys/profile-and-avatars.spec.ts"],
+    "challengeCatalog/searchChallenges": ["journeys/search-challenges.spec.ts"],
+    "challenge/advanceConversation": ["journeys/play-conversation.spec.ts"],
+    "challenge/completeChallenge": ["journeys/play-action-and-results.spec.ts"],
+    "challenge/startChallenge": ["journeys/play-start-resume.spec.ts"],
+    "challenge/submitTone": ["journeys/play-tone.spec.ts"],
+    "home/browseChallenges": ["journeys/home-and-calendar.spec.ts"],
+    "home/loadLeaderboard": ["journeys/leaderboard.spec.ts"],
+    "home/loadStreak": ["journeys/streak.spec.ts"],
+    "home/loadTodayChallenge": ["journeys/home-and-calendar.spec.ts"],
+    "profile/loadUserProfile": ["journeys/profile-and-avatars.spec.ts"],
+    "profile/updateAvatar": ["journeys/profile-and-avatars.spec.ts"],
+    "results/claimChallengeResult": ["journeys/claim-result.spec.ts"],
+    "results/restoreChallengeResult": ["journeys/results-restore.spec.ts"]
+  },
+  "excluded": {
+    "backend": {
+      "challenges/importChallengePackage": "Browser-only scope excludes the Django admin import flow.",
+      "challenges/validateChallenges": "CLI-only use case with no browser surface."
+    },
+    "frontend": {}
+  }
+}

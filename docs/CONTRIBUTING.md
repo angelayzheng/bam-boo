@@ -81,6 +81,18 @@ cd frontend && npm test && npm run build && npm run lint && npm run lint:js
 
 Also verify that new dependencies are recorded in the appropriate dependency file and that generated or local-only files are not included in the commit.
 
+### Browser end-to-end checks
+
+The Playwright suite in `frontend/e2e/` is optional and is **not** run by CI or the pre-commit hook. Run it when a change touches a user journey, API contract, or routing behavior. It starts Django with `config.e2e` and the Vite development server automatically, and uses isolated state under `backend/.e2e/`:
+
+```bash
+cd frontend
+npx playwright install chromium   # once per machine
+npm run test:e2e
+```
+
+Use `npm run e2e:prepare` to reset and seed the isolated database without running the browser, `npm run typecheck:e2e` after editing specs or page adapters, and `npm run test:e2e:report` to open the last HTML report. The suite requires FFmpeg for challenge imports. It covers every user-facing use case except the Django admin package import and the CLI-only challenge validation command, both documented in `frontend/e2e/use-case-map.json`.
+
 ## Continuous integration
 
 GitHub Actions runs the `Frontend` and `Backend` jobs in `.github/workflows/ci.yml` on every push and pull request. You can also start the CI workflow manually from the Actions tab after it is on the default branch. Both jobs must pass before merging; CI uses Node 24 and Python 3.14 and runs the tests and checks above.
