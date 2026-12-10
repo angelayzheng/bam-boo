@@ -27,6 +27,7 @@ export class LoadStreakInteractor implements LoadStreakInputBoundary {
         status: 'ready',
         username: input.username,
         streak: computeStreak(progress.challengeDays, input.today),
+        challengeDayCounts: progress.challengeDayCounts,
       })
     } catch (error) {
       if (input.signal.aborted) return

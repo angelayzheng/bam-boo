@@ -33,6 +33,14 @@ backend/.venv/bin/python -m black --check backend
 cd frontend && npm run build && npm run lint && npm run lint:js
 ```
 
+For changes to user journeys, routing, or API contracts, run the optional Playwright suite (not part of CI):
+
+```bash
+cd frontend && npm run typecheck:e2e && npm run test:e2e
+```
+
+It uses an isolated database and media folder under `backend/.e2e/` and requires FFmpeg and the Chromium browser.
+
 For backend changes, also run migrations when models change:
 
 ```bash

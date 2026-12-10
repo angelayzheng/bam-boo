@@ -126,6 +126,8 @@ backend/.venv/bin/python backend/manage.py import_challenges forgot-password-x3 
 - **What's kept:** Replacing keeps the database ID and slug. It stages a complete media folder first, and restores the previous files if saving fails.
 - **New challenges:** For a different challenge, make a new slug instead of reusing one.
 - **Demo shortcut:** `seed_kale_demo` imports `forgot-password-x3`. Its `--force` flag works the same as `--replace`.
+  - **Floating date:** The demo's date floats. The API always reports `forgot-password-x3` on the current calendar day (America/Toronto), so the calendar, home card and streak can be demonstrated on any day. Its `challenge_date` in the manifest only reserves a unique slot in the database. It counts as done only on the day it was completed, so it can be played again each day. See `challenges/domain/demoChallenge.py`.
+  - **IDs:** Django assigns the numeric ID on first import, so IDs can differ across databases. Replacement preserves the existing ID within a database. Use the slug to identify the same challenge across machines.
 
 ## Publish through Django admin
 

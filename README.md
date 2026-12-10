@@ -98,7 +98,8 @@ backend/
   play/             Challenge runs, attempt recording, and timing
   tone/             Word embedding storage and import command
   users/            Auth, profiles, avatars, scores, and leaderboard API
-  config/           Django settings and URL configuration
+  config/           Django settings, composition root, clock, and URL configuration
+  testsupport/      Shared backend test helpers
   media/            Local imported audio and transcripts (not committed)
   db.sqlite3        Local SQLite database (not committed)
   manage.py         Django command-line entry point
@@ -111,6 +112,7 @@ docs/
   DEPLOYMENT.md     Fly.io and Cloudflare deployment
   SETUP.md          Local development setup
 frontend/
+  e2e/              Playwright browser journeys, page adapters, and fixtures
   public/           Static assets served as-is
   src/
     entities/              Core domain types
@@ -120,9 +122,12 @@ frontend/
     home/ profile/ results/   Feature slices: use cases, boundaries/ (gateway interfaces), gateways
     components/            Shared UI components and audio player
     pages/                 Screen-level React components
+    app.tsx                Application shell and routing
     routes.ts              App routing
   tests/            Entity, use case, gateway, and view model tests
   package.json      npm scripts and dependencies
+  playwright.config.ts  Playwright browser-test configuration
+  vite.config.ts    Vite and Tailwind configuration
 scripts/
   normalize_audio.py  Normalizes bundled demo recordings
 Dockerfile          Production image (frontend build, Django, nginx)

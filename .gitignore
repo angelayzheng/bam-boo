@@ -6,10 +6,21 @@ backend/.venv/
 backend/venv/
 backend/media/
 backend/staticfiles/
+backend/.e2e/
+
+# Test coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+frontend/coverage/
 
 # Node
 frontend/node_modules/
 frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+frontend/.playwright/
 
 # IDE
 .idea/
@@ -23,3 +34,7 @@ frontend/dist/
 /data/*.txt.gz
 /data/*.txt.gz.part
 .DS_Store
+
+# Test/coverage output
+backend/.coverage
+.coverage

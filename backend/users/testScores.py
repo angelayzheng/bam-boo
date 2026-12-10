@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from play.models import ChallengeRun
 from challenges.models import Challenge
-from challenges.testSupport import make_challenge
+from testsupport.challenges import make_challenge
 from tone.adapters.toneVectorRepository import encode_vector
 from tone.models import ToneVector
 
@@ -150,9 +150,9 @@ class ChallengeRunApiTests(TestCase):
                     created_at=submitted_at - timedelta(seconds=elapsed)
                 )
                 with patch(
-                    "play.useCases.manageChallengeRun.Interactor.datetime"
-                ) as clock:
-                    clock.now.return_value = submitted_at
+                    "config.clock.AnchoredClock.now",
+                    return_value=submitted_at,
+                ):
                     tone = self.post_json(f"{run_url}/tone/", {"answer": "calm"})
                 self.assertEqual(tone.status_code, 200, tone.content)
                 self.assertIs(tone.json()["tone_speed_correct"], earned)
@@ -277,6 +277,32 @@ class ChallengeRunApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(ChallengeAttempt.objects.count(), 0)
         self.assertEqual(UserProfile.objects.get(user=self.user).scores, {})
+
+    def test_score_claim_rejects_invalid_auth_and_transport(self):
+        score_url = f"/api/users/me/scores/{self.challenge.slug}/"
+        self.client.logout()
+        self.refresh_csrf()
+        anonymous = self.post_json(score_url, {"attempt_id": str(uuid4())})
+        self.assertEqual(anonymous.status_code, 401)
+
+        self.client.force_login(self.user)
+        self.refresh_csrf()
+        for body, content_type in (
+            (json.dumps({"attempt_id": str(uuid4())}), "text/plain"),
+            ("{", "application/json"),
+        ):
+            with self.subTest(content_type=content_type):
+                response = self.client.post(
+                    score_url,
+                    data=body,
+                    content_type=content_type,
+                    HTTP_X_CSRFTOKEN=self.token,
+                )
+                self.assertEqual(response.status_code, 400)
+        for attempt_id in ("not-a-uuid", None, 12):
+            with self.subTest(attempt_id=attempt_id):
+                response = self.post_json(score_url, {"attempt_id": attempt_id})
+                self.assertEqual(response.status_code, 400)
 
     def test_tone_submission_is_a_post_belonging_to_a_run(self):
         run = self.start()

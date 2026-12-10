@@ -2,7 +2,7 @@ from users.useCases.ports import AuthenticationGateway
 
 from .InputData import LogInInputData
 from .OutputBoundary import LogInOutputBoundary
-from .OutputData import LogInOutputData
+from .OutputData import LogInOutcome, LogInOutputData
 
 
 class LogInInteractor:
@@ -17,9 +17,11 @@ class LogInInteractor:
             username=data.username, password=data.password
         )
         if account is None:
-            self._presenter.present(LogInOutputData(401))
+            self._presenter.present(LogInOutputData(LogInOutcome.INVALID_CREDENTIALS))
             return
         if not self._authentication.start_session(account):
-            self._presenter.present(LogInOutputData(401))
+            self._presenter.present(LogInOutputData(LogInOutcome.SESSION_FAILED))
             return
-        self._presenter.present(LogInOutputData(200, account=account))
+        self._presenter.present(
+            LogInOutputData(LogInOutcome.AUTHENTICATED, account=account)
+        )

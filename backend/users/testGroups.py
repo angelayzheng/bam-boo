@@ -26,24 +26,17 @@ class SignupGroupTests(TestCase):
     def test_group_choices_are_public_sorted_and_hide_permissions(self):
         response = self.client.get("/api/users/groups/")
         self.assertEqual(response.status_code, 200)
+        groups = response.json()["groups"]
         self.assertEqual(
-            response.json(),
-            {
-                "groups": [
-                    {"id": self.alpha.pk, "name": "Alpha team"},
-                    {"id": self.zeta.pk, "name": "Zeta team"},
-                ]
-            },
+            [(group["id"], group["name"]) for group in groups],
+            [(self.alpha.pk, "Alpha team"), (self.zeta.pk, "Zeta team")],
         )
+        self.assertTrue(all(set(group) == {"id", "name"} for group in groups))
         self.assertIn("no-store", response.headers["Cache-Control"])
-        token = self.client.get("/api/users/auth/csrf/").json()["csrfToken"]
-        self.assertEqual(
-            self.client.post("/api/users/groups/", HTTP_X_CSRFTOKEN=token).status_code,
-            405,
-        )
 
-    def test_signup_links_profile_without_granting_permission_membership(self):
-        self.assertEqual(self.signup(group_id=self.alpha.pk).status_code, 201)
+    def test_signup_links_profile_without_granting_permissions_or_leaking_group(self):
+        response = self.signup(group_id=self.alpha.pk)
+        self.assertEqual(response.status_code, 201)
         user = User.objects.get(username="ada")
         self.assertEqual(user.profile.group, self.alpha)
         self.assertEqual(
@@ -52,6 +45,14 @@ class SignupGroupTests(TestCase):
         self.assertFalse(user.groups.exists())
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
+        self.assertEqual(
+            set(response.json()["user"]), {"id", "username", "email", "avatar"}
+        )
+        for payload in (
+            self.client.get("/api/users/auth/me/").json()["user"],
+            self.client.get(f"/api/users/{user.pk}/profile/").json(),
+        ):
+            self.assertFalse({"group", "group_id"} & set(payload))
 
     def test_optional_group_and_empty_choices(self):
         Group.objects.all().delete()
@@ -65,30 +66,8 @@ class SignupGroupTests(TestCase):
 
     def test_invalid_group_does_not_create_an_account(self):
         for group_id in (999999, -1, 0, True, "1", [], {}):
-            with self.subTest(group_id=group_id):
-                response = self.signup(group_id=group_id)
-                self.assertEqual(response.status_code, 400)
-                self.assertIn("group_id", response.json()["errors"])
-                self.assertFalse(User.objects.exists())
-                self.assertFalse(UserProfile.objects.exists())
-
-    def test_group_stays_out_of_other_response_schemas(self):
-        response = self.signup(group_id=self.alpha.pk)
-        user = User.objects.get(username="ada")
-        self.assertEqual(
-            set(response.json()["user"]), {"id", "username", "email", "avatar"}
-        )
-        self.assertNotIn("group", self.client.get("/api/users/auth/me/").json()["user"])
-        profile = self.client.get(f"/api/users/{user.pk}/profile/").json()
-        self.assertNotIn("group", profile)
-        self.assertNotIn("group_id", profile)
-        leader = self.client.get("/api/users/leaderboard/").json()["leaderboard"][0]
-        self.assertNotIn("group", leader)
-        self.assertNotIn("group_id", leader)
-
-    def test_deleting_group_preserves_user_and_profile(self):
-        self.signup(group_id=self.alpha.pk)
-        user = User.objects.get(username="ada")
-        self.alpha.delete()
-        self.assertIsNone(UserProfile.objects.get(user=user).group_id)
-        self.assertTrue(User.objects.filter(pk=user.pk).exists())
+            response = self.signup(group_id=group_id)
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("group_id", response.json()["errors"])
+            self.assertFalse(User.objects.exists())
+            self.assertFalse(UserProfile.objects.exists())

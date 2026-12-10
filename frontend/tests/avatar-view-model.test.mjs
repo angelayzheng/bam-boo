@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-
 import {
   errorAvatarCatalogViewModel,
   initialAvatarCatalogViewModel,
@@ -8,6 +7,7 @@ import {
   toAvatarOptionsViewModel,
   toAvatarViewModel,
 } from '../src/viewModels/avatarViewModel.ts'
+import { toAvatarPickerViewModel } from '../src/profile/viewModels/avatarPickerViewModel.ts'
 
 const catalog = {
   version: '1',
@@ -30,53 +30,42 @@ const catalog = {
   },
 }
 
+// prettier-ignore
 test('maps a catalog to display-ready avatars and lookup values', () => {
   const viewModel = toAvatarCatalogViewModel(catalog)
-
   assert.equal(viewModel.status, 'ready')
-  assert.equal(viewModel.version, '1')
-  assert.equal(viewModel.defaultAvatarId, 'summer')
-  assert.equal(viewModel.byId.summer.label, 'Summer')
-  assert.equal(
-    viewModel.byId.autumn.assetUrl,
-    '/static/users/avatars/autumn.svg?v=1',
-  )
-  assert.deepEqual(viewModel.fallback, {
-    id: null,
-    label: 'Default',
-    assetUrl: '/static/users/avatars/fallback.svg?v=1',
-  })
+  assert.deepEqual([viewModel.version, viewModel.defaultAvatarId, viewModel.byId.summer.label], ['1', 'summer', 'Summer'])
+  assert.equal(viewModel.byId.autumn.assetUrl, '/static/users/avatars/autumn.svg?v=1')
+  assert.deepEqual(viewModel.fallback, { id: null, label: 'Default', assetUrl: '/static/users/avatars/fallback.svg?v=1' })
   assert.deepEqual(toAvatarOptionsViewModel(viewModel), viewModel.avatars)
 })
 
-test('resolves known, unknown, and missing avatar IDs safely', () => {
+// prettier-ignore
+test('resolves known, unknown, and missing IDs and uses a local fallback while loading', () => {
   const viewModel = toAvatarCatalogViewModel(catalog)
-
-  assert.deepEqual(
-    toAvatarViewModel('autumn', viewModel),
-    viewModel.byId.autumn,
-  )
+  assert.deepEqual(toAvatarViewModel('autumn', viewModel), viewModel.byId.autumn)
   assert.deepEqual(toAvatarViewModel('unicorn', viewModel), viewModel.fallback)
   assert.deepEqual(toAvatarViewModel(null, viewModel), viewModel.fallback)
   assert.deepEqual(toAvatarViewModel(undefined, viewModel), viewModel.fallback)
-})
-
-test('loading and error catalogs use the local fallback without assets', () => {
   const loading = initialAvatarCatalogViewModel()
   assert.equal(loading.status, 'loading')
-  assert.deepEqual(loading.fallback, {
-    id: null,
-    label: 'Default',
-    assetUrl: null,
-  })
-  assert.deepEqual(toAvatarViewModel('summer', loading), {
-    id: 'summer',
-    label: 'Default',
-    assetUrl: null,
-  })
+  assert.deepEqual(loading.fallback, { id: null, label: 'Default', assetUrl: null })
+  assert.deepEqual(toAvatarViewModel('summer', loading), { id: 'summer', label: 'Default', assetUrl: null })
+})
 
+// prettier-ignore
+test('error catalogs expose their message and no avatars', () => {
   const error = errorAvatarCatalogViewModel('catalog unavailable')
-  assert.equal(error.status, 'error')
-  assert.equal(error.message, 'catalog unavailable')
-  assert.deepEqual(error.avatars, [])
+  assert.deepEqual([error.status, error.message, error.avatars], ['error', 'catalog unavailable', []])
+})
+
+// prettier-ignore
+test('picker exposes loading, saving, save errors, catalog retry, and idle states', () => {
+  const viewModel = toAvatarCatalogViewModel(catalog)
+  const base = { catalog: viewModel, selectedAvatarId: 'summer', saveStatus: 'idle', saveMessage: '' }
+  assert.equal(toAvatarPickerViewModel({ ...base, catalog: { ...viewModel, status: 'loading', avatars: [] } }).status, 'loading')
+  assert.equal(toAvatarPickerViewModel({ ...base, saveStatus: 'saving' }).status, 'saving')
+  assert.deepEqual(toAvatarPickerViewModel({ ...base, saveStatus: 'error', saveMessage: 'Could not save.' }), { status: 'error', selectedAvatarId: 'summer', options: viewModel.avatars, message: 'Could not save.', canRetryCatalog: false })
+  assert.deepEqual(toAvatarPickerViewModel({ ...base, catalog: { ...viewModel, status: 'error', message: 'Catalog down.' } }), { status: 'error', selectedAvatarId: 'summer', options: [], message: 'Catalog down.', canRetryCatalog: true })
+  assert.deepEqual(toAvatarPickerViewModel(base), { status: 'idle', selectedAvatarId: 'summer', options: viewModel.avatars, message: '', canRetryCatalog: false })
 })

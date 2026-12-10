@@ -31,7 +31,7 @@ class ChallengeRunPresenter(ManageChallengeRunOutputBoundary):
         self.response_body = _snapshot(
             output_data.run, output_data.challenge, output_data.tone_speed_correct
         )
-        self.status_code = output_data.status_code
+        self.status_code = 201 if output_data.created else 200
 
     def prepare_fail_view(self, failure: PlayFailureData) -> None:
         self.response_body = {"detail": failure.message}

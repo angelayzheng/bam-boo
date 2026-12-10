@@ -3,6 +3,7 @@ import type {
   CalendarViewModel,
   HomeChallengeViewModel,
   LeaderboardViewModel,
+  WeekdayStreakDay,
 } from '../viewModels/homeViewModel'
 import CalendarGrid from './calendarGrid'
 import DailyChallengeCard from './dailyChallengeCard'
@@ -14,6 +15,7 @@ interface HomeDashboardProps {
   challenge: HomeChallengeViewModel
   calendar: CalendarViewModel
   leaderboard: LeaderboardViewModel
+  weekdayStreak: WeekdayStreakDay[]
   onStart: () => void
   onPreviousMonth: () => void
   onNextMonth: () => void
@@ -25,6 +27,7 @@ export default function HomeDashboard({
   challenge,
   calendar,
   leaderboard,
+  weekdayStreak,
   onStart,
   onPreviousMonth,
   onNextMonth,
@@ -40,7 +43,7 @@ export default function HomeDashboard({
       </div>
 
       <div className="flex min-w-0 flex-col gap-10">
-        <WeekdayStrip />
+        <WeekdayStrip days={weekdayStreak} />
         <CalendarGrid
           viewModel={calendar}
           onSelectChallenge={onSelectChallenge}

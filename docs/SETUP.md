@@ -176,6 +176,33 @@ npm.cmd run format
 Pop-Location
 ```
 
+## Browser end-to-end checks
+
+The Playwright browser suite is optional and is not part of CI. Install its Chromium build once per machine:
+
+```bash
+cd frontend
+npx playwright install chromium
+```
+
+FFmpeg must be available, because the E2E preparation imports the bundled challenge packages. From `frontend/`, run:
+
+```bash
+npm run test:e2e
+```
+
+The command starts Django with `config.e2e` and the Vite development server, resets and seeds an isolated database and media folder under `backend/.e2e/`, and then runs every browser journey. It does not touch `backend/db.sqlite3`, `backend/media/`, or the tracked challenge source packages. Stop any existing development servers on ports 5173 or 8000 first, because the E2E runner starts its own and refuses to reuse them. To inspect or debug:
+
+```bash
+npm run e2e:prepare        # reset and seed without opening a browser
+npm run test:e2e:ui        # Playwright UI mode
+npm run test:e2e:headed    # watch the browser
+npm run typecheck:e2e      # type-check the Playwright specs
+npm run test:e2e:report    # open the last HTML report
+```
+
+The suite intentionally excludes the Django admin package import and the CLI-only `validate_challenges` command; `frontend/e2e/use-case-map.json` records those exclusions.
+
 ## Updating an existing clone
 
 After pulling model changes, run `backend/.venv/bin/python backend/manage.py migrate` in Bash or `./backend/.venv/Scripts/python.exe backend/manage.py migrate` in PowerShell before restarting Django. For example, the timing-star migration backfills a saved outcome for existing runs. It doesn't read any audio or change any scores.

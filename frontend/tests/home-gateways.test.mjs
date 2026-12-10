@@ -11,12 +11,14 @@ test('profile loads the signed-in scores and challenge days', async (t) => {
     return Response.json({
       challenge_scores: { demo: 3 },
       challenge_days: ['2026-11-18'],
+      challenge_day_counts: { '2026-11-18': 2 },
     })
   })
 
   const progress = await profileApi.loadProgress('kenny', controller.signal)
   assert.deepEqual(progress.scores, { demo: 3 })
   assert.deepEqual(progress.challengeDays, ['2026-11-18'])
+  assert.deepEqual(progress.challengeDayCounts, { '2026-11-18': 2 })
 })
 
 test('profile rejects malformed progress payloads', async (t) => {
@@ -25,6 +27,7 @@ test('profile rejects malformed progress payloads', async (t) => {
     { challenge_scores: null, challenge_days: [] },
     { challenge_scores: { demo: '3' }, challenge_days: [] },
     { challenge_scores: {}, challenge_days: '2026-11-18' },
+    { challenge_scores: {}, challenge_days: [], challenge_day_counts: [] },
   ]) {
     t.mock.method(globalThis, 'fetch', async () => Response.json(payload))
     await assert.rejects(

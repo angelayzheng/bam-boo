@@ -10,28 +10,18 @@ const demo = {
   category: 'account',
 }
 
-test('summaries load from the challenge list', async (t) => {
-  const signal = new AbortController().signal
+// prettier-ignore
+test('summaries load from the challenge list with session cookies and no caching', async (t) => {
+  const controller = new AbortController()
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.equal(url, '/api/challenges/')
-    assert.equal(options.credentials, 'same-origin')
-    assert.equal(options.cache, 'no-store')
-    assert.equal(options.signal, signal)
+    assert.deepEqual([url, options.credentials, options.cache, options.signal], ['/api/challenges/', 'same-origin', 'no-store', controller.signal])
     return Response.json({ challenges: [demo] })
   })
-  const summaries = await loadChallengeSummaries(signal)
-  assert.equal(summaries.length, 1)
-  assert.equal(summaries[0].slug, 'forgot-password-x3')
+  assert.deepEqual(await loadChallengeSummaries(controller.signal), [demo])
 })
 
+// prettier-ignore
 test('a backend failure surfaces as a load error', async (t) => {
-  t.mock.method(
-    globalThis,
-    'fetch',
-    async () => new Response('Error', { status: 500 }),
-  )
-  await assert.rejects(
-    loadChallengeSummaries(new AbortController().signal),
-    /Django backend/,
-  )
+  t.mock.method(globalThis, 'fetch', async () => new Response('Error', { status: 500 }))
+  await assert.rejects(loadChallengeSummaries(new AbortController().signal), /Django backend/)
 })

@@ -7,34 +7,65 @@ import {
   resultsPath,
 } from '../src/routes.ts'
 
-test('account pages resolve before any challenge has loaded', () => {
-  assert.equal(getRoute('/login'), 'login')
-  assert.equal(getRoute('/signup'), 'signup')
-  assert.equal(getRoute('/profile'), 'profile')
-  assert.equal(getRoute('/'), 'home')
-  assert.equal(getRoute('/challenges'), 'challenges')
-  assert.equal(getRoute('/challenges/'), 'challenges')
-  assert.equal(getRoute('/leaderboard'), 'leaderboard')
-  assert.equal(getRoute('/leaderboard/'), 'leaderboard')
+test('static routes resolve with or without trailing slash', () => {
+  for (const [path, route] of [
+    ['/', 'home'],
+    ['/login', 'login'],
+    ['/signup', 'signup'],
+    ['/profile', 'profile'],
+    ['/challenges', 'challenges'],
+    ['/challenges/', 'challenges'],
+    ['/leaderboard', 'leaderboard'],
+    ['/leaderboard/', 'leaderboard'],
+    ['/unknown', 'home'],
+  ]) {
+    assert.equal(getRoute(path), route, path)
+  }
 })
 
-test('challenge and results routes are identified by their slug', () => {
-  assert.equal(getRoute(challengePath('charged-twice')), 'challenge')
-  assert.equal(getRoute(resultsPath('charged-twice')), 'results')
-  assert.equal(getRoute('/challenges/forgot-password-x3'), 'challenge')
-  assert.equal(getRoute('/challenges/foo/bar'), 'home')
-  assert.equal(getRoute('/unknown'), 'home')
+test('challenge and results routes accept valid slugs and trailing slashes', () => {
+  for (const [path, route] of [
+    ['/challenges/forgot-password-x3', 'challenge'],
+    ['/challenges/charged-twice/', 'challenge'],
+    ['/challenges/charged-twice/complete', 'results'],
+    ['/challenges/charged-twice/complete/', 'results'],
+    [challengePath('charged-twice'), 'challenge'],
+    [resultsPath('charged-twice'), 'results'],
+  ]) {
+    assert.equal(getRoute(path), route, path)
+  }
 })
 
-test('parseChallengePath extracts the slug and completion flag', () => {
-  assert.deepEqual(parseChallengePath('/challenges/charged-twice'), {
-    slug: 'charged-twice',
-    results: false,
-  })
-  assert.deepEqual(parseChallengePath('/challenges/charged-twice/complete'), {
-    slug: 'charged-twice',
-    results: true,
-  })
-  assert.equal(parseChallengePath('/challenges/'), null)
-  assert.equal(parseChallengePath('/challenges'), null)
+test('invalid challenge routes fall back home', () => {
+  for (const path of [
+    '/challenges/foo/bar',
+    '/challenges/charged-twice/extra',
+    '/challenges/bad%',
+    '/challenges/charged%20twice',
+    '/challenges/charged%2Ftwice',
+    '/challenges/forgot%2Dpassword',
+  ]) {
+    assert.equal(getRoute(path), 'home', path)
+  }
+})
+
+test('parseChallengePath extracts slugs, completion, and trailing slashes', () => {
+  for (const [path, expected] of [
+    ['/challenges/charged-twice', { slug: 'charged-twice', results: false }],
+    ['/challenges/charged-twice/', { slug: 'charged-twice', results: false }],
+    [
+      '/challenges/charged-twice/complete',
+      { slug: 'charged-twice', results: true },
+    ],
+    [
+      '/challenges/charged-twice/complete/',
+      { slug: 'charged-twice', results: true },
+    ],
+    ['/challenges/', null],
+    ['/challenges', null],
+    ['/challenges/charged%20twice', null],
+    ['/challenges/foo/bar', null],
+  ]) {
+    assert.deepEqual(parseChallengePath(path), expected, path)
+  }
 })

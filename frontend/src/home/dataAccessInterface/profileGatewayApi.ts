@@ -18,6 +18,21 @@ function isStringArray(value: unknown): value is string[] {
   )
 }
 
+function isCountRecord(value: unknown): value is Record<string, number> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.entries(value).every(
+      ([date, count]) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+        typeof count === 'number' &&
+        Number.isInteger(count) &&
+        count >= 0,
+    )
+  )
+}
+
 async function loadProgress(
   username: string,
   signal: AbortSignal,
@@ -42,16 +57,19 @@ async function loadProgress(
   const payload = data as {
     challenge_scores?: unknown
     challenge_days?: unknown
+    challenge_day_counts?: unknown
   }
   if (
     !isScoreRecord(payload.challenge_scores) ||
-    !isStringArray(payload.challenge_days)
+    !isStringArray(payload.challenge_days) ||
+    !isCountRecord(payload.challenge_day_counts)
   ) {
     throw new Error('Your progress returned an unexpected format.')
   }
   return {
     scores: payload.challenge_scores,
     challengeDays: payload.challenge_days,
+    challengeDayCounts: payload.challenge_day_counts,
   }
 }
 

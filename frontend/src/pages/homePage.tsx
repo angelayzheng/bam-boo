@@ -8,9 +8,9 @@ import { useHomeFlow } from './useHomeFlow'
 
 interface HomePageProps {
   challenge: ChallengeSummary | null
-  summaries: ChallengeSummary[]
   progressVersion: number
   streak: number
+  challengeDayCounts: Record<string, number> | null
   onStart: () => void
   onChallenges: () => void
   onLeaderboard?: () => void
@@ -25,9 +25,9 @@ interface HomePageProps {
 
 export default function HomePage({
   challenge,
-  summaries,
   progressVersion,
   streak,
+  challengeDayCounts,
   onStart,
   onChallenges,
   onLeaderboard,
@@ -43,15 +43,17 @@ export default function HomePage({
     challengeViewModel,
     calendarViewModel,
     leaderboardViewModel,
+    weekdayStreakViewModel,
     previousMonth,
     nextMonth,
   } = useHomeFlow({
     challenge,
-    summaries,
     user,
+    accountLoading,
     progressVersion,
     avatarCatalog,
     streak,
+    challengeDayCounts,
   })
   const headerAvatar = user
     ? toAvatarViewModel(user.avatar, avatarCatalog)
@@ -75,6 +77,7 @@ export default function HomePage({
         challenge={challengeViewModel}
         calendar={calendarViewModel}
         leaderboard={leaderboardViewModel}
+        weekdayStreak={weekdayStreakViewModel}
         onStart={onStart}
         onSelectChallenge={onOpenChallenge}
         onPreviousMonth={previousMonth}
