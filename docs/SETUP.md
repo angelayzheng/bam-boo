@@ -172,7 +172,7 @@ FFmpeg must be available, because the E2E preparation imports the bundled challe
 npm run test:e2e
 ```
 
-The command starts Django with `config.e2e` and the Vite development server, resets and seeds an isolated database and media folder under `backend/.e2e/`, and then runs every browser journey. It does not touch `backend/db.sqlite3`, `backend/media/`, or the tracked challenge source packages. To inspect or debug:
+The command starts Django with `config.e2e` and the Vite development server, resets and seeds an isolated database and media folder under `backend/.e2e/`, and then runs every browser journey. It does not touch `backend/db.sqlite3`, `backend/media/`, or the tracked challenge source packages. Stop any existing development servers on ports 5173 or 8000 first, because the E2E runner starts its own and refuses to reuse them. To inspect or debug:
 
 ```bash
 npm run e2e:prepare        # reset and seed without opening a browser

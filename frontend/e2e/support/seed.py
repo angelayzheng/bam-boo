@@ -5,7 +5,6 @@ import os
 import sys
 from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 from pathlib import Path
-from uuid import uuid4
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 BACKEND_DIR = REPO_ROOT / "backend"
@@ -59,7 +58,7 @@ def user(username, *, email="", avatar="summer", total_score=0, scores=None):
 
 def attempt(profile, challenge, score, day):
     ChallengeAttempt.objects.get_or_create(
-        submission_id=str(uuid4()),
+        submission_id=f"e2e-{profile.user_id}-{day.isoformat()}",
         defaults={
             "profile": profile,
             "challenge": challenge,
