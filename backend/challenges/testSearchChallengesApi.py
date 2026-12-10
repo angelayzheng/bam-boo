@@ -9,10 +9,7 @@ from testsupport.challenges import make_challenge
 class SearchChallengesApiTests(TestCase):
     def setUp(self):
         # The demo floats to today, so freeze the date used by the API filters.
-        for target in (
-            "challenges.domain.demoChallenge.calendar_today",
-            "challenges.adapters.repositories.calendar_today",
-        ):
+        for target in ("config.clock.AnchoredClock.today",):
             patcher = patch(target, return_value=date(2026, 10, 15))
             patcher.start()
             self.addCleanup(patcher.stop)

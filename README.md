@@ -39,10 +39,12 @@ The Django backend stores challenges, conversation trees, user profiles, scores,
 
 ```text
 backend/
-  challenges/       Challenge models, API, challenge imports, and source packages
-  config/           Django settings and URL configuration
+  challenges/       Challenge models, API, imports, adapters, domain, and source packages
+  config/           Django settings, composition root, clock, and URL configuration
+  play/             Challenge runs, tone/action grading, and attempt recording
   tone/             Word embedding storage and import command
-  users/            User profiles, scores, and leaderboard API
+  users/            Accounts, profiles, avatars, scores, and leaderboard API
+  testsupport/      Shared backend test helpers
   media/            Local imported audio and transcripts (not committed)
   db.sqlite3        Local SQLite database (not committed)
   manage.py         Django command-line entry point
@@ -51,13 +53,26 @@ docs/
   ARCHITECTURE.md   System design and service boundaries
   CONTRIBUTING.md   Development guidelines
   CHALLENGES.md     Challenge package format and import workflow
+  DEPLOYMENT.md     Fly.io and production deployment
   SETUP.md          Local development setup
 frontend/
+  e2e/              Playwright browser journeys, page adapters, and fixtures
   src/
-    components/     Shared UI components and audio player
-    pages/          Calendar, challenge, and results screens
-    challenges.ts   Challenge API client and transcript loading
-    conversation.ts Conversation traversal and answer matching
-  tests/            API client and conversation tests
+    auth/           Session and authentication slice
+    avatar/         Avatar catalog slice
+    challenge/      Challenge run components and use cases
+    challengeCatalog/ Challenge search and catalog slice
+    components/     Shared UI components (header, avatar, icons, notice)
+    entities/       Framework-free state and domain rules
+    home/           Home, calendar, streak, and leaderboard slices
+    pages/          Route controllers and composition hooks
+    profile/        Profile and avatar picker slice
+    results/        Results and score-claim slices
+    viewModels/     Shared view-model formatters
+    app.tsx         Application shell and routing
+    routes.ts       Route parsing helpers
+  tests/            Node unit and integration tests
   package.json      npm scripts and dependencies
+  playwright.config.ts Playwright browser-test configuration
+  vite.config.ts    Vite and Tailwind configuration
 ```

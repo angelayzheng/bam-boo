@@ -8,13 +8,9 @@ streak demonstrable on any day. Its stored date only reserves a unique slot.
 
 from datetime import date
 
-from challenges.domain.calendarClock import calendar_today
-
 DEMO_SLUG = "forgot-password-x3"
 
 
-def effective_challenge_date(slug: str, stored: date, today: date | None = None):
+def effective_challenge_date(slug: str, stored: date, today: date) -> date:
     """The date a challenge is shown on: today for the demo, else its own."""
-    if slug != DEMO_SLUG:
-        return stored
-    return today if today is not None else calendar_today()
+    return today if slug == DEMO_SLUG else stored

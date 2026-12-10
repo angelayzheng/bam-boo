@@ -22,18 +22,13 @@ import { BrowseChallengesInteractor } from '../home/useCases/browseChallenges/br
 import type { BrowseResult } from '../home/useCases/browseChallenges/browseChallengesPresenter'
 import { BrowseChallengesPresenter } from '../home/useCases/browseChallenges/browseChallengesPresenter'
 import { useLeaderboardFlow } from './useLeaderboardFlow'
-import type { LoadTodayChallengeInputBoundary } from '../home/useCases/loadTodayChallenge/loadTodayChallengeBoundaries'
-import { LoadTodayChallengeInteractor } from '../home/useCases/loadTodayChallenge/loadTodayChallengeInteractor'
-import { LoadTodayChallengePresenter } from '../home/useCases/loadTodayChallenge/loadTodayChallengePresenter'
 
 interface HomeUseCasePorts {
-  today: LoadTodayChallengeInputBoundary
   browse: BrowseChallengesInputBoundary
 }
 
 interface UseHomeFlowArgs {
   challenge: ChallengeSummary | null
-  summaries: ChallengeSummary[]
   user: AuthUser | null
   accountLoading: boolean
   progressVersion: number
@@ -44,7 +39,6 @@ interface UseHomeFlowArgs {
 
 export function useHomeFlow({
   challenge,
-  summaries,
   user,
   accountLoading,
   progressVersion,
@@ -65,8 +59,9 @@ export function useHomeFlow({
     weekdayCounts,
     referenceDate,
   )
-  const [challengeViewModel, setChallengeViewModel] = useState(() =>
-    toHomeChallengeViewModel(challenge),
+  const challengeViewModel = useMemo(
+    () => toHomeChallengeViewModel(challenge),
+    [challenge],
   )
   const [chosenMonth, setChosenMonth] = useState<CalendarMonth | null>(null)
   const month = useMemo(
@@ -95,22 +90,13 @@ export function useHomeFlow({
   )
 
   const useCases = useMemo<HomeUseCasePorts>(() => {
-    const today: LoadTodayChallengeInputBoundary =
-      new LoadTodayChallengeInteractor(
-        new LoadTodayChallengePresenter(setChallengeViewModel),
-      )
     const browse: BrowseChallengesInputBoundary =
       new BrowseChallengesInteractor(
         challengeApi,
         new BrowseChallengesPresenter(setBrowseResult),
       )
-    return { today, browse }
+    return { browse }
   }, [])
-
-  useEffect(() => {
-    if (summaries.length === 0) return
-    useCases.today.execute({ summaries })
-  }, [useCases, summaries])
 
   useEffect(() => {
     const controller = new AbortController()

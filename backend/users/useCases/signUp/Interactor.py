@@ -2,7 +2,7 @@ from users.useCases.ports import AuthenticationGateway
 
 from .InputData import SignUpInputData
 from .OutputBoundary import SignUpOutputBoundary
-from .OutputData import SignUpOutputData
+from .OutputData import SignUpOutcome, SignUpOutputData
 
 
 class SignUpInteractor:
@@ -20,12 +20,14 @@ class SignUpInteractor:
             group_id=data.group_id,
         )
         if result.account is None:
-            self._presenter.present(SignUpOutputData(400, errors=result.errors))
+            self._presenter.present(
+                SignUpOutputData(SignUpOutcome.INVALID_INPUT, errors=result.errors)
+            )
             return
         if not self._authentication.start_session(result.account):
             self._presenter.present(
                 SignUpOutputData(
-                    503,
+                    SignUpOutcome.SESSION_FAILED,
                     errors={
                         "detail": [
                             "Account created, but sign-in could not be completed. "
@@ -35,4 +37,6 @@ class SignUpInteractor:
                 )
             )
             return
-        self._presenter.present(SignUpOutputData(201, account=result.account))
+        self._presenter.present(
+            SignUpOutputData(SignUpOutcome.CREATED, account=result.account)
+        )

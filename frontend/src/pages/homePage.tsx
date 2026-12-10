@@ -8,7 +8,6 @@ import { useHomeFlow } from './useHomeFlow'
 
 interface HomePageProps {
   challenge: ChallengeSummary | null
-  summaries: ChallengeSummary[]
   progressVersion: number
   streak: number
   challengeDayCounts: Record<string, number> | null
@@ -26,7 +25,6 @@ interface HomePageProps {
 
 export default function HomePage({
   challenge,
-  summaries,
   progressVersion,
   streak,
   challengeDayCounts,
@@ -50,7 +48,6 @@ export default function HomePage({
     nextMonth,
   } = useHomeFlow({
     challenge,
-    summaries,
     user,
     accountLoading,
     progressVersion,

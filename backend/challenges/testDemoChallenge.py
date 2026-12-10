@@ -25,9 +25,10 @@ def make_demo(**kwargs):
 
 class EffectiveDateTests(TestCase):
     def test_only_the_demo_floats(self):
-        stored = calendar_today() - timedelta(days=30)
-        self.assertEqual(effective_challenge_date("other", stored), stored)
-        self.assertEqual(effective_challenge_date(DEMO_SLUG, stored), calendar_today())
+        today = calendar_today()
+        stored = today - timedelta(days=30)
+        self.assertEqual(effective_challenge_date("other", stored, today), stored)
+        self.assertEqual(effective_challenge_date(DEMO_SLUG, stored, today), today)
 
 
 class DemoDateEndpointTests(TestCase):

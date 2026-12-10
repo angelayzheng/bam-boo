@@ -1,7 +1,7 @@
+from datetime import datetime, timezone
 from typing import NoReturn
 from uuid import uuid4
 
-from challenges.domain.calendarClock import calendar_now
 from challenges.domain.conversationNode import ConversationNode
 from challenges.useCases.ports import ChallengeRepository
 from play.domain.answerMatching import AnswerMatching
@@ -56,7 +56,7 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
         self._tone_matcher = tone_matcher
         self._presenter = presenter
         self._audio_duration = audio_duration
-        self._now = now or calendar_now
+        self._now = now or (lambda: datetime.now(timezone.utc))
 
     def start_challenge(self, input_data: StartChallengeRunInputData) -> None:
         try:
@@ -82,7 +82,7 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
                         created_at=self._now(),
                     )
                 )
-            self._success(run, challenge, status_code=201)
+            self._success(run, challenge, created=True)
         except _PlayFailure as exc:
             self._presenter.prepare_fail_view(exc.failure)
         except ValueError as exc:
@@ -225,12 +225,12 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
                 PlayFailureReason.CHALLENGE_UNAVAILABLE,
             )
 
-    def _success(self, run, challenge, *, status_code=200):
+    def _success(self, run, challenge, *, created=False):
         self._presenter.prepare_success_view(
             PlaySuccessData(
                 run=run,
                 challenge=challenge,
-                status_code=status_code,
+                created=created,
                 tone_speed_correct=run.tone_speed_correct,
             )
         )

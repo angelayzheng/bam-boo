@@ -20,6 +20,7 @@ CSRF_TRUSTED_ORIGINS = [
 CORS_ALLOWED_ORIGINS = list(CSRF_TRUSTED_ORIGINS)
 
 E2E_ROOT = Path(os.environ.get("BAMBOO_E2E_ROOT", BASE_DIR / ".e2e"))
+BAMBOO_E2E_TODAY = os.environ.get("BAMBOO_E2E_TODAY")
 
 DATABASES["default"]["NAME"] = Path(
     os.environ.get("BAMBOO_E2E_DB", E2E_ROOT / "db.sqlite3")

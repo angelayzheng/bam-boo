@@ -150,7 +150,7 @@ class ChallengeRunApiTests(TestCase):
                     created_at=submitted_at - timedelta(seconds=elapsed)
                 )
                 with patch(
-                    "play.useCases.manageChallengeRun.Interactor.calendar_now",
+                    "config.clock.AnchoredClock.now",
                     return_value=submitted_at,
                 ):
                     tone = self.post_json(f"{run_url}/tone/", {"answer": "calm"})

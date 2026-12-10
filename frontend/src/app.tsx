@@ -249,7 +249,6 @@ function App() {
       challenge={todayChallenge}
       streak={streak}
       challengeDayCounts={streakProgress.challengeDayCounts}
-      summaries={summaries}
       progressVersion={progressVersion}
       notice={notice}
       onStart={startChallenge}

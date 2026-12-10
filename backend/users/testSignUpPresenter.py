@@ -2,7 +2,7 @@ from unittest import TestCase
 
 from users.adapters.signUp.Presenter import SignUpPresenter
 from users.useCases.ports import AuthenticatedAccount
-from users.useCases.signUp.OutputData import SignUpOutputData
+from users.useCases.signUp.OutputData import SignUpOutcome, SignUpOutputData
 
 
 class SignUpPresenterTests(TestCase):
@@ -16,7 +16,7 @@ class SignUpPresenterTests(TestCase):
             ]
         }
 
-        presenter.present(SignUpOutputData(503, errors=errors))
+        presenter.present(SignUpOutputData(SignUpOutcome.SESSION_FAILED, errors=errors))
 
         self.assertEqual(presenter.status_code, 503)
         self.assertEqual(presenter.response_body, {"errors": errors})
@@ -26,7 +26,7 @@ class SignUpPresenterTests(TestCase):
         account = AuthenticatedAccount(7, "ada", "ada@example.com", "spring")
         presenter = SignUpPresenter(lambda: "token")
 
-        presenter.present(SignUpOutputData(201, account=account))
+        presenter.present(SignUpOutputData(SignUpOutcome.CREATED, account=account))
 
         self.assertEqual(presenter.status_code, 201)
         self.assertEqual(
