@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
-from challenges.domain.calendarClock import calendar_today
+from challenges.domain.calendarClock import calendar_now, calendar_today
 
 
 class CalendarClockTests(SimpleTestCase):
@@ -27,4 +27,8 @@ class CalendarClockTests(SimpleTestCase):
             self.assertEqual(
                 calendar_today(datetime(2027, 1, 2, 12, 0, tzinfo=timezone.utc)),
                 date(2027, 1, 2),
+            )
+            self.assertEqual(
+                calendar_now(),
+                datetime(2026, 12, 3, 17, 0, tzinfo=timezone.utc),
             )

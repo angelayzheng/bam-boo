@@ -5,7 +5,7 @@ highlighted day and the available day always agree. Keep the two in sync.
 """
 
 import os
-from datetime import date, datetime
+from datetime import date, datetime, time, timezone
 from zoneinfo import ZoneInfo
 
 CALENDAR_TIME_ZONE = ZoneInfo("America/Toronto")
@@ -24,3 +24,18 @@ def calendar_today(now: datetime | None = None) -> date:
     if override:
         return date.fromisoformat(override)
     return datetime.now(CALENDAR_TIME_ZONE).date()
+
+
+def calendar_now() -> datetime:
+    """The current instant, pinned by the same E2E date override as the calendar.
+
+    E2E timestamps must match the browser clock that Playwright freezes, so a
+    saved run and the calendar agree on which day was completed. Outside E2E the
+    real UTC clock is used.
+    """
+    override = os.environ.get("BAMBOO_E2E_TODAY")
+    if override:
+        return datetime.combine(
+            date.fromisoformat(override), time(17, 0), tzinfo=timezone.utc
+        )
+    return datetime.now(timezone.utc)

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { AuthPage } from '../support/pages/auth.page'
 import { ChallengePage } from '../support/pages/challenge.page'
 import { HomePage } from '../support/pages/home.page'
@@ -6,6 +6,15 @@ import { ProfilePage } from '../support/pages/profile.page'
 import { ResultsPage } from '../support/pages/results.page'
 import { freezeBrowserClock } from '../support/clock'
 import { CHALLENGES, PASSWORD, uniqueUsername } from '../support/constants'
+
+const ATTEMPT_KEY = `bam-boo:challenge-attempt:${CHALLENGES.forgot}`
+
+async function readAttemptId(page: Page) {
+  return page.evaluate(
+    (key: string) => window.sessionStorage.getItem(key),
+    ATTEMPT_KEY,
+  )
+}
 
 test.describe('guest challenge journey', () => {
   test('starts, resumes, reloads the result, and claims it by signing up', async ({
@@ -20,19 +29,27 @@ test.describe('guest challenge journey', () => {
     const challenge = new ChallengePage(page)
     await expect(page).toHaveURL(/\/challenges\/forgot-password-x3$/)
     await challenge.expectToneStage()
+    const firstAttempt = await readAttemptId(page)
+    expect(firstAttempt).toBeTruthy()
 
     // An ungraded tone-stage attempt restarts when the page reloads.
     await page.reload()
     await challenge.expectToneStage()
     await expect(page.getByText(/Tone accepted:/)).toHaveCount(0)
+    const restartedAttempt = await readAttemptId(page)
+    expect(restartedAttempt).toBeTruthy()
+    expect(restartedAttempt).not.toBe(firstAttempt)
 
     await challenge.submitTone('frustrated')
     await challenge.expectConversation()
+    const gradedAttempt = await readAttemptId(page)
+    expect(gradedAttempt).toBe(restartedAttempt)
 
-    // A graded conversation resumes from the stored attempt.
+    // A graded conversation resumes from the same stored attempt.
     await page.reload()
     await challenge.expectConversation()
     await expect(page.getByText('Your conversation')).toBeVisible()
+    expect(await readAttemptId(page)).toBe(gradedAttempt)
 
     await challenge.finishConversation()
     await challenge.submitAction('reset password')
@@ -67,6 +84,13 @@ test.describe('guest challenge journey', () => {
     await expect(profile.stat('Completed challenges')).toHaveText('1')
     await expect(profile.stat('Total score')).toContainText(/[1-3]/)
     await expect(profile.scoreTable()).toContainText('Forgot Password x3')
+
+    // The saved attempt uses the pinned test date, so the calendar marks
+    // today's demo tile complete and the new account's streak is one day.
+    await page.getByRole('button', { name: 'Back to recordings' }).click()
+    await home.expectLoaded()
+    await expect(page.getByText('1-day streak')).toBeVisible()
+    await expect(home.day(/Replay Forgot Password x3/)).toBeVisible()
   })
 
   test('reports an unavailable result when nothing was retained', async ({

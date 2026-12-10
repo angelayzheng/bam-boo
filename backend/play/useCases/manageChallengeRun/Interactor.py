@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
 from typing import NoReturn
 from uuid import uuid4
 
+from challenges.domain.calendarClock import calendar_now
 from challenges.domain.conversationNode import ConversationNode
 from challenges.useCases.ports import ChallengeRepository
 from play.domain.answerMatching import AnswerMatching
@@ -56,7 +56,7 @@ class ManageChallengeRunInteractor(ManageChallengeRunInputBoundary):
         self._tone_matcher = tone_matcher
         self._presenter = presenter
         self._audio_duration = audio_duration
-        self._now = now or (lambda: datetime.now(timezone.utc))
+        self._now = now or calendar_now
 
     def start_challenge(self, input_data: StartChallengeRunInputData) -> None:
         try:
