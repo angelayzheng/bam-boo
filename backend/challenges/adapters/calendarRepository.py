@@ -13,8 +13,11 @@ from users.models import ChallengeAttempt, UserProfile
 
 
 class DjangoChallengeCalendarRepository(ChallengeCalendarRepository):
+    def __init__(self, *, today=None):
+        self._today = today or (lambda: calendar_today())
+
     def challenges_in_month(self, year, month):
-        today = calendar_today()
+        today = self._today()
         rows = challenge_models.Challenge.objects.filter(
             challenge_date__year=year, challenge_date__month=month
         ).exclude(slug=DEMO_SLUG)
@@ -41,7 +44,7 @@ class DjangoChallengeCalendarRepository(ChallengeCalendarRepository):
         done_today = set(
             ChallengeAttempt.objects.filter(profile=profile, challenge__slug=DEMO_SLUG)
             .annotate(day=TruncDate("completed_at", tzinfo=CALENDAR_TIME_ZONE))
-            .filter(day=calendar_today())
+            .filter(day=self._today())
             .values_list("challenge__slug", flat=True)
         )
         return {

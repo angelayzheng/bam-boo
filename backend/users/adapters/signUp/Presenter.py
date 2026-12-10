@@ -1,18 +1,23 @@
 from collections.abc import Callable
 
 from users.adapters.accountBody import account_body
-from users.useCases.ports import AuthenticatedAccount
-from users.useCases.signUp.OutputData import SignUpOutputData
+from users.useCases.signUp.OutputData import SignUpOutcome, SignUpOutputData
 
 
 class SignUpPresenter:
+    _STATUS_CODES = {
+        SignUpOutcome.CREATED: 201,
+        SignUpOutcome.INVALID_INPUT: 400,
+        SignUpOutcome.SESSION_FAILED: 503,
+    }
+
     def __init__(self, csrf_token: Callable[[], str]):
         self._csrf_token = csrf_token
         self.response_body: dict = {}
         self.status_code = 201
 
     def present(self, output: SignUpOutputData) -> None:
-        self.status_code = output.status_code
+        self.status_code = self._STATUS_CODES[output.outcome]
         if output.account is None:
             self.response_body = {"errors": output.errors or {}}
             return
@@ -22,7 +27,7 @@ class SignUpPresenter:
         }
 
 
-def _account_body(account: AuthenticatedAccount) -> dict:
+def _account_body(account) -> dict:
     return account_body(
         user_id=account.user_id,
         username=account.username,

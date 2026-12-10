@@ -150,9 +150,9 @@ class ChallengeRunApiTests(TestCase):
                     created_at=submitted_at - timedelta(seconds=elapsed)
                 )
                 with patch(
-                    "play.useCases.manageChallengeRun.Interactor.datetime"
-                ) as clock:
-                    clock.now.return_value = submitted_at
+                    "config.clock.AnchoredClock.now",
+                    return_value=submitted_at,
+                ):
                     tone = self.post_json(f"{run_url}/tone/", {"answer": "calm"})
                 self.assertEqual(tone.status_code, 200, tone.content)
                 self.assertIs(tone.json()["tone_speed_correct"], earned)

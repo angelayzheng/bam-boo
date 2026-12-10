@@ -30,7 +30,6 @@ class DjangoChallengeRepositoryTests(TestCase):
             patch(
                 "challenges.adapters.repositories.calendar_today", return_value=today
             ),
-            patch("challenges.domain.demoChallenge.calendar_today", return_value=today),
             CaptureQueriesContext(connection) as queries,
             patch(
                 "challenges.adapters.repositories._to_domain", wraps=_to_domain

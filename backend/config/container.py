@@ -1,5 +1,9 @@
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+from django.conf import settings
+
+from config.clock import AnchoredClock
 
 from challenges.adapters.browseChallenges.Controller import BrowseChallengesController
 from challenges.adapters.browseChallenges.Presenter import BrowseChallengesPresenter
@@ -215,6 +219,7 @@ class ApplicationContainer:
     groups: GroupRepository | None = None
     email_validator: EmailValidator | None = None
     calendar: ChallengeCalendarRepository | None = None
+    clock: AnchoredClock = field(default_factory=AnchoredClock)
 
     def build_get_current_user_use_case(
         self, *, accounts: CurrentAccountGateway, csrf_token: Callable[[], str]
@@ -282,7 +287,9 @@ class ApplicationContainer:
         if self.calendar is None:
             raise RuntimeError("Challenge calendar repository is required.")
         presenter = BrowseChallengesPresenter()
-        interactor = BrowseChallengesInteractor(self.calendar, presenter)
+        interactor = BrowseChallengesInteractor(
+            self.calendar, presenter, today=lambda: self.clock.today()
+        )
         return BrowseChallengesUseCase(
             BrowseChallengesController(interactor, presenter), presenter
         )
@@ -328,6 +335,7 @@ class ApplicationContainer:
             tone_matcher=self.tone_matcher,
             audio_duration=FfprobeAudioDuration(),
             presenter=presenter,
+            now=lambda: self.clock.now(),
         )
         return ManageChallengeRunUseCase(
             controller=ChallengeRunController(interactor, presenter),
@@ -410,6 +418,7 @@ def build_container(
     groups: GroupRepository | None = None,
     email_validator: EmailValidator | None = None,
     calendar: ChallengeCalendarRepository | None = None,
+    clock: AnchoredClock | None = None,
 ) -> ApplicationContainer:
     """Collect infrastructure ports at the application composition boundary."""
     return ApplicationContainer(
@@ -431,6 +440,7 @@ def build_container(
         groups=groups,
         email_validator=email_validator,
         calendar=calendar,
+        clock=clock or AnchoredClock(),
     )
 
 
@@ -461,9 +471,10 @@ def build_django_container() -> ApplicationContainer:
     )
 
     tone_vectors = DjangoToneVectorRepository()
+    clock = AnchoredClock(getattr(settings, "BAMBOO_E2E_TODAY", None))
 
     return build_container(
-        challenges=DjangoChallengeRepository(),
+        challenges=DjangoChallengeRepository(today=lambda: clock.today()),
         attempts=DjangoAttemptRepository(),
         runs=DjangoRunRepository(),
         profiles=DjangoProfileRepository(),
@@ -480,7 +491,8 @@ def build_django_container() -> ApplicationContainer:
         teams=DjangoTeamRepository(),
         groups=DjangoGroupRepository(),
         email_validator=DjangoEmailValidator(),
-        calendar=DjangoChallengeCalendarRepository(),
+        calendar=DjangoChallengeCalendarRepository(today=lambda: clock.today()),
+        clock=clock,
     )
 
 

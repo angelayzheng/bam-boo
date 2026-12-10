@@ -199,7 +199,7 @@ class ManageChallengeRunInteractorTests(TestCase):
                 self.assertEqual(self.output.failures, [])
                 self.assertEqual(len(self.output.successes), 1)
                 output = self.output.successes[0]
-                self.assertEqual(output.status_code, 201)
+                self.assertTrue(output.created)
                 self.assertEqual(output.challenge, self.challenge)
                 run = output.run
                 self.assertEqual(UUID(run.id).version, 4)
@@ -305,7 +305,7 @@ class ManageChallengeRunInteractorTests(TestCase):
                 output = self.output.successes[0]
                 self.assertEqual(output.run, run)
                 self.assertEqual(output.challenge, self.challenge)
-                self.assertEqual(output.status_code, 200)
+                self.assertFalse(output.created)
                 self.assertEqual(self.runs.records[RUN_ID], run)
                 self.assertEqual(self.runs.lookups, [(RUN_ID, False)])
                 self.assertEqual(self.runs.created, [])
@@ -392,7 +392,7 @@ class ManageChallengeRunInteractorTests(TestCase):
                     self.assertEqual(len(self.output.successes), 1)
                     output = self.output.successes[0]
                     run = output.run
-                    self.assertEqual(output.status_code, 200)
+                    self.assertFalse(output.created)
                     self.assertEqual(self.matcher.calls, [("warm", "friendly")])
                     self.assertEqual(run.tone_similarity, similarity)
                     self.assertIs(run.tone_correct, correct)

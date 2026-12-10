@@ -29,4 +29,4 @@ class PlaySuccessData:
     run: Run
     challenge: Challenge
     tone_speed_correct: bool | None
-    status_code: int = 200
+    created: bool = False

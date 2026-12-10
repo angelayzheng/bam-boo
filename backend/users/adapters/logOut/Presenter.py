@@ -7,4 +7,4 @@ class LogOutPresenter:
 
     def present(self, output: LogOutOutputData) -> None:
         self.response_body = {"detail": "Logged out."}
-        self.status_code = output.status_code
+        self.status_code = 200
