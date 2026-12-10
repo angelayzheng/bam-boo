@@ -3,6 +3,7 @@ import type { CalendarEntry, CalendarMonth } from '../../entities/calendarEntry'
 export interface HomeProgress {
   scores: Record<string, number>
   challengeDays: string[]
+  challengeDayCounts: Record<string, number>
 }
 
 export interface HomeProfileGateway {

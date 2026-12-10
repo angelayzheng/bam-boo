@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 
 from django.contrib.auth.models import Group
+from django.db.models import Count
 from django.db.models.functions import TruncDate
 from django.utils.text import slugify
 
@@ -84,6 +85,7 @@ class DjangoLeaderboardRepository(LeaderboardRepository):
 
 
 def _profile_details(row: UserProfile) -> ProfileData:
+    challenge_days, challenge_day_counts = _challenge_progress(row.user_id)
     return ProfileData(
         user_id=row.user_id,
         username=row.user.username,
@@ -93,7 +95,8 @@ def _profile_details(row: UserProfile) -> ProfileData:
         avatar=row.avatar,
         scores=dict(row.scores),
         total_score=row.total_score,
-        challenge_days=_challenge_days(row.user_id),
+        challenge_days=challenge_days,
+        challenge_day_counts=challenge_day_counts,
     )
 
 
@@ -158,12 +161,13 @@ class DjangoGroupRepository(GroupRepository):
         ]
 
 
-def _challenge_days(user_id: int) -> list[str]:
-    days = (
+def _challenge_progress(user_id: int) -> tuple[list[str], dict[str, int]]:
+    counts = (
         ChallengeAttempt.objects.filter(profile__user_id=user_id)
         .annotate(day=TruncDate("completed_at", tzinfo=CALENDAR_TIME_ZONE))
-        .order_by()
-        .values_list("day", flat=True)
-        .distinct()
+        .values("day")
+        .annotate(count=Count("pk"))
+        .order_by("day")
     )
-    return sorted(day.isoformat() for day in days)
+    challenge_day_counts = {row["day"].isoformat(): row["count"] for row in counts}
+    return list(challenge_day_counts), challenge_day_counts

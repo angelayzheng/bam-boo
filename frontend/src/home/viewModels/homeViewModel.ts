@@ -19,6 +19,35 @@ import type {
 
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
+export interface WeekdayStreakDay {
+  day: string
+  date: string
+  count: number | null
+}
+
+const STREAK_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+
+export function toWeekdayStreakViewModel(
+  countsByDate: Record<string, number> | null,
+  todayIso: string,
+): WeekdayStreakDay[] {
+  const today = new Date(`${todayIso}T00:00:00Z`)
+  const mondayOffset = (today.getUTCDay() + 6) % 7
+  const monday = new Date(today)
+  monday.setUTCDate(today.getUTCDate() - mondayOffset)
+
+  return STREAK_WEEKDAYS.map((day, index) => {
+    const date = new Date(monday)
+    date.setUTCDate(monday.getUTCDate() + index)
+    const dateKey = date.toISOString().slice(0, 10)
+    const count =
+      countsByDate === null || dateKey > todayIso
+        ? null
+        : Math.min(Math.max(countsByDate[dateKey] ?? 0, 0), 5)
+    return { day, date: dateKey, count }
+  })
+}
+
 export interface HomeChallengeViewModel {
   name: string | null
   dateLabel: string

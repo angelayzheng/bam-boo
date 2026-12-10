@@ -10,11 +10,12 @@ import { LoadStreakPresenter } from '../home/useCases/loadStreak/loadStreakPrese
 export function useStreak(
   user: AuthUser | null,
   progressVersion: number,
-): number {
+): StreakViewModel {
   const username = user?.username ?? null
   const [viewModel, setViewModel] = useState<StreakViewModel>({
     username: null,
     value: 0,
+    challengeDayCounts: null,
   })
 
   const loadStreak = useMemo<LoadStreakInputBoundary>(
@@ -38,5 +39,7 @@ export function useStreak(
   }, [loadStreak, username, progressVersion])
 
   // A streak loaded for someone else, or before logging out, never shows.
-  return viewModel.username === username ? viewModel.value : 0
+  return viewModel.username === username
+    ? viewModel
+    : { username, value: 0, challengeDayCounts: null }
 }

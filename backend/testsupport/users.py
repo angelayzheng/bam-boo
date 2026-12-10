@@ -28,6 +28,7 @@ class FakeProfiles:
             scores={"sample": 2},
             total_score=2,
             challenge_days=[],
+            challenge_day_counts={},
         )
         self.lookups = []
         self.updates = []

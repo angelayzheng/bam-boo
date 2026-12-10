@@ -55,5 +55,6 @@ class ViewProfilePresenterTests(TestCase):
                 "total_score": 2.0,
                 "avatar": "summer",
                 "challenge_days": [],
+                "challenge_day_counts": {},
             },
         )

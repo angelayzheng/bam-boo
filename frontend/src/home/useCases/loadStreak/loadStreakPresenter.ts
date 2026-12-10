@@ -6,6 +6,7 @@ import type {
 export interface StreakViewModel {
   username: string | null
   value: number
+  challengeDayCounts: Record<string, number> | null
 }
 
 export class LoadStreakPresenter implements LoadStreakOutputBoundary {
@@ -20,6 +21,8 @@ export class LoadStreakPresenter implements LoadStreakOutputBoundary {
     this.onChange({
       username: output.username,
       value: output.status === 'ready' ? output.streak : 0,
+      challengeDayCounts:
+        output.status === 'ready' ? output.challengeDayCounts : null,
     })
   }
 }
